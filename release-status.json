@@ -52,6 +52,12 @@
         "date": "2026-11-28",
         "authorization": "Owner in chat: 'Merge and publish' (PR #6, Phase 0–2 final closure)",
         "gpuRun": "Full local suite on GPU, 2026-11-28, combined branch: 950 passed, 1 failed (touch-gestures scroll read while moving; fixed, 3/3 under load), 24 skipped. Product code unchanged since that run (later commits: that test fix and docs)."
+      },
+      {
+        "pr": 7,
+        "date": "2026-11-28",
+        "authorization": "Owner in chat: 'Yes, fix it' then 'Yes, merge when green' (PR #7, font layout shift)",
+        "gpuRun": "GPU layer 2026-11-28 on fix/home-font-shift: 410 passed, 0 failed, 4 skipped; later commits change tests only."
       }
     ],
     "pending": "None. PR #6 authorized by the owner on 2026-11-28.",
