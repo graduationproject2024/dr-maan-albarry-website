@@ -44,11 +44,13 @@ export function mount(host, o = {}) {
     host.insertAdjacentHTML('beforeend', galleryMarkup({ photos, categories, lang: st.lang, category: st.cat }));
     root = host.querySelector(':scope > .gal');
   }
-  root.classList.add('is-live');
+  root.classList.add('is-enhanced');
+  root.querySelectorAll(':scope > .gal-box').forEach((n) => n.remove()); // never two viewers
 
   // ---- the viewer ----
   const box = document.createElement('dialog');
   box.className = 'gal-box';
+  box.setAttribute('data-runtime', '');
   box.id = `${id}-box`;
   box.setAttribute('aria-labelledby', `${id}-title`);
   box.setAttribute('aria-describedby', `${id}-text`);
@@ -77,7 +79,7 @@ export function mount(host, o = {}) {
   boxMarkup();
   root.appendChild(box);
 
-  const bindThumbs = () => root.querySelectorAll('.gal-thumb').forEach((a) => { a.setAttribute('aria-haspopup', 'dialog'); a.setAttribute('aria-controls', box.id); });
+  const bindThumbs = () => root.querySelectorAll('.gal-thumb').forEach((a) => { a.setAttribute('aria-haspopup', 'dialog'); a.setAttribute('aria-controls', box.id); a.setAttribute('data-runtime-attrs', 'aria-haspopup aria-controls'); });
   bindThumbs();
   const fig = () => box.querySelector('.gal-box-fig');
 
@@ -100,7 +102,7 @@ export function mount(host, o = {}) {
     const meta = [L(p.event), L(p.location)].filter(Boolean).join(' · ');
     const metaEl = box.querySelector('.gal-box-meta');
     metaEl.textContent = meta; metaEl.hidden = !meta;
-    box.querySelector('.gal-pos').innerHTML = `<span aria-hidden="true"><bdi>${st.index + 1}</bdi> / <bdi>${list.length}</bdi></span><span class="sr-only">${tt.photo} ${st.index + 1} ${tt.of} ${list.length}</span>`;
+    box.querySelector('.gal-pos').innerHTML = `<span aria-hidden="true" dir="ltr"><bdi>${st.index + 1}</bdi> / <bdi>${list.length}</bdi></span><span class="sr-only">${tt.photo} ${st.index + 1} ${tt.of} ${list.length}</span>`;
     box.querySelectorAll('.gal-nav').forEach((b) => { b.hidden = list.length < 2; });
     // the new photo settles in from the side it came from (mirrored in Arabic); reduced motion: a fade only
     const el = fig();
@@ -232,7 +234,7 @@ export function mount(host, o = {}) {
       if (box.open) close();
       offs.splice(0).forEach((f) => f());
       box.remove();
-      if (adopted) root.classList.remove('is-live'); else root.remove();
+      if (adopted) root.classList.remove('is-enhanced'); else root.remove();
       st.destroyed = true; counters.destroys++; counters.live--;
     },
     setLang(l) {

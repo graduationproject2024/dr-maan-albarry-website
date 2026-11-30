@@ -329,7 +329,7 @@ main:focus, main h1:focus { outline: none; }
   .mobile-menu-btn { display: none; }
 }
 /* seven header items (the journey group, 2026-11-30): on narrow laptops the decorative numerals give way to the wordmark */
-@media (min-width: 1180px) and (max-width: 1365.98px) { .nav-links .nav-num { display: none; } }
+@media (min-width: 1180px) and (max-width: 1365.98px) { .nav-links { gap: 12px; } .nav-links .nav-num { display: none; } }
 @media (max-width: 380px) { .header-actions .theme-toggle { display: none; } .wordmark-sub { font-size: .6875rem; } }
 
 /* menu sheet: full height under the header */

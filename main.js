@@ -2729,7 +2729,7 @@ function renderGalleryPage() {
 async function mountGallery() {
   const host = document.getElementById('gallery-host');
   if (!host) { if (gal.ctrl) { gal.ctrl.destroy(); gal.ctrl = null; } return; }
-  if (gal.ctrl) { if (host.querySelector('.gal.is-live')) { gal.ctrl.setLang(currentLang); return; } gal.ctrl.destroy(); gal.ctrl = null; }
+  if (gal.ctrl) { if (host.querySelector('.gal.is-enhanced')) { gal.ctrl.setLang(currentLang); return; } gal.ctrl.destroy(); gal.ctrl = null; }
   if (gal.loading) return;
   gal.loading = true;
   try {

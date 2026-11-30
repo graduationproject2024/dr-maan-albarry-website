@@ -66,6 +66,10 @@ async function render(page) {
   const html = await tab.evaluate((hosts) => {
     const app = document.querySelector('#app').cloneNode(true);
     app.querySelectorAll('canvas, script').forEach(n => n.remove());
+    // page tools that enhance prerendered markup (photo viewer, research filters) start again on load: drop what they added
+    app.querySelectorAll('[data-runtime]').forEach(n => n.remove());
+    app.querySelectorAll('.is-enhanced').forEach(n => n.classList.remove('is-enhanced'));
+    app.querySelectorAll('[data-runtime-attrs]').forEach(n => { n.getAttribute('data-runtime-attrs').split(' ').forEach(a => n.removeAttribute(a)); n.removeAttribute('data-runtime-attrs'); });
     // no simulator can mount without JS: drop the reserved height so no-JS readers get no blank gap (BUG-10)
     app.querySelectorAll(hosts).forEach(n => { n.innerHTML = ''; n.removeAttribute('data-reserve'); });
     app.querySelectorAll('.feature').forEach(n => { n.classList.remove('is-mounted', 'is-loading', 'is-failed'); n.querySelectorAll('.feature-status').forEach(s => s.remove()); });

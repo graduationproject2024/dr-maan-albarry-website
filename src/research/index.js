@@ -22,7 +22,7 @@ export function enhance(root, { lang = 'ar' } = {}) {
   const byId = new Map(RESEARCH.map((r) => [r.id, r]));
   const offs = [];
   const on = (el, type, fn) => { if (!el) return; el.addEventListener(type, fn); offs.push(() => el.removeEventListener(type, fn)); };
-  root.classList.add('is-live');
+  root.classList.add('is-enhanced');
 
   function apply() {
     const query = q ? q.value : '', y = year ? year.value : '', c = cat ? cat.value : '';
@@ -65,7 +65,7 @@ export function enhance(root, { lang = 'ar' } = {}) {
   apply();
 
   return {
-    destroy() { offs.splice(0).forEach((f) => f()); root.classList.remove('is-live'); },
+    destroy() { offs.splice(0).forEach((f) => f()); root.classList.remove('is-enhanced'); },
     getState: () => ({ query: q ? q.value : '', year: year ? year.value : '', category: cat ? cat.value : '', sort: sort ? sort.value : 'new', shown: root.querySelectorAll('.rs-item:not([hidden])').length }),
     set({ query, y, c, s } = {}) {
       if (q && query !== undefined) q.value = query;
