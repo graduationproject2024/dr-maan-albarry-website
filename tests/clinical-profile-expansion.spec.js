@@ -43,11 +43,14 @@ test.describe('registry integrity', () => {
     expect(SURGERY_STAT.value).toBe(25000);
   });
   test('the gallery publishes nothing without permission, stripped metadata and (operating room) a privacy review', () => {
-    expect(GALLERY.filter(isPublishablePhoto)).toHaveLength(GALLERY.filter((p) => p.published).length);
-    const ok = { id: 'x', category: 'operating-room', image: 'a.jpg', alt: { ar: 'أ', en: 'a' }, permission: { documented: true, reference: 'r' }, exifStripped: true, published: true };
+    // 2026-11-30: the manifest marks an approved photo with publicationStatus 'published' (was published: true)
+    expect(GALLERY.filter(isPublishablePhoto)).toHaveLength(GALLERY.filter((p) => p.publicationStatus === 'published').length);
+    const ok = { id: 'x', category: 'operating-room', image: 'a.jpg', alt: { ar: 'أ', en: 'a' }, permission: { documented: true, reference: 'r' }, exifStripped: true, publicationStatus: 'published' };
     expect(isPublishablePhoto(ok)).toBe(false); // no privacy review
     expect(isPublishablePhoto({ ...ok, permission: { ...ok.permission, patientPrivacyReviewed: true } })).toBe(true);
     expect(isPublishablePhoto({ ...ok, category: 'conferences', exifStripped: false })).toBe(false);
+    expect(isPublishablePhoto({ ...ok, category: 'conferences', publicationStatus: 'held' })).toBe(false);
+    expect(isPublishablePhoto({ ...ok, category: 'conferences', permission: { documented: false, reference: 'r' } })).toBe(false);
   });
 });
 
@@ -271,11 +274,13 @@ test.describe('procedure simulators', () => {
 });
 
 test.describe('photo gallery', () => {
-  test('is not routed, linked or in the sitemap while no photograph is approved', async ({ page, request }) => {
+  // 2026-11-30: 18 approved photographs were supplied, so the gallery is routed. That it stays out of every public list
+  // while no photo passes isPublishablePhoto() is proved with a test-only list in tests/content-sections.spec.js.
+  test('is routed, linked and in the sitemap now that photographs are approved', async ({ page, request }) => {
     const sm = await (await request.get('/sitemap.xml')).text();
-    expect(sm).not.toContain('/gallery/');
+    expect(sm).toContain('/gallery/');
     await page.goto('/en/');
-    await expect(page.locator('a[href*="gallery/"]')).toHaveCount(0);
+    expect(await page.locator('a[href*="gallery/"]').count()).toBeGreaterThan(0);
   });
   test('harness: filter, lightbox with next / previous, Esc closes and focus returns', async ({ page }) => {
     const errors = errorsOf(page);
@@ -287,11 +292,13 @@ test.describe('photo gallery', () => {
     const thumb = page.locator('.gal-thumb').nth(1);
     await thumb.click();
     await expect(page.locator('.gal-box')).toBeVisible();
-    await expect(page.locator('.gal-pos')).toHaveText('2 of 4');
+    // the position reads "n / total" on screen and "Photo n of total" to assistive technology (2026-11-30)
+    await expect(page.locator('.gal-pos')).toContainText('2 / 4');
+    await expect(page.locator('.gal-pos')).toContainText('Photo 2 of 4');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.gal-pos')).toHaveText('3 of 4');
+    await expect(page.locator('.gal-pos')).toContainText('3 / 4');
     await page.locator('.gal-nav[data-act="prev"]').click();
-    await expect(page.locator('.gal-pos')).toHaveText('2 of 4');
+    await expect(page.locator('.gal-pos')).toContainText('2 / 4');
     await page.keyboard.press('Escape');
     await expect(page.locator('.gal-box')).toBeHidden();
     await expect(page.locator('.gal-thumb').nth(1)).toBeFocused();

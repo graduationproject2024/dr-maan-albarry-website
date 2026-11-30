@@ -2,10 +2,9 @@
    journey) because the grid is prerendered; this file styles only what the viewer adds: the modal dialog. */
 .gal-box {
   width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0;
-  background: transparent; color: #EFE9E0; overflow: hidden;
+  background: #0E0F11; color: #EFE9E0; overflow: hidden;
 }
-.gal-box::backdrop { background: rgba(12, 13, 15, .97); }
-@media (prefers-reduced-transparency: reduce) { .gal-box::backdrop { background: #0E0F11; } }
+.gal-box::backdrop { background: #0E0F11; }
 .gal-box-in {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%;
   max-width: 1180px; margin-inline: auto; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));

@@ -21,11 +21,12 @@ const withDraft = (over) => [...SECTIONS, draft(over)];
 const ids = (list) => list.map((s) => s.id);
 
 test.describe('The registry generates the public site', () => {
-  test('the registry is valid and matches the existing 30 pages', () => {
+  // 36 pages since 2026-11-30: the photo gallery, research and video library sections add two pages each.
+  test('the registry is valid and matches the existing 36 pages', () => {
     expect(validateSections()).toEqual([]);
-    expect(PAGES).toHaveLength(30);
-    expect(SECTION_PAGES.map((s) => s.key)).toEqual(['about', 'procedures', 'lens-lab', 'surgical-education', 'education', 'how-vision-works', 'clinic']);
-    expect(new Set(PAGES.map((p) => p.path)).size).toBe(30);
+    expect(PAGES).toHaveLength(36);
+    expect(SECTION_PAGES.map((s) => s.key)).toEqual(['about', 'procedures', 'lens-lab', 'surgical-education', 'education', 'how-vision-works', 'clinic', 'gallery', 'research', 'videos']);
+    expect(new Set(PAGES.map((p) => p.path)).size).toBe(36);
   });
 
   test('every entry has the required fields', () => {
@@ -36,8 +37,9 @@ test.describe('The registry generates the public site', () => {
   });
 
   test('the shipped menus keep their order and labels', () => {
-    expect(ids(headerNav())).toEqual(['about', 'procedures', 'lens-lab', 'surgical-education', 'education', 'clinic']);
-    expect(ids(drawerNav())).toEqual(['home', 'about', 'procedures', 'lens-lab', 'surgical-education', 'how-vision-works', 'education', 'clinic']);
+    // the three journey pages follow About; in the header they share one disclosure (nav.group 'journey')
+    expect(ids(headerNav())).toEqual(['about', 'gallery', 'research', 'videos', 'procedures', 'lens-lab', 'surgical-education', 'education', 'clinic']);
+    expect(ids(drawerNav())).toEqual(['home', 'about', 'gallery', 'research', 'videos', 'procedures', 'lens-lab', 'surgical-education', 'how-vision-works', 'education', 'clinic']);
     expect(ids(footerNav())).toEqual(SECTION_PAGES.map((s) => s.key));
   });
 
@@ -54,7 +56,7 @@ test.describe('The registry generates the public site', () => {
     const list = withDraft({ visibility: PUBLISHED });
     const r = createRouting(list);
     expect(validateSections(list)).toEqual([]);
-    expect(r.PAGES).toHaveLength(32);
+    expect(r.PAGES).toHaveLength(38);
     expect(r.PAGES.map((p) => p.path)).toEqual(expect.arrayContaining(['future-section/', 'en/future-section/']));
     expect(ids(headerNav(list))).toContain('future-section');
     expect(ids(drawerNav(list))).toContain('future-section');
@@ -217,7 +219,8 @@ test.describe('Generated artefacts agree with the registry', () => {
     expect(pathFor('en', 'icl')).toBe('en/procedures/icl/');
   });
 
-  test('no route was added: the expected pattern, in the built page', () => {
-    expect(ROUTE_PATTERN).toBe('(?:en\\/)?(?:(?:procedures\\/[a-z0-9-]+|about|procedures|lens\\-lab|surgical\\-education|education|how\\-vision\\-works|clinic)\\/?)?(?:index\\.html)?');
+  // 2026-11-30: the photo gallery, research and video library routes were added deliberately (owner brief).
+  test('no other route was added: the expected pattern, in the built page', () => {
+    expect(ROUTE_PATTERN).toBe('(?:en\\/)?(?:(?:procedures\\/[a-z0-9-]+|about|procedures|lens\\-lab|surgical\\-education|education|how\\-vision\\-works|clinic|gallery|research|videos)\\/?)?(?:index\\.html)?');
   });
 });

@@ -2834,19 +2834,19 @@ function videoCard(v, i) {
   const n = String(i + 1).padStart(2, '0');
   return `
           <li class="vcard-item">
-            <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}" aria-labelledby="${v.id}-t ${v.id}-x" aria-describedby="${v.id}-d ${v.id}-n">
+            <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr(`صورة من الفيديو: ${L(v.title)}`, `Still from the video: ${L(v.title)}`)}" loading="lazy" decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" loading="lazy" decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
                 <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
               </span>
               <span class="vcard-body">
                 <span class="vcard-n" aria-hidden="true"><bdi dir="ltr">V.${n}</bdi></span>
-                <span class="vcard-title" id="${v.id}-t">${L(v.title)}</span>
-                <span class="vcard-text" id="${v.id}-d">${L(v.summary)}</span>
+                <span class="vcard-title">${L(v.title)}</span>
+                <span class="vcard-text">${L(v.summary)}</span>
                 <span class="vcard-foot">
-                  <span class="vcard-flag" id="${v.id}-n">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
-                  <span class="vcard-yt" id="${v.id}-x">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span><span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>${icon('external', 14)}</span>
+                  <span class="vcard-flag">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
+                  <span class="vcard-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span><span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>${icon('external', 14)}</span>
                 </span>
               </span>
             </a>
