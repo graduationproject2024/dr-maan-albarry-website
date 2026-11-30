@@ -60,3 +60,4 @@ Branch `feat/pre-phase-3-closure` from main `e87ca05` (PR #6 and #7 live, deploy
 - Next: review + merge each branch (cross-model review), fill research metadata, full GPU run, security/perf/a11y, acceptance audit, Trello.
 - 2026-11-30: research verified 13/19 (docs 31), videos 5/5 (32), photo mapping (30). GitHub full regression CPU layer on main e87ca05: run 46421581992 success, 562 passed, 0 failed, 20 skipped.
 - All three Opus agents hit the 5-hour usage limit mid-work; resumed after reset (work in their worktrees kept).
+- Content sections merged (`530e19e`): Gallery 18 photos, Research 19 topics / 13 linked, Videos 5. Sonnet cross-model review: no blockers, 190/190 on its run; focus nit fixed. Owner decision pending: 390-px home height budget raised (AR 10,200→10,900, EN 10,960→11,690) for the new teaser band.
