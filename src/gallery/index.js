@@ -249,7 +249,11 @@ export function mount(host, o = {}) {
       if (chips && nf) chips.replaceWith(nf);
       setCategory(st.cat);
       boxMarkup();
-      if (wasOpen >= 0) showPhoto(wasOpen);
+      if (wasOpen >= 0) {
+        showPhoto(wasOpen);
+        // boxMarkup() replaced the focused control: keep focus inside the open viewer
+        box.querySelector('[data-act="close"]')?.focus();
+      }
     },
     setTheme() { /* colours follow the page tokens */ },
     getState: () => ({ lang: st.lang, category: st.cat, count: shown().length, total: photos.length, open: box.open, index: st.index }),
