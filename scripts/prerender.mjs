@@ -25,6 +25,7 @@ import { pageMeta, breadcrumbFor, sectionPage } from '../site-routes.js';
 import { FEATURE_HOST_SELECTOR } from '../section-registry.js';
 import { buildProcedureJsonLd, buildSectionJsonLd, PROCEDURES, PORTRAIT, portraitSrcset } from '../doctor-data.js';
 import { CONTENT } from '../src/procedures/content.js';
+import { professionalListItems } from '../src/professional/structured-data.js';
 
 const dist = path.resolve('dist');
 const indexPath = path.join(dist, 'index.html');
@@ -121,7 +122,7 @@ function documentFor(page, appHtml) {
   if (slug) graph = buildProcedureJsonLd(slug, lang, url, SITE_URL, CONTENT[slug][lang].faq, trail);
   else if (key !== 'home') {
     const procedureUrls = PROCEDURES.map(p => ({ name: p.name[lang], url: pageUrl(lang, p.slug) }));
-    graph = buildSectionJsonLd(sectionPage(key).schema, lang, url, SITE_URL, meta, trail, { procedureUrls });
+    graph = buildSectionJsonLd(sectionPage(key).schema, lang, url, SITE_URL, meta, trail, { procedureUrls, items: professionalListItems(key, lang, SITE_URL) });
   }
   if (graph) {
     const ld = JSON.stringify(graph, null, 2).replace(/</g, '\\u003c');

@@ -340,24 +340,9 @@ export const DEVICES = Object.freeze([
 ]);
 
 // ---------- 7. Photo gallery manifest ----------
-// One entry per approved photograph. Only `published: true` entries with a documented permission render.
-// No photograph has been supplied yet, so the public gallery is not linked or indexed (PHOTO_GALLERY_ARCHITECTURE.md).
-export const GALLERY_CATEGORIES = Object.freeze([
-  { id: 'conferences', ar: 'المؤتمرات والمحافل العلمية', en: 'Conferences & Scientific Events' },
-  { id: 'operating-room', ar: 'من داخل غرفة العمليات', en: 'Inside the Operating Room' },
-  { id: 'meetings', ar: 'اللقاءات العلمية والمهنية', en: 'Scientific & Professional Meetings' }
-]);
-/** @type {ReadonlyArray<{id:string,category:string,image:string,thumbnail:string,width:number,height:number,alt:{ar:string,en:string},caption:{ar:string,en:string},date?:string,event?:string,location?:string,source:string,permission:{documented:boolean,reference:string,patientPrivacyReviewed?:boolean},exifStripped:boolean,published:boolean}>} */
-export const GALLERY = Object.freeze([]);
-
-/** A photograph may render only with a documented permission, stripped metadata and (operating room) a privacy review. */
-export function isPublishablePhoto(p) {
-  return Boolean(p && p.published && p.image && p.alt && p.alt.ar && p.alt.en &&
-    p.permission && p.permission.documented && p.permission.reference && p.exifStripped &&
-    (p.category !== 'operating-room' || p.permission.patientPrivacyReviewed === true) &&
-    GALLERY_CATEGORIES.some(c => c.id === p.category));
-}
-export const publishedPhotos = () => GALLERY.filter(isPublishablePhoto);
+// The manifest and its publishing rule live in src/professional/gallery.js (owner brief 2026-11-30); re-exported here so
+// existing imports keep working.
+export { GALLERY, GALLERY_CATEGORIES, isPublishablePhoto, publishedPhotos } from './src/professional/gallery.js';
 
 // ---------- helpers ----------
 export const publicAchievements = (category) => ACHIEVEMENTS.filter(a => a.display !== 'internal' && a.public && (!category || a.category === category));
