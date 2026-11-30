@@ -65,7 +65,7 @@ test.describe('Section pages — prerendered, no JavaScript', () => {
         const bc = graph.find(n => n['@type'] === 'BreadcrumbList');
         expect(bc.itemListElement.map(i => i.name)).toEqual(breadcrumbFor(lang, null, s.key).map(c => c.name));
         expect(bc.itemListElement.at(-1).item).toBe(abs(lang, s.key));
-        const type = { about: 'ProfilePage', procedures: 'CollectionPage', clinic: 'ContactPage' }[s.key] || 'MedicalWebPage';
+        const type = { about: 'ProfilePage', procedures: 'CollectionPage', clinic: 'ContactPage', gallery: 'CollectionPage', research: 'CollectionPage', videos: 'CollectionPage' }[s.key] || 'MedicalWebPage';
         expect(graph.some(n => n['@type'] === type), `${s.key} ${type}`).toBe(true);
         if (s.key === 'clinic') {
           const clinic = graph.find(n => n['@type'] === 'MedicalClinic');
@@ -126,7 +126,10 @@ test.describe('Homepage height budget (owner complaint 1)', () => {
   // The 1440 px budget (5,750) is unchanged; English gained room by trimming the spacing, not by raising it.
   // 2026-11-23: the owner asked for large procedure images (image + name only), one per row on phones, which adds about
   // 850 px at 390; the summaries left the homepage. New 390 limits = measured (10,097 AR / 10,856 EN) + about 100 px.
-  const budgets = { 1440: { ar: 5750, en: 5750 }, 390: { ar: 10200, en: 10960 } };
+  // 2026-11-30: the owner's brief adds the professional-journey teasers (photo gallery, research, videos) to chapter 04.
+  // On desktop they are one compact band and fit the unchanged 5,750 limit (measured 5,594 AR / 5,733 EN). On a phone the
+  // three stack (about 640 px): new 390 limits = measured (10,812 AR / 11,586 EN) + about 100 px. To confirm with the owner.
+  const budgets = { 1440: { ar: 5750, en: 5750 }, 390: { ar: 10900, en: 11690 } };
   for (const w of [1440, 390]) {
     for (const lang of ['ar', 'en']) {
       const max = budgets[w][lang];

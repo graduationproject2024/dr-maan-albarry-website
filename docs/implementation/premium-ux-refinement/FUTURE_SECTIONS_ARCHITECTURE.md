@@ -99,6 +99,8 @@ Files in `public/images/procedures/` are used only if they exist at build time. 
 
 Set `nav.header` and/or `nav.drawer` in the entry to the position wanted, and `nav.footer: true` for the footer. Fractional positions are fine. The desktop header was designed for six links: after adding a seventh, check the "No horizontal overflow" test at 1024 and 1366 px and adjust the header spacing if needed.
 
+Related pages can share one header item: give them the same `nav.group` (a key of `NAV_GROUPS` in `section-registry.js`) and adjacent `header` positions. The header shows one native `<details>` disclosure with their links; the drawer lists them indented under the item before them. The gallery, research and video pages (2026-11-30) use the `journey` group after About; with seven header items the numerals are hidden between 1180 and 1365 px so the wordmark keeps its room.
+
 ### Link to a section that may be unpublished
 
 Use `P('id')`. While the section is unpublished it resolves to the home page, so check with `sectionPage('id')` and leave the link out until it is published.

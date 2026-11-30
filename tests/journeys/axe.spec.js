@@ -1,4 +1,4 @@
-// axe-core scan of all pages (site-routes.js PAGES: 30 since Phase 1) × light/dark at a phone width (390×844) — automated rule checks only; this is
+// axe-core scan of all pages (site-routes.js PAGES: 36 since 2026-11-30) × light/dark at a phone width (390×844) — automated rule checks only; this is
 // not a screen-reader or manual accessibility audit. Results: test-results/journeys/axe.json (+ evidence mirror).
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';

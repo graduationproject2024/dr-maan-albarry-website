@@ -13,13 +13,14 @@
 //   route       URL segment(s) below the site root ('' for home); lowercase letters, digits, hyphens, '/'
 //   visibility  'published' | 'unpublished'. An unpublished entry is absent from everything public (see the selectors)
 //   order       display order: sitemap, footer, llms.txt
-//   nav         { label: { ar, en }, header: n, drawer: n, footer: true }. header/drawer are the position in that menu;
-//               leave one out to keep the section out of that menu
+//   nav         { label: { ar, en }, header: n, drawer: n, footer: true, group? }. header/drawer are the position in that
+//               menu; leave one out to keep the section out of that menu. `group` (a key of NAV_GROUPS) gathers adjacent
+//               header links under one disclosure and indents them in the drawer
 //   features    interactive modules this section may start (keys of FEATURES). Remove a key to switch that module off
 //   seo         { title: { ar, en }, description: { ar, en }, schema, ogType, llms }
 // ============================================================
 import { DOCTOR } from './doctor-data.js';
-import { publishedPhotos } from './clinical-profile.js';
+import { publishedPhotos } from './src/professional/gallery.js';
 
 export const PUBLISHED = 'published';
 export const UNPUBLISHED = 'unpublished';
@@ -32,6 +33,11 @@ export const FEATURES = {
   'light-journey': { hostAttr: 'data-light-journey-host' },
   'vision-sim': { hostAttr: 'data-vision-host' },
   'cataract-3d': { hostAttr: null }
+};
+
+/** Menu groups: adjacent header links with the same `nav.group` share one disclosure; the drawer indents them. */
+export const NAV_GROUPS = {
+  journey: { label: { ar: 'المسيرة', en: 'Journey' } }
 };
 
 /** Every element a module mounts into. The prerenderer empties these; adopting the page reserves their height again. */
@@ -209,30 +215,6 @@ export const SECTIONS = [
     }
   },
   {
-    // Photo gallery (owner brief 2026-11-23). Published automatically once clinical-profile.js GALLERY holds at least one
-    // photograph that passes isPublishablePhoto(); until then it is absent from routes, menus, the sitemap and llms.txt,
-    // so no empty page is indexed. PHOTO_GALLERY_ARCHITECTURE.md.
-    id: 'gallery',
-    type: 'profile',
-    title: { ar: 'معرض الصور', en: 'Photo gallery' },
-    content: 'gallery',
-    route: 'gallery',
-    visibility: publishedPhotos().length ? PUBLISHED : UNPUBLISHED,
-    order: 8,
-    nav: { label: { ar: 'معرض الصور', en: 'Photo gallery' }, drawer: 8, footer: true },
-    features: [],
-    seo: {
-      title: { ar: `معرض الصور: محطات من المسيرة العلمية والمهنية | ${SHORT.ar}`, en: `Photo gallery: milestones of a scientific and professional journey | ${SHORT.en}` },
-      description: {
-        ar: `صور من المؤتمرات والمحافل العلمية، ومن داخل غرفة العمليات، ومن اللقاءات العلمية والمهنية لـ${SHORT.ar}.`,
-        en: `Photographs from conferences and scientific events, the operating room, and scientific and professional meetings of ${SHORT.en}.`
-      },
-      schema: 'CollectionPage',
-      ogType: 'article',
-      llms: 'photo gallery: conferences, operating room, professional meetings'
-    }
-  },
-  {
     id: 'clinic',
     type: 'contact',
     title: { ar: 'العيادة والحجز', en: 'Clinic & booking' },
@@ -254,6 +236,72 @@ export const SECTIONS = [
       schema: 'ContactPage',
       ogType: 'article',
       llms: 'booking routes, clinic hours, visit pathway, map'
+    }
+  },
+  // The professional journey (owner brief 2026-11-30): photo gallery, research and the video library, with their content
+  // in src/professional/. The gallery stays unpublished while no photograph passes isPublishablePhoto(), so no empty page
+  // is indexed. In the header the three share one "Journey" disclosure after About (NAV_GROUPS).
+  {
+    id: 'gallery',
+    type: 'profile',
+    title: { ar: 'معرض الصور', en: 'Photo Gallery' },
+    content: 'gallery',
+    route: 'gallery',
+    visibility: publishedPhotos().length ? PUBLISHED : UNPUBLISHED,
+    order: 8,
+    nav: { label: { ar: 'معرض الصور', en: 'Photo Gallery' }, header: 1.1, drawer: 1.1, footer: true, group: 'journey' },
+    features: [],
+    seo: {
+      title: { ar: `معرض الصور: محطات من مسيرتي العلمية والمهنية | ${SHORT.ar}`, en: `Photo Gallery: milestones from my scientific and professional journey | ${SHORT.en}` },
+      description: {
+        ar: `صور من المؤتمرات والمحافل العلمية واللقاءات العلمية والمهنية لـ${SHORT.ar}: محاضرات وجلسات خبراء ومناظرات علمية في دبي وجدة والرياض وميلانو ولندن وأمستردام.`,
+        en: `Photographs from the conferences, scientific events and professional meetings of ${SHORT.en}: lectures, expert panels and scientific debates in Dubai, Jeddah, Riyadh, Milan, London and Amsterdam.`
+      },
+      schema: 'CollectionPage',
+      ogType: 'article',
+      llms: 'photo gallery: conferences, scientific events and professional meetings'
+    }
+  },
+  {
+    id: 'research',
+    type: 'collection',
+    title: { ar: 'الأبحاث العلمية', en: 'Research' },
+    content: 'research',
+    route: 'research',
+    visibility: PUBLISHED,
+    order: 9,
+    nav: { label: { ar: 'الأبحاث العلمية', en: 'Research' }, header: 1.2, drawer: 1.2, footer: true, group: 'journey' },
+    features: [],
+    seo: {
+      title: { ar: `الأبحاث والدراسات العلمية المنشورة في المجلات الطبية المحكّمة | ${SHORT.ar}`, en: `Research & Peer-Reviewed Publications | ${SHORT.en}` },
+      description: {
+        ar: `مواضيع بحثية في طب العيون من 2013 إلى 2025 لـ${SHORT.ar}: القرنية وسطح العين، الماء الأبيض والعدسات، الشبكية، الالتهابات العنبية والوراثة، مع روابط الأبحاث المنشورة التي تم التحقق منها.`,
+        en: `Ophthalmology research topics from 2013 to 2025 by ${SHORT.en}: cornea and ocular surface, cataract and lens implants, retina, uveitis and genetics, with links to the published papers that have been verified.`
+      },
+      schema: 'CollectionPage',
+      ogType: 'article',
+      llms: 'research topics and verified peer-reviewed publications'
+    }
+  },
+  {
+    id: 'videos',
+    type: 'collection',
+    title: { ar: 'مكتبة الفيديوهات', en: 'Video Library' },
+    content: 'videos',
+    route: 'videos',
+    visibility: PUBLISHED,
+    order: 10,
+    nav: { label: { ar: 'مكتبة الفيديوهات', en: 'Video Library' }, header: 1.3, drawer: 1.3, footer: true, group: 'journey' },
+    features: [],
+    seo: {
+      title: { ar: `مكتبة الفيديوهات: تقنيات جراحية في طب العيون | ${SHORT.ar}`, en: `Video Library: surgical techniques in eye surgery | ${SHORT.en}` },
+      description: {
+        ar: `مقاطع جراحية من قناة ${SHORT.ar} على يوتيوب: إزالة كيس القزحية، وجراحة الماء الأبيض لدى مرضى الالتهابات العنبية، وتثبيت العدسات المزروعة وإعادة تثبيتها، واستعادة الإبصار بعد الإصابة. تُفتح المقاطع على يوتيوب.`,
+        en: `Surgical videos from the YouTube channel of ${SHORT.en}: removing an iris cyst, cataract surgery in uveitis, fixing and re-fixing lens implants, and restoring sight after an injury. The videos open on YouTube.`
+      },
+      schema: 'CollectionPage',
+      ogType: 'article',
+      llms: 'video library: surgical technique videos on YouTube'
     }
   }
 ];
@@ -308,6 +356,7 @@ export function validateSections(list = SECTIONS) {
     }
     for (const f of s.features || []) if (!FEATURES[f]) fail(s, `unknown feature "${f}"`);
     if (s.nav && (s.nav.header !== undefined || s.nav.drawer !== undefined || s.nav.footer) && !bilingual(s.nav.label)) fail(s, 'nav.label needs Arabic and English');
+    if (s.nav && s.nav.group !== undefined && !NAV_GROUPS[s.nav.group]) fail(s, `unknown nav.group "${s.nav.group}"`);
     if (!isPublished(s)) continue; // a draft may still be incomplete below this line
     if (!bilingual(s.seo?.title)) fail(s, 'seo.title needs Arabic and English');
     if (!bilingual(s.seo?.description)) fail(s, 'seo.description needs Arabic and English');

@@ -18,9 +18,9 @@
       const lang = q.get('lang') === 'en' ? 'en' : 'ar';
       document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const img = './images/dr-maan-redsea.jpg';
-      const fx = (id, category, n) => ({ id, category, image: img, thumbnail: img, width: 682, height: 1024,
+      const fx = (id, category, n) => ({ id, category, image: img, thumb: img, srcset: '', width: 682, height: 1024, title: { ar: `عنوان اختبار ${n}`, en: `Test title ${n}` },
         alt: { ar: `صورة اختبار ${n}`, en: `Test photo ${n}` }, caption: { ar: `تعليق اختبار ${n}`, en: `Test caption ${n}` },
-        event: { ar: 'فعالية اختبار', en: 'Test event' }, date: '2024', source: 'test fixture', permission: { documented: true, reference: 'fixture', patientPrivacyReviewed: true }, exifStripped: true, published: true });
+        event: { ar: 'فعالية اختبار', en: 'Test event' }, date: '2024', source: 'test fixture', permission: { documented: true, reference: 'fixture', patientPrivacyReviewed: true }, exifStripped: true, publicationStatus: 'published' });
       const photos = [fx('t1', 'conferences', 1), fx('t2', 'conferences', 2), fx('t3', 'meetings', 3), fx('t4', 'operating-room', 4)];
       const { GALLERY_CATEGORIES, isPublishablePhoto } = await import('./clinical-profile.js');
       const mod = await import('./src/gallery/index.js');

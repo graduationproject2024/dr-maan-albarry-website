@@ -9,12 +9,17 @@
 
 import { DOCTOR, FAQ, PROCEDURES, PROCEDURE_GROUPS, procedureBySlug, whatsappUrl, publishableTestimonials, yearsOfExperience, buildJsonLd, buildProcedureJsonLd, buildSectionJsonLd, PORTRAIT, portraitSrcset } from './doctor-data.js';
 import { parseRoute, splitPath, pathFor, pageMeta, breadcrumbFor, sectionPage } from './site-routes.js';
-import { headerNav, drawerNav, footerNav, publishedSections, sectionHasFeature, FEATURE_HOST_SELECTOR } from './section-registry.js';
+import { headerNav, drawerNav, footerNav, publishedSections, sectionHasFeature, FEATURE_HOST_SELECTOR, NAV_GROUPS } from './section-registry.js';
 import { GUIDES, FEATURED_GUIDES, QUESTIONNAIRE, questionnaireResult, VISIT, ASSESSMENTS, AREAS, WHY_IT_MATTERS, DISCLAIMER, RED_FLAGS, LENS_SUMMARY, LIGHT_PATH, SURGERY_STAGES, OCULAR_SURFACE } from './src/site/content.js';
 import { createFeatureMount, hasFeature } from './src/feature-loaders.js';
 import { withTimeout, recoverStaleBuild } from './src/chunk-recovery.js';
 import { EMPLOYMENT, publicAchievements, achievementById, verifiedPublications, DEVICES, timelineItems, publishedPhotos, GALLERY_CATEGORIES } from './clinical-profile.js';
 import { createSectionPatterns } from './src/site/section-patterns.js';
+import { GALLERY_HIGHLIGHTS } from './src/professional/gallery.js';
+import { RESEARCH, RESEARCH_CATEGORIES, researchNewestFirst, researchYears, researchCategory, researchUrl, isVerifiedResearch, verifiedResearch } from './src/professional/research.js';
+import { publishedVideos, YOUTUBE_CHANNEL } from './src/professional/videos.js';
+import { professionalListItems } from './src/professional/structured-data.js';
+import { galleryMarkup } from './src/gallery/markup.js';
 
 // Pick the current-language value from an { ar, en } pair.
 const L = (pair) => pair[currentLang];
@@ -109,7 +114,9 @@ const IC = {
   book: '<path d="M4.5 5.5A2 2 0 0 1 6.5 3.5h13v15h-13a2 2 0 0 0-2 2z"/><path d="M4.5 20.5a2 2 0 0 1 2-2h13v2z"/>',
   lens: '<ellipse cx="12" cy="12" rx="5" ry="8.5"/><path d="M12 3.5v17M2.5 12h4.5M17 12h4.5"/>',
   sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
-  zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7M10.5 7.5v6M7.5 10.5h6"/>'
+  zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7M10.5 7.5v6M7.5 10.5h6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-4.5-4.5L7 19"/>'
 };
 const icon = (name, size = 20) =>
   `<svg class="ic ic-${name}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${IC[name]}</svg>`;
@@ -373,7 +380,14 @@ function cardIllus(p, { sizes, priority = false, cls = 'pc-illus', pins = false 
 // --- NAVIGATION MODEL ---
 // Header: the dedicated pages. Drawer and footer add the remaining pages and every procedure.
 // Both menus are generated from section-registry.js.
-const navItem = s => [s.id, s.nav.label.ar, s.nav.label.en];
+const navItem = s => [s.id, s.nav.label.ar, s.nav.label.en, s.nav.group || null];
+/** Adjacent menu items with the same nav.group become one run: [{ item }] or [{ group, items }]. */
+const navRuns = items => items.reduce((out, it) => {
+  const last = out[out.length - 1];
+  if (it[3] && last && last.group === it[3]) last.items.push(it);
+  else out.push(it[3] ? { group: it[3], items: [it] } : { item: it });
+  return out;
+}, []);
 const NAV = headerNav().map(navItem);
 const DRAWER_NAV = drawerNav().map(navItem);
 /** The header item that represents the current page. */
@@ -404,6 +418,23 @@ function renderHeader() {
     const n = drawer ? (id === 'home' ? '00' : String(i).padStart(2, '0')) : String(i + 1).padStart(2, '0');
     return `<a href="${id === 'home' ? pageHref() : P(id)}" data-nav data-section="${id}" class="${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="nav-num" aria-hidden="true">${n}</span><span>${tr(ar, en)}</span></a>`;
   };
+  const subLink = ([id, ar, en], cls) => {
+    const on = cur === id;
+    return `<a href="${P(id)}" data-nav data-section="${id}" class="${cls}${on ? ' active' : ''}" ${on ? 'aria-current="page"' : ''}><span>${tr(ar, en)}</span></a>`;
+  };
+  // A group (the professional journey): a native disclosure, so it opens without JavaScript and needs no hover.
+  const navGroup = (r, i) => {
+    const on = r.items.some(([id]) => id === cur);
+    return `<details class="nav-group${on ? ' is-active' : ''}">
+          <summary class="nav-group-btn"><span class="nav-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span>${L(NAV_GROUPS[r.group].label)}</span>${icon('chevron', 16)}</summary>
+          <div class="nav-menu">${r.items.map(it => subLink(it, 'nav-sub')).join('')}</div>
+        </details>`;
+  };
+  // Drawer: numbered pages; a group's pages follow their parent, indented and unnumbered.
+  const drawerLinks = () => {
+    let n = 0;
+    return DRAWER_NAV.map(it => it[3] ? subLink(it, 'drawer-sub') : link(it, n++, true)).join('');
+  };
   return `
   <header class="site-header" id="site-header">
     <div class="header-inner">
@@ -413,7 +444,7 @@ function renderHeader() {
       </a>
 
       <nav class="header-nav" aria-label="${tr('التنقل الرئيسي', 'Main navigation')}">
-        <div class="nav-links">${NAV.map((n, i) => link(n, i, false)).join('')}</div>
+        <div class="nav-links">${navRuns(NAV).map((r, i) => r.item ? link(r.item, i, false) : navGroup(r, i)).join('')}</div>
       </nav>
 
       <div class="header-actions">
@@ -431,7 +462,7 @@ function renderHeader() {
         <div class="drawer-head">
           <span class="drawer-title">${tr('المحتويات', 'Contents')}</span>
         </div>
-        <div class="drawer-links">${DRAWER_NAV.map((n, i) => link(n, i, true)).join('')}</div>
+        <div class="drawer-links">${drawerLinks()}</div>
         <div class="drawer-procs">
           <p class="drawer-label">${tr('الإجراءات السبعة', 'The seven procedures')}</p>
           <ul>${PROCEDURES.map((p, i) => `<li><a href="${pageHref(currentLang, p.slug)}" data-nav ${route.slug === p.slug ? 'aria-current="page"' : ''}><bdi dir="ltr" class="drawer-pl" aria-hidden="true">${plateCode(i)}</bdi><span>${L(p.name)}</span></a></li>`).join('')}</ul>
@@ -608,8 +639,46 @@ function renderExpertise() {
           ${appointmentsTimeline(P_.roles, { title: short })}
         </div>
       </div>
+      ${renderJourneyTeasers()}
     </div>
   </section>`;
+}
+
+// 04 (continued) — the professional journey: three compact teasers (gallery highlights, the newest research topics, video
+// titles as text: no surgical image on the home page). Each ends in a route to its page; a section that is not published
+// leaves its column out.
+function renderJourneyTeasers() {
+  const head = (id, title, key, all) => `<div class="jr-head"><h3 class="ledger-title" id="${id}">${title}</h3><a href="${P(key)}" data-nav class="jr-all"><span>${all}</span>${icon('arrow', 14)}</a></div>`;
+  const cols = [];
+  if (sectionPage('gallery')) {
+    const all = publishedPhotos();
+    const photos = GALLERY_HIGHLIGHTS.map(id => all.find(p => p.id === id)).filter(Boolean);
+    cols.push(`
+        <section class="jr jr-gallery" aria-labelledby="jr-gallery-title">
+          ${head('jr-gallery-title', tr('معرض الصور', 'Photo Gallery'), 'gallery', tr(`كل الصور (${all.length})`, `All ${all.length} photos`))}
+          <ul class="jr-photos">${photos.map(p => `<li><a href="${P('gallery')}#${p.id}" data-nav class="jr-photo"><img src="${p.thumb}" width="${p.width}" height="${p.height}" alt="${esc(L(p.alt))}" loading="lazy" decoding="async"></a></li>`).join('')}</ul>
+        </section>`);
+  }
+  if (sectionPage('research')) {
+    cols.push(`
+        <section class="jr jr-research" aria-labelledby="jr-research-title">
+          ${head('jr-research-title', tr('أحدث الأبحاث', 'Latest research'), 'research', tr(`كل الأبحاث (${RESEARCH.length})`, `All ${RESEARCH.length} topics`))}
+          <ol class="jr-list">${researchNewestFirst().slice(0, 3).map(r => `<li><span class="jr-year"><bdi>${r.year}</bdi></span><a href="${P('research')}#${r.id}" data-nav class="jr-text">${L(r.topic)}</a></li>`).join('')}</ol>
+        </section>`);
+  }
+  if (sectionPage('videos')) {
+    const videos = publishedVideos();
+    cols.push(`
+        <section class="jr jr-videos" aria-labelledby="jr-videos-title">
+          ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`كل الفيديوهات (${videos.length})`, `All ${videos.length} videos`))}
+          <ul class="jr-list">${videos.slice(0, 3).map(v => `<li><a href="${v.url}" ${EXT} class="jr-video">${icon('play', 20)}<span class="jr-text">${L(v.title)}</span><span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span></a></li>`).join('')}</ul>
+        </section>`);
+  }
+  if (!cols.length) return '';
+  return `
+      <div class="journey fade-in" role="group" aria-label="${tr('المسيرة العلمية والمهنية', 'Scientific and professional journey')}">
+        <div class="journey-grid">${cols.join('')}</div>
+      </div>`;
 }
 
 // 05 + 06 — vision education and the cataract 3D preview share the homepage's one "night" chapter (full bleed, the
@@ -1042,6 +1111,7 @@ function renderAboutPage() {
       <div class="container about-pubs">
         ${sectionHead('07', tr('أبحاث منشورة', 'Published research'), tr('مختارات من أبحاثه المحكّمة', 'Selected peer-reviewed papers'),
           tr('أبحاث يظهر فيها اسمه مؤلفاً في PubMed، مع الرابط إلى كل بحث.', 'Papers listing him as an author in PubMed, each with its link.'), { cls: 'section-head-split', id: 'pubs-title' })}
+        ${sectionPage('research') ? `<p class="pubs-more">${quietLink(P('research'), tr('كل الأبحاث والدراسات المنشورة', 'All research and publications'))}</p>` : ''}
         <ol class="pubs fade-in">${verifiedPublications().sort((a, b) => b.year - a.year).map(pb => `<li><span class="pub-year"><bdi>${pb.year}</bdi></span><div><p class="pub-title" lang="en" dir="ltr">${esc(pb.title)}</p><p class="pub-meta" lang="en" dir="ltr">${esc(pb.journal)} · <a href="${pb.pubmed}" ${EXT} class="text-link">PubMed${icon('external', 14)}</a>${pb.doi ? ` · <a href="https://doi.org/${pb.doi}" ${EXT} class="text-link">DOI${icon('external', 14)}</a>` : ''}</p></div></li>`).join('')}</ol>
         <div class="about-teach">
           ${sectionHead('08', tr('الإسهام التعليمي', 'Educational contributions'), tr('التعليم جزء من الممارسة', 'Teaching is part of the practice'), '', { id: 'contrib-title' })}
@@ -2090,7 +2160,7 @@ function updateHead(full) {
     const trail = breadcrumbFor(currentLang, route.slug, route.page);
     let graph;
     if (route.slug) graph = buildProcedureJsonLd(route.slug, currentLang, url(currentLang), SITE_URL, PROC ? PROC.CONTENT[route.slug][currentLang].faq : [], trail);
-    else if (route.page !== 'home') graph = buildSectionJsonLd(sectionPage(route.page).schema, currentLang, url(currentLang), SITE_URL, meta, trail, { procedureUrls: PROCEDURES.map(p => ({ name: L(p.name), url: `${SITE_URL}/${pathFor(currentLang, p.slug)}` })) });
+    else if (route.page !== 'home') graph = buildSectionJsonLd(sectionPage(route.page).schema, currentLang, url(currentLang), SITE_URL, meta, trail, { procedureUrls: PROCEDURES.map(p => ({ name: L(p.name), url: `${SITE_URL}/${pathFor(currentLang, p.slug)}` })), items: professionalListItems(route.page, currentLang, SITE_URL) });
     else graph = buildJsonLd();
     ld.textContent = JSON.stringify(graph, null, 2);
   }
@@ -2381,8 +2451,13 @@ function sweepFailedImages() {
 }
 
 // Escape closes the drawer and returns focus to its button (registered once; survives re-renders).
+const openNavGroup = () => document.querySelector('.nav-group[open]');
+document.addEventListener('click', e => { const g = openNavGroup(); if (g && !g.contains(e.target)) g.open = false; });
+document.addEventListener('focusin', e => { const g = openNavGroup(); if (g && !g.contains(e.target)) g.open = false; });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  const g = openNavGroup();
+  if (g) { g.open = false; g.querySelector('summary').focus(); return; }
   const nav = document.getElementById('mobile-nav');
   if (nav && nav.classList.contains('open')) {
     setMobileMenu(false);
@@ -2627,36 +2702,173 @@ function bindScrollSpy() {
 // `navigated` = true after a client-side route change (head metadata is rewritten then; on the
 // first render the prerendered head is already correct for this URL).
 // Named by each section's `content` in section-registry.js.
-// /gallery/ — only routed when publishedPhotos() is not empty (section-registry.js). The grid and lightbox are a
-// small lazily imported module; the page itself lists the captions so it reads without JavaScript.
+// ============================================================
+// THE PROFESSIONAL JOURNEY — /gallery/, /research/, /videos/ (owner brief 2026-11-30). Content: src/professional/.
+// Each page is complete as prerendered HTML; small lazily imported modules add the photo viewer and the research tools.
+// ============================================================
+/** Hide controls that need JavaScript from readers without it (inert text when scripting is on). */
+const noJs = sel => `<noscript><style>${sel} { display: none !important; }</style></noscript>`;
+
+// /gallery/ — only routed when at least one photograph passes isPublishablePhoto() (section-registry.js).
 const gal = { ctrl: null, loading: false };
 function renderGalleryPage() {
   const photos = publishedPhotos();
   return `
     ${pageHero({
-      kicker: tr('معرض الصور', 'Photo gallery'),
-      title: tr('محطات من مسيرتي العلمية والمهنية', 'Milestones from my scientific and professional journey'),
-      lede: tr('صور من المؤتمرات والمحافل العلمية، ومن داخل غرفة العمليات، ومن اللقاءات العلمية والمهنية.', 'Photographs from conferences and scientific events, inside the operating room, and scientific and professional meetings.')
+      kicker: tr('معرض الصور', 'Photo Gallery'),
+      title: tr('محطات من مسيرتي العلمية والمهنية', 'Milestones from My Scientific and Professional Journey'),
+      lede: tr('محاضرات وجلسات خبراء ومناظرات علمية ولقاءات مهنية في مؤتمرات طب العيون داخل المملكة وخارجها.', 'Lectures, expert panels, scientific debates and professional meetings at ophthalmology conferences in Saudi Arabia and abroad.'),
+      after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
-    <section class="section" aria-label="${tr('الصور', 'Photographs')}">
-      <div class="container"><div id="gallery-host" class="gallery-host">
-        <ul class="gallery-static">${photos.map(p => `<li>${L(p.caption)}</li>`).join('')}</ul>
-      </div></div>
+    <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
+      ${noJs('.gal-filter')}
+      <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
-    ${renderClosing('about')}`;
+    ${renderClosing('gallery')}`;
 }
 async function mountGallery() {
   const host = document.getElementById('gallery-host');
   if (!host) { if (gal.ctrl) { gal.ctrl.destroy(); gal.ctrl = null; } return; }
-  if (gal.ctrl) { gal.ctrl.setLang(currentLang); if (!host.contains(document.querySelector('.gal'))) { gal.ctrl.destroy(); gal.ctrl = null; } else return; }
+  if (gal.ctrl) { if (host.querySelector('.gal.is-enhanced')) { gal.ctrl.setLang(currentLang); return; } gal.ctrl.destroy(); gal.ctrl = null; }
   if (gal.loading) return;
   gal.loading = true;
   try {
     const mod = await import('./src/gallery/index.js');
     if (!host.isConnected) return;
-    host.innerHTML = '';
     gal.ctrl = mod.mount(host, { lang: currentLang, photos: publishedPhotos(), categories: GALLERY_CATEGORIES });
   } catch (e) { console.warn('gallery failed to load', e); } finally { gal.loading = false; }
+  if (document.getElementById('gallery-host') !== host) mountGallery(); // the page re-rendered while the module loaded
+}
+
+// /research/ — 19 supplied topics; a link only for a verified publication record.
+const isMaan = name => /barry/i.test(name);
+function researchItem(r) {
+  const c = researchCategory(r.category);
+  const v = isVerifiedResearch(r) ? r.verified : null;
+  const url = v ? researchUrl(r) : null;
+  const host = url ? (url.includes('pubmed') ? 'PubMed' : 'DOI') : '';
+  return `
+            <li class="rs-item${v ? ' is-verified' : ''}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
+              <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span></p>
+              <h4 class="rs-topic">${L(r.topic)}</h4>
+              ${v ? `<div class="rs-pub">
+                <p class="rs-pub-label">${tr('البحث المنشور', 'Published as')}</p>
+                <p class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</p>
+                <p class="rs-pub-meta" lang="en" dir="ltr"><span class="rs-journal">${esc(v.journal)}</span> · <bdi>${v.year}</bdi></p>
+                <p class="rs-authors" lang="en" dir="ltr">${v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ')}</p>
+                <a class="rs-link" href="${esc(url)}" ${EXT} aria-describedby="${r.id}-title"><span>${tr('عرض البحث', 'View publication')}</span><span class="rs-host" lang="en">${host}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a>
+              </div>` : `<p class="rs-pending">${icon('clock', 16)}<span>${tr('ملخص الموضوع كما قدّمه د. معن · جارٍ تأكيد بيانات النشر', 'Topic summary supplied by Dr. Maan · publication record being confirmed')}</span></p>`}
+            </li>`;
+}
+const rs = { ctrl: null, loading: false };
+function renderResearchPage() {
+  const list = researchNewestFirst();
+  const years = researchYears();
+  const nVerified = verifiedResearch().length;
+  const usedCats = RESEARCH_CATEGORIES.filter(c => RESEARCH.some(r => r.category === c.id));
+  return `
+    ${pageHero({
+      kicker: tr('الأبحاث العلمية', 'Research'),
+      title: tr('الأبحاث والدراسات العلمية المنشورة في المجلات الطبية المحكّمة', 'Research & Peer-Reviewed Publications'),
+      lede: tr(`مواضيع بحثية في طب العيون بين عامي ${years[years.length - 1]} و${years[0]}: القرنية وسطح العين، والماء الأبيض والعدسات، والماء الأزرق، والشبكية، والالتهابات العنبية، ووراثة أمراض العيون.`, `Ophthalmology research topics from ${years[years.length - 1]} to ${years[0]}: the cornea and ocular surface, cataract and lens implants, glaucoma, the retina, uveitis and the genetics of eye disease.`)
+    })}
+    <section class="section rs-section" aria-labelledby="rs-list-title">
+      ${noJs('.rs-tools, .rs-bar')}
+      <div class="container" id="research-root">
+        <div class="rs-summary">
+          <dl class="rs-stats">
+            <div><dt>${tr('موضوعاً بحثياً قدّمها د. معن', 'research topics supplied by Dr. Maan')}</dt><dd><bdi>${RESEARCH.length}</bdi></dd></div>
+            <div><dt>${tr('منها بسجل نشر موثّق ورابط إلى البحث', 'of them with a linked publication record')}</dt><dd><bdi>${nVerified}</bdi></dd></div>
+          </dl>
+          <p class="rs-note">${tr('كل بحث مرتبط تم التحقق منه في PubMed أو Crossref، ويظهر اسم د. معن بين مؤلفيه. أما بقية المواضيع فيُعرض وصفها كما قدّمه د. معن إلى أن يتم تأكيد بيانات نشرها.', 'Each linked paper was checked in PubMed or Crossref and lists Dr. Maan among its authors. The other topics show Dr. Maan’s own description until their publication record is confirmed.')}</p>
+        </div>
+        <form class="rs-tools" role="search" aria-label="${tr('البحث في الأبحاث', 'Search the research')}" data-rs-form>
+          <div class="rs-field rs-field-q">
+            <label for="rs-q">${tr('ابحث بالموضوع أو العنوان أو السنة', 'Search by topic, title or year')}</label>
+            <span class="rs-input">${icon('search', 18)}<input id="rs-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="${tr('مثال: القرنية، Waardenburg، 2017', 'e.g. cornea, Waardenburg, 2017')}"></span>
+          </div>
+          <div class="rs-field">
+            <label for="rs-year">${tr('السنة', 'Year')}</label>
+            <span class="rs-input rs-select"><select id="rs-year"><option value="">${tr('كل السنوات', 'All years')}</option>${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select>${icon('chevron', 16)}</span>
+          </div>
+          <div class="rs-field">
+            <label for="rs-cat">${tr('المجال', 'Field')}</label>
+            <span class="rs-input rs-select"><select id="rs-cat"><option value="">${tr('كل المجالات', 'All fields')}</option>${usedCats.map(c => `<option value="${c.id}">${L(c)}</option>`).join('')}</select>${icon('chevron', 16)}</span>
+          </div>
+          <div class="rs-field">
+            <label for="rs-sort">${tr('الترتيب', 'Order')}</label>
+            <span class="rs-input rs-select"><select id="rs-sort"><option value="new">${tr('الأحدث أولاً', 'Newest first')}</option><option value="old">${tr('الأقدم أولاً', 'Oldest first')}</option></select>${icon('chevron', 16)}</span>
+          </div>
+        </form>
+        <div class="rs-bar"><p class="rs-count" role="status" aria-live="polite">${tr(`يُعرض كل الأبحاث (${RESEARCH.length})`, `Showing all ${RESEARCH.length} research topics`)}</p><button type="button" class="btn btn-quiet btn-sm rs-reset" data-rs-reset hidden>${tr('مسح البحث والتصفية', 'Clear search and filters')}</button></div>
+        <h2 id="rs-list-title" class="sr-only">${tr('الأبحاث حسب السنة', 'Research by year')}</h2>
+        <ol class="rs-years">${years.map(y => `
+          <li class="rs-year" data-year="${y}">
+            <h3 class="rs-year-h"><bdi>${y}</bdi></h3>
+            <ol class="rs-items">${list.filter(r => r.year === y).map(researchItem).join('')}</ol>
+          </li>`).join('')}
+        </ol>
+        <div class="rs-empty" hidden>
+          <p class="rs-empty-title">${tr('لا توجد أبحاث تطابق بحثك', 'No research matches your search')}</p>
+          <p>${tr('جرّب كلمة أخرى بالعربية أو الإنجليزية، أو اختر سنة أو مجالاً مختلفاً.', 'Try another word in Arabic or English, or choose a different year or field.')}</p>
+          <button type="button" class="btn btn-quiet btn-sm" data-rs-reset>${tr('عرض كل الأبحاث', 'Show all research')}</button>
+        </div>
+      </div>
+    </section>
+    ${renderClosing('research')}`;
+}
+async function mountResearch() {
+  const root = document.getElementById('research-root');
+  if (rs.ctrl && (!root || rs.ctrl.root !== root)) { rs.ctrl.destroy(); rs.ctrl = null; }
+  if (!root || rs.ctrl || rs.loading) return;
+  rs.loading = true;
+  try {
+    const mod = await import('./src/research/index.js');
+    if (root.isConnected) { rs.ctrl = mod.enhance(root, { lang: currentLang }); rs.ctrl.root = root; }
+  } catch (e) { console.warn('research tools failed to load', e); } finally { rs.loading = false; }
+  if (document.getElementById('research-root') !== root) mountResearch();
+}
+
+// /videos/ — every card is one real link to the video on YouTube (new tab). Nothing from YouTube loads on this site.
+function videoCard(v, i) {
+  const n = String(i + 1).padStart(2, '0');
+  return `
+          <li class="vcard-item">
+            <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
+              <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" loading="lazy" decoding="async">`
+                  : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
+                <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
+              </span>
+              <span class="vcard-body">
+                <span class="vcard-n" aria-hidden="true"><bdi dir="ltr">V.${n}</bdi></span>
+                <span class="vcard-title">${L(v.title)}</span>
+                <span class="vcard-text">${L(v.summary)}</span>
+                <span class="vcard-foot">
+                  <span class="vcard-flag">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
+                  <span class="vcard-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span><span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>${icon('external', 14)}</span>
+                </span>
+              </span>
+            </a>
+          </li>`;
+}
+function renderVideosPage() {
+  const videos = publishedVideos();
+  return `
+    ${pageHero({
+      kicker: tr('من قناة د. معن على يوتيوب', 'From Dr. Maan’s YouTube channel'),
+      title: tr('مكتبة الفيديوهات', 'Video Library'),
+      lede: tr('مقاطع جراحية تعرض تقنيات استخدمها د. معن في حالات معقدة: من إزالة كيس القزحية إلى تثبيت العدسات المزروعة وإعادة تثبيتها.', 'Surgical videos showing techniques Dr. Maan has used in complex cases, from removing an iris cyst to fixing and re-fixing lens implants.')
+    })}
+    <section class="section vid-section" aria-labelledby="vid-list-title">
+      <div class="container">
+        <p class="vid-notice">${icon('info', 20)}<span><strong>${tr('قبل المشاهدة:', 'Before you watch:')}</strong> ${tr('تحتوي هذه المقاطع على لقطات جراحية حقيقية من داخل العين قد لا تناسب جميع المشاهدين. تُفتح المقاطع على يوتيوب في نافذة جديدة، ولا يُحمَّل أي محتوى من يوتيوب على هذا الموقع.', 'These videos contain real surgical footage of the eye, which may not suit every viewer. They open on YouTube in a new tab; nothing from YouTube loads on this site.')}</span></p>
+        <h2 id="vid-list-title" class="sr-only">${tr('المقاطع', 'Videos')}</h2>
+        <ul class="vid-grid">${videos.map(videoCard).join('')}</ul>
+        <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
+      </div>
+    </section>
+    ${renderClosing('videos')}`;
 }
 
 const PAGE_CONTENT = {
@@ -2668,7 +2880,9 @@ const PAGE_CONTENT = {
   education: renderEducationPage,
   'how-vision-works': renderLightJourneyPage,
   clinic: renderClinicPage,
-  gallery: renderGalleryPage
+  gallery: renderGalleryPage,
+  research: renderResearchPage,
+  videos: renderVideosPage
 };
 /** The current page's renderer. A published section without one stops the prerender (a page error fails the build). */
 /** An address that is not a page of this site: say so, in the reader's language, and offer the ways back. */
@@ -2797,6 +3011,7 @@ function renderApp(navigated = false) {
   watchBookingBar();
   mountVisionSim();
   mountGallery();
+  mountResearch();
   lensLab.sync();
   lightJourney.sync();
   window.__siteMotion?.refresh(); // the previous page's reveals are undone; this page's are set up
