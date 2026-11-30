@@ -49,3 +49,12 @@ Device photos, gallery photos, "first" claim evidence, EDOF year, dropless paper
 - Before / After added (10). Wording pending physician review (14: N-10, N-11).
 - Tests: the required cataract + clinical set plus the new `cataract-camera.spec.js` → 126 passed (e31fad6). After the independent-review fixes: 132 passed, 0 failed, 4 skipped.
 - Evidence: `evidence/cataract/before/`, `evidence/cataract/after/`.
+
+## Update 2026-11-30 — pre-Phase-3 closure brief (gallery, research, videos, Lens Lab realism, cameras)
+Branch `feat/pre-phase-3-closure` from main `e87ca05` (PR #6 and #7 live, deploy run 46173704851).
+- Photos: 20 numbered + 39 unnumbered in the owner's folder. 18 public derivatives committed (`d8fd3bf`, EXIF removed). #16/#17 show patients: private, never in repo/build. 0 operating-room photos among numbered ones. Unnumbered extras: no captions → not published. Private intake: `C:\Users\sam20\dr-maan-albarry-private\` (outside Git).
+- Videos: 5/5 IDs verified via YouTube oEmbed; all on channel @drmaanalbarry3195 ("Dr Maan AlBarry الدكتور معن البري"). V03 thumbnail shows a patient → text fallback.
+- Trello: 32 cards read; #26 (Lens Lab) and #10 (procedure animations) reopened by comment (API cannot clear "complete").
+- Full regression (CPU layer) dispatched on main: run 46421581992.
+- Running (own worktrees, no shared files): Lens Lab realism `C:\w\lens`/`wt/lens` (Opus); non-cataract cameras `C:\w\cam3`/`wt/cam3` (Opus); content sections `C:\w\content`/`wt/content` (Opus frontend); research verification R01–R19 (Sonnet, read-only, private output).
+- Next: review + merge each branch (cross-model review), fill research metadata, full GPU run, security/perf/a11y, acceptance audit, Trello.
