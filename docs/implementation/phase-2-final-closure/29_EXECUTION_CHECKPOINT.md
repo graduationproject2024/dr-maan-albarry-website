@@ -58,3 +58,5 @@ Branch `feat/pre-phase-3-closure` from main `e87ca05` (PR #6 and #7 live, deploy
 - Full regression (CPU layer) dispatched on main: run 46421581992.
 - Running (own worktrees, no shared files): Lens Lab realism `C:\w\lens`/`wt/lens` (Opus); non-cataract cameras `C:\w\cam3`/`wt/cam3` (Opus); content sections `C:\w\content`/`wt/content` (Opus frontend); research verification R01–R19 (Sonnet, read-only, private output).
 - Next: review + merge each branch (cross-model review), fill research metadata, full GPU run, security/perf/a11y, acceptance audit, Trello.
+- 2026-11-30: research verified 13/19 (docs 31), videos 5/5 (32), photo mapping (30). GitHub full regression CPU layer on main e87ca05: run 46421581992 success, 562 passed, 0 failed, 20 skipped.
+- All three Opus agents hit the 5-hour usage limit mid-work; resumed after reset (work in their worktrees kept).
