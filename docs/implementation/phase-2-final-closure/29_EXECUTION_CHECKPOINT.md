@@ -61,3 +61,10 @@ Branch `feat/pre-phase-3-closure` from main `e87ca05` (PR #6 and #7 live, deploy
 - 2026-11-30: research verified 13/19 (docs 31), videos 5/5 (32), photo mapping (30). GitHub full regression CPU layer on main e87ca05: run 46421581992 success, 562 passed, 0 failed, 20 skipped.
 - All three Opus agents hit the 5-hour usage limit mid-work; resumed after reset (work in their worktrees kept).
 - Content sections merged (`530e19e`): Gallery 18 photos, Research 19 topics / 13 linked, Videos 5. Sonnet cross-model review: no blockers, 190/190 on its run; focus nit fixed. Owner decision pending: 390-px home height budget raised (AR 10,200→10,900, EN 10,960→11,690) for the new teaser band.
+
+## PAUSED by owner — 2026-12-01
+State at pause:
+- Merged on `feat/pre-phase-3-closure`: content sections (`530e19e`) + docs 30/31/32 + release-status fix.
+- `wt/cam3` (C:\w\cam3): camera re-authoring finished, 64/64 stages PASS (doc 34), 115/116 tests (WebKit ICL flake, 18/18 on repeat). Cross-model review was STOPPED at pause — rerun it. Before merging: keep only `_sheet-*` contact sheets + json (≈11 MB) in the repo; archive single frames outside Git; use `git merge --squash` so the 57 MB of frames stay out of history.
+- `wt/lens` (C:\w\lens): Lens Lab café-street 3D scene finished, 214/214 Lens Lab/vision tests. Cross-model review was STOPPED at pause; its last note said it was waiting on a test run to get "failure detail" — rerun tests and review. Main-session visual verdict: clearly better (light, shadows, night) but still a stylised 3D render with the same layout; owner may want more realism. Evidence ≈37 MB — trim like cameras.
+- Remaining: merge cam3 + lens after review; full GPU run; security/perf/a11y reruns; mobile; acceptance audit; Trello closure with evidence; owner decisions (390-px home height budget; photo 13 and 18 wording; R02; held video claims; stray folder C:\c to delete by hand).
