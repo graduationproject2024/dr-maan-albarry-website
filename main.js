@@ -2836,7 +2836,7 @@ function videoCard(v, i) {
           <li class="vcard-item">
             <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" loading="lazy" decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
                 <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
               </span>
