@@ -157,8 +157,8 @@ test.describe('photo gallery', () => {
       await expect(page.locator('.gal-item')).toHaveCount(18);
       await expect(page.locator('.gal-filter')).toBeHidden(); // its buttons need JavaScript
       await expect(page.locator('.gal-box')).toHaveCount(0); // the viewer is never prerendered
-      const imgs = await page.$$eval('.gal-item img', (xs) => xs.map((i) => ({ alt: i.alt, w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading, srcset: i.srcset, sizes: i.sizes })));
-      for (const i of imgs) { expect(i.alt.length).toBeGreaterThan(10); expect(+i.w).toBeGreaterThan(0); expect(+i.h).toBeGreaterThan(0); expect(i.lazy).toBe('lazy'); expect(i.srcset).toMatch(/ 480w, /); expect(i.sizes).toBeTruthy(); }
+      const imgs = await page.$$eval('.gal-item img', (xs) => xs.map((i) => ({ alt: i.alt, w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading, prio: i.getAttribute('fetchpriority'), srcset: i.srcset, sizes: i.sizes })));
+      for (const [n, i] of imgs.entries()) { if (n === 0) expect(i.lazy).not.toBe('lazy'); else expect(i.lazy).toBe('lazy'); expect(i.prio).toBe(n === 0 ? 'high' : null); expect(i.alt.length).toBeGreaterThan(10); expect(+i.w).toBeGreaterThan(0); expect(+i.h).toBeGreaterThan(0); expect(i.srcset).toMatch(/ 480w, /); expect(i.sizes).toBeTruthy(); }
       const hrefs = await page.$$eval('.gal-thumb', (xs) => xs.map((a) => a.getAttribute('href')));
       expect(hrefs).toEqual(publishedPhotos().map((p) => p.image));
       await expect(page.locator('.gal-item').first().locator('.gal-title')).toHaveText(GALLERY[0].title[lang]);

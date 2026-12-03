@@ -105,6 +105,18 @@ function documentFor(page, appHtml) {
   // Home: the doctor's portrait is the largest element of the first screen (the LCP element), so it is fetched ahead of the fonts.
   if (!slug && key === 'home') doc = doc.replace('<!-- @font-preload -->', () => `<link rel="preload" as="image" href="./${PORTRAIT.src}"${portraitSrcset() ? ` imagesrcset="${portraitSrcset().replace(/(^|, )/g, '$1./')}" imagesizes="${PORTRAIT.sizes}"` : ''} type="${PORTRAIT.type}" fetchpriority="high">
   <!-- @font-preload -->`);
+  // Content pages (gallery, videos): the first card image is the LCP element and is marked fetchpriority="high" in the markup
+  // (never loading="lazy"), so it is preloaded from the head with the same srcset/sizes the phone will pick.
+  if (!slug && (key === 'gallery' || key === 'videos')) {
+    const first = (appHtml.match(/<img[^>]*fetchpriority="high"[^>]*>/) || [])[0];
+    if (first) {
+      const attr = (n) => (first.match(new RegExp(`[ ]${n}="([^"]*)"`)) || [])[1];
+      const src = attr('src');
+      const set = attr('srcset');
+      if (src) doc = doc.replace('<!-- @font-preload -->', () => `<link rel="preload" as="image" href="${src}"${set ? ` imagesrcset="${set}" imagesizes="${attr('sizes') || '100vw'}"` : ''} fetchpriority="high">
+  <!-- @font-preload -->`);
+    }
+  }
   if (lang === 'en') {
     doc = doc.replace(/<meta property="og:locale" content="ar_SA">\s*<meta property="og:locale:alternate" content="en_US">/,
       '<meta property="og:locale" content="en_US">\n  <meta property="og:locale:alternate" content="ar_SA">');

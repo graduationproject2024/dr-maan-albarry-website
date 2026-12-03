@@ -25,7 +25,7 @@ export function galleryItem(p, i, lang) {
         <li class="gal-item" id="${galEsc(p.id)}" data-cat="${galEsc(p.category)}">
           <figure class="gal-fig">
             <a class="gal-thumb" href="${galEsc(p.image)}" data-open="${i}">
-              <span class="gal-frame"><img src="${galEsc(p.thumb)}" srcset="${galEsc(p.srcset)}" sizes="${GAL_SIZES}" width="${p.width}" height="${p.height}" alt="${galEsc(pick(p.alt, lang))}" loading="lazy" decoding="async"></span>
+              <span class="gal-frame"><img src="${galEsc(p.thumb)}" srcset="${galEsc(p.srcset)}" sizes="${GAL_SIZES}" width="${p.width}" height="${p.height}" alt="${galEsc(pick(p.alt, lang))}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></span>
               <span class="sr-only"> — ${t.enlarge}</span>
             </a>
             <figcaption class="gal-cap"><span class="gal-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="gal-title">${galEsc(pick(p.title, lang))}</span>${meta ? `<span class="gal-meta">${meta}</span>` : ''}</figcaption>

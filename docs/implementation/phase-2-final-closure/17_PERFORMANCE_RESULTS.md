@@ -84,3 +84,18 @@ GPU object counts were not exposed (`window.__visionSim` exists only in debug mo
 - BUG-05 font CLS: home AR and EN at 320 and 360 px, Fast 3G + CPU 4x, 3 runs each, both builds: CLS 0 in every run (max 0). Not recurred.
 - Card #24 LCP: home AR 2364 ms (ref 2,460), EN 1988 ms (ref 2,000) at 390; 2184 / 2320 ms AR at 320 / 360. Within the recorded values. Not recurred.
 - FS-10: see `05_BUG_REGISTER.md` (470 passes, 0 failures).
+
+## 6. PF-02 / content LCP follow-up (2026-12-03, commit-tagged: code in the commit before 16da6cd)
+Cause: on `/gallery/` and `/videos/` the first card image was `loading="lazy"` with no priority hint and no preload, so the browser deferred it until layout and fonts settled and the LCP image started late.
+Fix: first gallery photo and first video thumbnail have no `loading="lazy"` and carry `fetchpriority="high"` (all others stay lazy); `scripts/prerender.mjs` adds `<link rel="preload" as="image">` with the same `imagesrcset`/`imagesizes` to the head of those two page types only. Width/height were already set; the app already adopts the prerendered grid (no re-creation). CSP unchanged (no scripts added).
+Measured on this machine, 390 px, Fast 3G + CPU 4x, cold, median of 5 (`tests/perf-closure.mjs`). The machine was slower than at the 2026-12-03 baseline run, so compare same-session values:
+| Page | Before (same session, median of 3) | After | Note |
+|---|---|---|---|
+| /gallery/ | 4736 ms | 2588 / 2580 ms | CLS 0; ref earlier 3,796 ms |
+| /videos/ | 3724 ms | 2192 / 2212 ms | CLS 0; ref earlier 2,876 ms |
+| / (AR) | - | 2568 ms | same session; earlier 2,364 ms |
+| /en/ | - | 1972 ms | |
+| /research/ | - | 2552 ms | LCP is the h1 |
+/gallery/ is level with home and research in the same session (about 2.5-2.6 s); it is not strictly under 2.5 s on this loaded machine.
+Home payload: not changed. The page renderers are synchronous (prerender, first-load adoption and language/navigation re-render all call them directly) and the home teasers need the same data (counts, highlights), so moving them to lazy chunks means making routing asynchronous. That was judged too risky for a P3 item. `index` gzip: 101.5 KiB before and after (the viewer and research tools are already lazy chunks). Split of the data modules remains a possible later step.
+Tests: content-sections, seo, section-registry, phase1-pages, routing 117 passed, 0 failed; `npm run build` OK. The one assertion changed in `content-sections.spec.js`: the first gallery photo must not be lazy and must have fetchpriority high; every other photo must still be lazy.
