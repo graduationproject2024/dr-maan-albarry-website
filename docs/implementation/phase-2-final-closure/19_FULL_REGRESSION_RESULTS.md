@@ -45,3 +45,21 @@ Suites are split in `tests/layers.mjs`: GPU layer (18 files, 335 tests: cataract
 ## Full local run on the combined branch (2026-11-28)
 Code: `b0e9980` + Lens Lab merge (all of: four rebuilds, 50 cm preset, cataract cameras + Before/After, load-shift fixes, CSP without 'unsafe-inline').
 **950 passed, 1 failed, 24 skipped** (22.8 min, GPU). The failure: touch-gestures step 2 read the scroll position while the page was still moving under load (81 px of a 220 px swipe, far from the page end); passes 3/3 alone and 3/3 with 3 parallel workers after the step waits for the scroll to settle (assertion unchanged).
+
+## GPU layer run on the pre-Phase-3 combined branch (2026-12-03)
+
+Code: `845f7b5`. This is `feat/pre-phase-3-closure` with the content sections, the security fixes, the camera re-authoring (`35c3ad3`) and the Lens Lab rebuild (`845f7b5`).
+Command: `PW_PORT=4811 PRERENDER_PORT=4816 npm run test:gpu -- --workers 2`. Windows, real GPU through ANGLE, production build.
+
+**Result: 432 passed, 2 failed, 4 skipped (31.1 min).**
+
+1. `clinical-profile-expansion.spec.js:154` expected 3 lenses in the simple row and "Enhanced" under "other lens types".
+   - Cause: the test was out of date. Since 2026-11-30 the enhanced monofocal has been its own category in the simple row (brief requirement, doc 33).
+   - Fix: the test now asserts the exact row `monofocal, enhanced, EDOF, trifocal`, and that enhanced and toric are not repeated under "other lens types". This is a stricter check, not a looser one.
+   - Rerun: 1/1 passed.
+2. `journeys/touch-gestures.spec.js` step 2: the page scrolled 117 px against a threshold of 120 px. The same load-timing failure happened on 2026-11-28 (81 px).
+   - Cause: the scroll position was read while the compositor was still moving the page. Waiting two frames was not enough under full-suite load.
+   - Fix: the step now waits until the scroll position has stayed still for 300 ms (at most 4 s). The threshold is unchanged.
+   - Reruns: 3/3 alone and 4/4 with 4 parallel workers.
+
+Both fixes are test-only and commit together. The full GPU run must be repeated on the final release commit before any deploy (CLAUDE.md).

@@ -155,10 +155,14 @@ test.describe('lens education', () => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto('/en/lens-lab/');
     await page.locator('#simulator').scrollIntoViewIfNeeded();
-    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(3, { timeout: 30_000 });
+    // Since 2026-11-30 the enhanced monofocal is its own category in the simple row (monofocal, enhanced, EDOF, trifocal);
+    // toric stays a switch in More settings, and the enhanced lens is not repeated under "other lens types".
+    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(4, { timeout: 30_000 });
+    expect(await page.locator('.vsim-field-lens input[data-group="lensA"]').evaluateAll((els) => els.map((e) => e.value))).toEqual(['monofocal', 'enhanced', 'edof', 'trifocal']);
     await expect(page.locator('.vsim-field-presets')).toContainText('65 cm');
     await page.locator('.vsim-more').click();
-    await expect(page.locator('.vsim-field-otherlens input[value="enhanced"]')).toHaveCount(1);
+    await expect(page.locator('.vsim-field-otherlens input[value="enhanced"]')).toHaveCount(0);
+    await expect(page.locator('.vsim-field-otherlens input[value="toric"]')).toHaveCount(0);
     await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
     await page.locator('.vsim-toric').click();
     await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('edof-toric');
