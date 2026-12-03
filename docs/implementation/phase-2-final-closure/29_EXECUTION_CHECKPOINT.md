@@ -52,7 +52,7 @@ Device photos, gallery photos, "first" claim evidence, EDOF year, dropless paper
 
 ## Update 2026-11-30 — pre-Phase-3 closure brief (gallery, research, videos, Lens Lab realism, cameras)
 Branch `feat/pre-phase-3-closure` from main `e87ca05` (PR #6 and #7 live, deploy run 46173704851).
-- Photos: 20 numbered + 39 unnumbered in the owner's folder. 18 public derivatives committed (`d8fd3bf`, EXIF removed). #16/#17 show patients: private, never in repo/build. 0 operating-room photos among numbered ones. Unnumbered extras: no captions → not published. Private intake: `C:\Users\sam20\dr-maan-albarry-private\` (outside Git).
+- Photos: 20 numbered + 39 unnumbered in the owner's folder. 18 public derivatives committed (`d8fd3bf`, EXIF removed). #16/#17 show patients: private, never in repo/build. 0 operating-room photos among numbered ones. Unnumbered extras: no captions → not published. Private intake register: kept outside Git.
 - Videos: 5/5 IDs verified via YouTube oEmbed; all on channel @drmaanalbarry3195 ("Dr Maan AlBarry الدكتور معن البري"). V03 thumbnail shows a patient → text fallback.
 - Trello: 32 cards read; #26 (Lens Lab) and #10 (procedure animations) reopened by comment (API cannot clear "complete").
 - Full regression (CPU layer) dispatched on main: run 46421581992.

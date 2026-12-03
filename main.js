@@ -663,7 +663,7 @@ function renderJourneyTeasers() {
     cols.push(`
         <section class="jr jr-research" aria-labelledby="jr-research-title">
           ${head('jr-research-title', tr('أحدث الأبحاث', 'Latest research'), 'research', tr(`كل الأبحاث (${RESEARCH.length})`, `All ${RESEARCH.length} topics`))}
-          <ol class="jr-list">${researchNewestFirst().slice(0, 3).map(r => `<li><span class="jr-year"><bdi>${r.year}</bdi></span><a href="${P('research')}#${r.id}" data-nav class="jr-text">${L(r.topic)}</a></li>`).join('')}</ol>
+          <ol class="jr-list">${researchNewestFirst().slice(0, 3).map(r => `<li><span class="jr-year"><bdi>${r.year}</bdi></span><a href="${P('research')}#${r.id}" data-nav class="jr-text">${esc(L(r.topic))}</a></li>`).join('')}</ol>
         </section>`);
   }
   if (sectionPage('videos')) {
@@ -671,7 +671,7 @@ function renderJourneyTeasers() {
     cols.push(`
         <section class="jr jr-videos" aria-labelledby="jr-videos-title">
           ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`كل الفيديوهات (${videos.length})`, `All ${videos.length} videos`))}
-          <ul class="jr-list">${videos.slice(0, 3).map(v => `<li><a href="${v.url}" ${EXT} class="jr-video">${icon('play', 20)}<span class="jr-text">${L(v.title)}</span><span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span></a></li>`).join('')}</ul>
+          <ul class="jr-list">${videos.slice(0, 3).map(v => `<li><a href="${v.url}" ${EXT} class="jr-video">${icon('play', 20)}<span class="jr-text">${esc(L(v.title))}</span><span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span></a></li>`).join('')}</ul>
         </section>`);
   }
   if (!cols.length) return '';
@@ -2750,7 +2750,7 @@ function researchItem(r) {
   return `
             <li class="rs-item${v ? ' is-verified' : ''}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
               <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span></p>
-              <h4 class="rs-topic">${L(r.topic)}</h4>
+              <h4 class="rs-topic">${esc(L(r.topic))}</h4>
               ${v ? `<div class="rs-pub">
                 <p class="rs-pub-label">${tr('البحث المنشور', 'Published as')}</p>
                 <p class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</p>
@@ -2842,8 +2842,8 @@ function videoCard(v, i) {
               </span>
               <span class="vcard-body">
                 <span class="vcard-n" aria-hidden="true"><bdi dir="ltr">V.${n}</bdi></span>
-                <span class="vcard-title">${L(v.title)}</span>
-                <span class="vcard-text">${L(v.summary)}</span>
+                <span class="vcard-title">${esc(L(v.title))}</span>
+                <span class="vcard-text">${esc(L(v.summary))}</span>
                 <span class="vcard-foot">
                   <span class="vcard-flag">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
                   <span class="vcard-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span><span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>${icon('external', 14)}</span>
