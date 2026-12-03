@@ -63,3 +63,10 @@ Command: `PW_PORT=4811 PRERENDER_PORT=4816 npm run test:gpu -- --workers 2`. Win
    - Reruns: 3/3 alone and 4/4 with 4 parallel workers.
 
 Both fixes are test-only and commit together. The full GPU run must be repeated on the final release commit before any deploy (CLAUDE.md).
+
+## CPU layer run on the pre-Phase-3 combined branch (2026-12-03)
+
+Code: `d7de98a`. Command: `PW_PORT=4821 PRERENDER_PORT=4826 npm run test:cpu -- --workers 3`, run locally because the GitHub `full-regression.yml` needs the branch pushed, which waits for owner authorization.
+**Result: 609 passed, 0 failed, 20 skipped (6.3 min).**
+
+Together with the GPU layer above (432 passed, plus 2 failures fixed and rerun green), every suite has run on the combined branch.
