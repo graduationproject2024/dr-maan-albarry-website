@@ -68,6 +68,11 @@ function segment(kit, geoCache, mat, a, b, r) {
   return m;
 }
 
+/** Prepare mode (kit with jobs): list the phone's picture, made before the build. */
+export function preparePhone(kit, P, T, { lang }) {
+  screenTexture(kit, T, lang);
+}
+
 export function buildPhone(kit, P, T, { lang, aspect }) {
   const scene = new THREE.Scene();
   const hf = Math.atan(Math.tan(17 * Math.PI / 180) * aspect) * 180 / Math.PI;

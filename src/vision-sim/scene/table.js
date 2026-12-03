@@ -4,7 +4,7 @@
 // focus (the optics model blurs the layer as one object at 65 cm).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { DEG, roundRect, fbm, seeded, mtx } from './kit.js';
+import { DEG, roundRect, mtx } from './kit.js';
 
 const TABLE_Y = -0.243; // table top, metres below the eye
 export const LAPTOP = { distanceM: 0.66, elDeg: -11.5, screenW: 0.30, screenH: 0.19 };
@@ -65,7 +65,19 @@ function screenPage(kit, T, lang) {
   }, { key: `page|${lang}`, text: true });
 }
 
-export function buildTable(kit, P, T, { lang, aspect }) {
+/** Oiled oak with grain (detail 'lite', phones: half size; see scenes.js). */
+function woodTexture(kit, detail) {
+  const half = detail === 'lite' ? 2 : 1;
+  return kit.data(1024 / half, 512 / half, 'oak', null, { key: 'oak' });
+}
+
+/** Prepare mode (kit with jobs): list the table's pictures, made in slices before the build. */
+export function prepareTable(kit, P, T, { lang, detail }) {
+  woodTexture(kit, detail);
+  screenPage(kit, T, lang);
+}
+
+export function buildTable(kit, P, T, { lang, aspect, detail }) {
   const scene = new THREE.Scene();
   const hf = Math.atan(Math.tan(17 * DEG) * aspect) / DEG;
   // On narrow frames the laptop (≈26° wide) and the phone (≈10°) are fitted to the field so they never overlap down to a
@@ -88,15 +100,7 @@ export function buildTable(kit, P, T, { lang, aspect }) {
   }
 
   // table: oiled oak with grain
-  const grainN = fbm(51, 8, 4);
-  const pr = seeded(3);
-  const plankTone = [0, 1, 2, 3].map(() => (pr() - 0.5) * 0.08);
-  const wood = kit.pixels(1024, 512, (u, v, o) => {
-    const n = grainN(u * 2, v * 8);
-    const ring = 0.5 + 0.5 * Math.sin((v * 46 + n * 9 + Math.sin(u * 7) * 0.6) * Math.PI);
-    const t = 0.86 + 0.1 * ring + plankTone[Math.floor(v * 4)] - ((v * 4) % 1 < 0.006 ? 0.35 : 0);
-    o[0] = 176 * t; o[1] = 132 * t; o[2] = 92 * t;
-  }, { key: 'oak' });
+  const wood = woodTexture(kit, detail);
   const top = kit.mesh(new RoundedBoxGeometry(2.4, 0.036, 1.0, 2, 0.008), kit.std({ map: wood, roughness: 0.48 }), { receive: true });
   top.position.set(0, TABLE_Y - 0.018, -0.82);
   scene.add(top);

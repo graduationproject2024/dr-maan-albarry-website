@@ -421,10 +421,35 @@ export function createPipeline({ canvas, debug = false }) {
       const w = Math.max(64, Math.round(bw * f)), h = Math.max(64, Math.round(bh * f));
       return allocate(w, h);
     },
-    /** Compile every layer's shaders without blocking the page (resolves even if the extension is missing). */
-    compile(scenes, camera) {
-      if (!scenes || typeof renderer.compileAsync !== 'function') return Promise.resolve();
-      return Promise.all(LAYERS.map((L) => renderer.compileAsync(scenes.scenes[L], camera))).then(() => {}, () => {});
+    /**
+     * Compile every layer's shaders without blocking the page (resolves even if the extension is missing). With
+     * `pause` (PF-01) each layer's shaders are handed to the driver in a task of their own; the driver compiles them in
+     * parallel all the same.
+     */
+    async compile(scenes, camera, pause = null) {
+      if (!scenes || typeof renderer.compileAsync !== 'function') return;
+      const waits = [];
+      for (const L of LAYERS) {
+        if (pause && waits.length) await pause();
+        waits.push(renderer.compileAsync(scenes.scenes[L], camera));
+      }
+      await Promise.all(waits).then(() => {}, () => {});
+    },
+    /**
+     * Draw one source layer (and its shadow maps) once ahead of the first frame, so the first frame's work — first use
+     * of each shader, texture uploads, the static shadow maps — is spread over separate tasks, one layer each (PF-01).
+     * The first frame still draws every layer itself; the shadow maps are static, so they are not drawn twice.
+     */
+    prime(scenes, camera, L) {
+      const sc = scenes && scenes.scenes[L];
+      if (!sc || !src[L]) return;
+      renderer.setRenderTarget(src[L]);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear(true, true, false);
+      if (!shadowed.has(sc)) { renderer.shadowMap.needsUpdate = true; shadowed.add(sc); }
+      renderer.render(sc, camera);
+      renderer.setRenderTarget(null);
+      srcRendered = -1;
     },
     invalidateSources() { srcVersion++; srcRendered = -1; outFresh = false; shadowed = new WeakSet(); },
     render,

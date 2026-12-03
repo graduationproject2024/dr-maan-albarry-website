@@ -3,14 +3,11 @@
 // (repeated mount / destroy and lighting / language rebuilds must not leak GPU memory). Deterministic: no Math.random,
 // no time. Original procedural content only (no downloaded images or models).
 import * as THREE from 'three';
+import { seeded, valueNoise, fbm, fill, PIXELS } from './pixels.js';
+
+export { seeded, valueNoise, fbm };
 
 export const DEG = Math.PI / 180;
-
-/** Deterministic pseudo-random numbers in [0, 1) (LCG). */
-export function seeded(seed) {
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
 
 /** Rounded-rectangle path on a 2D canvas context. */
 export function roundRect(x, X, Y, w, h, r) {
@@ -33,30 +30,6 @@ export function roundedShape(w, h, r) {
   return s;
 }
 
-/** Smooth 2D value noise on a periodic lattice (tileable), deterministic per seed. */
-export function valueNoise(seed, period) {
-  const r = seeded(seed);
-  const g = new Float32Array(period * period);
-  for (let i = 0; i < g.length; i++) g[i] = r();
-  const at = (i, j) => g[((j % period + period) % period) * period + ((i % period + period) % period)];
-  const sm = (t) => t * t * (3 - 2 * t);
-  return (x, y) => {
-    const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j);
-    const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  };
-}
-
-/** Fractal (multi-octave) tileable noise in [0, 1]. */
-export function fbm(seed, period, octaves = 4) {
-  const ns = Array.from({ length: octaves }, (_, k) => valueNoise(seed + k * 101, period << k));
-  return (x, y) => {
-    let v = 0, a = 0.5, f = 1, n = 0;
-    for (let k = 0; k < octaves; k++) { v += a * ns[k](x * f, y * f); n += a; a *= 0.5; f *= 2; }
-    return v / n;
-  };
-}
-
 /**
  * Static procedural pictures, drawn once and shared by every simulator on the page while at least one is mounted
  * (retainCanvasCache / releaseCanvasCache). Bounded: the oldest picture is dropped past CANVAS_CACHE_MAX entries.
@@ -73,6 +46,51 @@ export function releaseCanvasCache() {
 export const canvasCacheSize = () => CANVAS_CACHE.size;
 
 /**
+ * Make the pictures and values listed by a prepare-mode kit (createKit(cache, { jobs })), giving the page back every
+ * `budgetMs` (PF-01: the scene build used to be one task of several seconds on a phone). `pause()` resolves when the
+ * next slice may run; `alive()` returning false abandons the work (simulator destroyed). Slicing never changes a
+ * result: each picture or value is stored only when complete, exactly as the build itself would have made it.
+ */
+export async function runJobs(jobs, cache, { budgetMs = 24, pause, alive = () => true, compute = null } = {}) {
+  // pictures the worker can make are all asked for at once, so it works while the page makes the others
+  if (compute) for (const job of jobs) if (job.worker) job.pre = Promise.resolve(compute(job.worker)).catch(() => null);
+  // the page makes its own pictures first and collects the worker's last, so neither waits for the other
+  if (compute) jobs = [...jobs.filter((j) => !j.pre), ...jobs.filter((j) => j.pre)];
+  let t0 = performance.now();
+  const slice = async () => {
+    if (performance.now() - t0 < budgetMs) return true;
+    await pause();
+    t0 = performance.now();
+    return alive();
+  };
+  for (const job of jobs) {
+    if (!(await slice())) return false;
+    if (job.canvas) {
+      if (CANVAS_CACHE.has(job.canvas)) continue;
+      const c = document.createElement('canvas');
+      c.width = job.w; c.height = job.h;
+      const pre = job.pre ? await job.pre : null;
+      if (!alive()) return false;
+      const it = job.draw(c.getContext('2d'), job.w, job.h, c, pre || undefined);
+      if (it && typeof it.next === 'function') {
+        while (!it.next().done) if (!(await slice())) return false;
+      }
+      remember(job.canvas, c);
+    } else if (job.cached && cache && !cache.has(job.cached)) {
+      const it = job.make();
+      let v = it;
+      if (it && typeof it.next === 'function' && typeof it[Symbol.iterator] === 'function') {
+        let r;
+        while (!(r = it.next()).done) if (!(await slice())) { return false; }
+        v = r.value;
+      }
+      if (v) cache.set(job.cached, v);
+    }
+  }
+  return true;
+}
+
+/**
  * A per-simulator texture cache (Map) keeps keyed textures, their repeat clones and the environment maps alive across
  * rebuilds (lighting, language, resize), so a rebuild re-uploads nothing it already has. Its owner disposes it with
  * disposeTextureCache() when the simulator is destroyed or its WebGL context is lost.
@@ -83,30 +101,49 @@ export function disposeTextureCache(cache) {
   cache.clear();
 }
 
+/** Run a draw / build step to the end: generator functions (sliceable work, see prepare jobs) are drained here. */
+function finish(v) {
+  if (v && typeof v.next === 'function' && typeof v[Symbol.iterator] === 'function') {
+    let r;
+    while (!(r = v.next()).done);
+    return r.value;
+  }
+  return v;
+}
+function remember(key, c) {
+  CANVAS_CACHE.set(key, c);
+  if (CANVAS_CACHE.size > CANVAS_CACHE_MAX) CANVAS_CACHE.delete(CANVAS_CACHE.keys().next().value);
+}
+
 /**
  * cache: per-simulator texture cache (see above).
  * fontKey: which of the web fonts used by lettered pictures are loaded (scenes.js fontsKey()). Lettered pictures are
  * keyed by it, so a picture drawn with a fallback font is never reused once the real font is there, and the same
  * state always draws with the same fonts (the picture must not depend on when the fonts happened to arrive).
+ * jobs (prepare mode, PF-01): instead of drawing, keyed pictures and cached values that do not exist yet are listed in
+ * this array and nothing is returned; runJobs() then makes them in short slices before the scenes are built, so the
+ * build that follows finds them ready. The pictures and values are exactly those the build would have made itself.
  */
-export function createKit(cache = null, { fontKey = '' } = {}) {
+export function createKit(cache = null, { fontKey = '', jobs = null } = {}) {
   const tex = [], geos = new Set(), mats = [], others = [];
+  const listed = new Set();
   const kit = {
     /** Canvas texture drawn once. opts: { srgb = true, wrap = false, repeat: [u, v], aniso = 8, mips = true } */
     canvas(w, h, draw, opts = {}) {
       // a keyed picture is drawn once per page and reused by later rebuilds (lighting / language / resize)
       // pictures with lettering are keyed by the fonts they were drawn with (redrawn once the web fonts have arrived)
       const key = opts.key ? `${opts.key}|${w}x${h}|${opts.text ? fontKey : ''}` : null;
+      if (jobs) {
+        if (key && !CANVAS_CACHE.has(key) && !(cache && cache.has(`tex|${key}`)) && !listed.has(key)) { listed.add(key); jobs.push({ canvas: key, w, h, draw, worker: opts.worker || null }); }
+        return null;
+      }
       if (key && cache && cache.has(`tex|${key}`)) return cache.get(`tex|${key}`);
       let c = key ? CANVAS_CACHE.get(key) : null;
       if (!c) {
         c = document.createElement('canvas');
         c.width = w; c.height = h;
-        draw(c.getContext('2d'), w, h, c);
-        if (key) {
-          CANVAS_CACHE.set(key, c);
-          if (CANVAS_CACHE.size > CANVAS_CACHE_MAX) CANVAS_CACHE.delete(CANVAS_CACHE.keys().next().value);
-        }
+        finish(draw(c.getContext('2d'), w, h, c));
+        if (key) remember(key, c);
       }
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = opts.srgb === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -117,25 +154,35 @@ export function createKit(cache = null, { fontKey = '' } = {}) {
       if (key && cache) { t.userData.cacheKey = key; cache.set(`tex|${key}`, t); } else tex.push(t);
       return t;
     },
-    /** Value kept in the per-simulator cache (e.g. an environment map), made once by make(). */
+    /** Value kept in the per-simulator cache (e.g. an environment map), made once by make() (may be a generator). */
     cached(key, make) {
       if (cache && cache.has(key)) return cache.get(key);
-      const v = make();
+      if (jobs) {
+        if (cache && !listed.has(key)) { listed.add(key); jobs.push({ cached: key, make }); }
+        return null;
+      }
+      const v = finish(make());
       if (v && cache) cache.set(key, v); else if (v) others.push(v);
       return v;
     },
+    /**
+     * Texture from one of the pure per-pixel pictures (pixels.js PIXELS[kind]). The first build may have it made by the
+     * picture worker (runJobs `compute`); the bytes are the same either way.
+     */
+    data(w, h, kind, args, opts = {}) {
+      return kit.canvas(w, h, function* (x, W, H, c, pre) {
+        const d = pre || (yield* PIXELS[kind](w, h, args));
+        const img = x.createImageData(w, h);
+        img.data.set(d);
+        x.putImageData(img, 0, 0);
+      }, { ...opts, worker: { kind, w, h, args } });
+    },
     /** Per-pixel texture from fn(u, v) → [r, g, b, a] in 0…255 (u, v in [0, 1)). */
     pixels(w, h, fn, opts = {}) {
-      return kit.canvas(w, h, (x) => {
+      return kit.canvas(w, h, function* (x) {
+        const d = yield* fill(w, h, fn);
         const img = x.createImageData(w, h);
-        const d = img.data;
-        const out = [0, 0, 0, 255];
-        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-          out[3] = 255;
-          fn(i / w, j / h, out, i, j);
-          const k = (j * w + i) * 4;
-          d[k] = out[0]; d[k + 1] = out[1]; d[k + 2] = out[2]; d[k + 3] = out[3];
-        }
+        img.data.set(d);
         x.putImageData(img, 0, 0);
       }, opts);
     },

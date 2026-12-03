@@ -10,8 +10,8 @@
 // parts into a few large geometries per material; it is cached per simulator, so a lighting or language change only
 // makes new materials and lights. buildStreet() dresses that layout for one lighting condition.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { seeded, roundRect, fbm, mtx } from './kit.js';
+import { seeded, roundRect, mtx } from './kit.js';
+import { PIXELS } from './pixels.js';
 
 export const EYE_HEIGHT = 1.25; // metres above the road (seated on a raised terrace)
 const E = EYE_HEIGHT;
@@ -24,7 +24,7 @@ const N_SHOP = 6, N_WALL = 8, N_AWNING = 4, N_PAINT = 5;
 const TOWER_TILE = { w: 48, h: 96 }; // metres of facade in one tower texture tile (24 floors of 4 m, 32 bays of 1.5 m)
 
 /** Box with UVs in metres / tile, so one tiling texture keeps the same scale everywhere. */
-function metricBox(w, h, d, tile) {
+function metricBoxGeo(w, h, d, tile) {
   const g = new THREE.BoxGeometry(w, h, d);
   const uv = g.attributes.uv;
   const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
@@ -34,14 +34,82 @@ function metricBox(w, h, d, tile) {
   }
   return g;
 }
-const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const boxGeo = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+
+/**
+ * Merge placed copies of geometries into one geometry: the result of
+ *   mergeGeometries(list.map(([g, m]) => { const c = g.clone(); c.applyMatrix4(m); c.deleteAttribute('uv1'); return c; }), false)
+ * value for value (the same vertex and normal transforms as BufferGeometry.applyMatrix4, the same order, the same index
+ * type), without making a clone per copy (PF-01: thousands of window frames made the layout slow on phones).
+ */
+const _nm = new THREE.Matrix3();
+function mergePlaced(list) {
+  const g0 = list[0][0];
+  const names = Object.keys(g0.attributes).filter((n) => n !== 'uv1');
+  const indexed = g0.index !== null;
+  let nv = 0, ni = 0;
+  for (const [g] of list) {
+    nv += g.attributes.position.count;
+    if (indexed !== (g.index !== null) || names.some((n) => !g.attributes[n])) throw new Error('mergePlaced: geometries differ');
+    if (indexed) ni += g.index.count;
+  }
+  const out = {};
+  for (const n of names) out[n] = new Float32Array(nv * g0.attributes[n].itemSize);
+  const index = indexed ? new Uint32Array(ni) : null;
+  let v0 = 0, i0 = 0, needs32 = false;
+  for (const [g, m] of list) {
+    const count = g.attributes.position.count;
+    const e = m.elements;
+    for (const n of names) {
+      const a = g.attributes[n], src = a.array, dst = out[n], size = a.itemSize;
+      if (a.isInterleavedBufferAttribute || a.normalized) throw new Error('mergePlaced: unsupported attribute');
+      if (n === 'position') {
+        for (let k = 0; k < count; k++) {
+          const x = src[k * 3], y = src[k * 3 + 1], z = src[k * 3 + 2], o = (v0 + k) * 3;
+          const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+          dst[o] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
+          dst[o + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+          dst[o + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+        }
+      } else if (n === 'normal') {
+        const q = _nm.getNormalMatrix(m).elements;
+        for (let k = 0; k < count; k++) {
+          const x = src[k * 3], y = src[k * 3 + 1], z = src[k * 3 + 2], o = (v0 + k) * 3;
+          const nx = q[0] * x + q[3] * y + q[6] * z, ny = q[1] * x + q[4] * y + q[7] * z, nz = q[2] * x + q[5] * y + q[8] * z;
+          const s = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+          dst[o] = nx * s; dst[o + 1] = ny * s; dst[o + 2] = nz * s;
+        }
+      } else {
+        dst.set(src.subarray(0, count * size), v0 * size);
+      }
+    }
+    if (indexed) {
+      const ix = g.index.array;
+      for (let k = 0; k < ix.length; k++) { const v = ix[k] + v0; index[i0 + k] = v; if (v >= 65535) needs32 = true; }
+      i0 += ix.length;
+    }
+    v0 += count;
+  }
+  const merged = new THREE.BufferGeometry();
+  for (const n of names) merged.setAttribute(n, new THREE.BufferAttribute(out[n], g0.attributes[n].itemSize));
+  if (indexed) merged.setIndex(new THREE.BufferAttribute(needs32 ? index : new Uint16Array(index), 1));
+  return merged;
+}
 const plane = (w, h, us = 1, vs = 1) => { const g = new THREE.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * us, uv.getY(i) * vs); return g; };
 
-/** Static layout: merged geometries by part name, instance matrices, lamp and car positions. */
-function layoutStreet() {
+/**
+ * Static layout: merged geometries by part name, instance matrices, lamp and car positions. A generator: it pauses
+ * after each building, so the first build can make it in short slices (kit.js runJobs); drained in one go otherwise.
+ */
+function* layoutStreet() {
+  // the same box (same sizes) is made once and placed many times: merging only reads it (mergePlaced)
+  const memo = new Map();
+  const keep = (k, make) => { let g = memo.get(k); if (!g) memo.set(k, (g = make())); return g; };
+  const box = (...a) => keep(`b${a.join()}`, () => boxGeo(...a));
+  const metricBox = (...a) => keep(`m${a.join()}`, () => metricBoxGeo(...a));
   const rnd = seeded(20261130);
-  const parts = new Map(); // name → geometries (already in world space)
-  const add = (name, g, m) => { if (m) g.applyMatrix4(m); g.deleteAttribute('uv1'); if (!parts.has(name)) parts.set(name, []); parts.get(name).push(g); };
+  const parts = new Map(); // name → [geometry, placement] (placed and merged at the end, see mergePlaced)
+  const add = (name, g, m) => { if (!parts.has(name)) parts.set(name, []); parts.get(name).push([g, m]); };
   const inst = {}; // name → Matrix4[]
   const put = (name, m) => { (inst[name] ||= []).push(m); };
   const windows = []; // { m: Matrix4, r, tint } candidates for lit windows
@@ -79,7 +147,7 @@ function layoutStreet() {
       const bayW = (W - 1.4) / bays;
       for (let f = 0; f < floors; f++) for (let b = 0; b < bays; b++) {
         const wz = z - 0.7 - bayW * (b + 0.5), wy = -E + SHOP_H + f * FLOOR_H + 1.75;
-        for (const g of frameGeo[style]) add('trim', g.clone(), mtx(fx, wy, wz, 0, rotY, 0));
+        for (const g of frameGeo[style]) add('trim', g, mtx(fx, wy, wz, 0, rotY, 0));
         put('glass', mtx(fx + n * 0.012, wy, wz, 0, rotY, 0, win.w, win.h, 1));
         windows.push({ m: mtx(fx + n * 0.016, wy - 0.1, wz, 0, rotY, 0, win.w * 0.96, win.h * 0.78, 1), r: rnd(), tint: Math.floor(rnd() * 5) });
         if (style === 2 && f > 0) {
@@ -111,6 +179,7 @@ function layoutStreet() {
       if (rnd() < 0.5) add('tank', new THREE.CylinderGeometry(0.7, 0.7, 1.5, 18), mtx(fx - n * (1.6 + rnd() * 2), -E + H + 0.75, cz + (rnd() - 0.5) * W * 0.5));
       shopIx++;
       z -= W + (rnd() < 0.18 ? 7 + rnd() * 4 : 0.2); // the odd side street opens the view
+      yield;
     }
   }
   for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; const h = 14 + rnd() * 22; put('back', mtx(s * (32 + rnd() * 20), -E + h / 2, -20 - i * 11 - rnd() * 6, 0, 0, 0, 22, h, 14)); }
@@ -124,6 +193,7 @@ function layoutStreet() {
     add('tower', g, mtx(x, -E + h / 2, z, 0, ry, 0));
   }
 
+  yield;
   // date palms
   const palm = (x, z, h, seed) => {
     const r = seeded(seed);
@@ -149,6 +219,7 @@ function layoutStreet() {
     palm(6.6 + (pr() - 0.5) * 0.3, -11 - i * 24 + (pr() - 0.5) * 6, 6.0 + pr() * 2.3, 200 + i);
   }
 
+  yield;
   // street lamps
   const lamps = [];
   for (let i = 0; i < 9; i++) { lamps.push({ x: -4.85, z: -10 - i * 24, s: 1 }); lamps.push({ x: 6.05, z: -22 - i * 24, s: -1 }); }
@@ -186,9 +257,9 @@ function layoutStreet() {
   const carLights = [];
   const car = (x, z, paint, dir, moving, [sl, sh, sw] = [1, 1, 1]) => { // dir −1: drives away (front towards −z); +1: oncoming
     const m = mtx(x, -E, z, 0, dir < 0 ? Math.PI / 2 : -Math.PI / 2, 0, sl, sh, sw);
-    add(`paint${paint}`, carGeo.body.clone(), m);
-    add(`paint${paint}`, carGeo.roof.clone(), m);
-    add('carGlass', carGeo.gh.clone(), m);
+    add(`paint${paint}`, carGeo.body, m);
+    add(`paint${paint}`, carGeo.roof, m);
+    add('carGlass', carGeo.gh, m);
     for (const s of [-1, 1]) {
       add('headLamp', box(0.08, 0.13, 0.34, 2.3, 0.66, s * 0.62), m);
       add('tailLamp', box(0.08, 0.13, 0.34, -2.32, 0.78, s * 0.64), m);
@@ -205,6 +276,7 @@ function layoutStreet() {
   car(2.15, -24, 0, -1, true); car(2.1, -52, 2, -1, true, SUV); car(-0.95, -40, 1, 1, true, HATCH); car(-0.9, -84, 3, 1, true);
   car(4.55, -36, 4, -1, false, HATCH); car(4.6, -62, 0, -1, false, SUV); car(-3.35, -47, 3, -1, false); car(-3.3, -72, 1, -1, false, HATCH); car(4.55, -96, 2, -1, false, SUV);
 
+  yield;
   // people on the pavements (simple standing / walking figures, deterministic): a long robe, or trousers and a shirt;
   // each has its own height, heading and colours (c = index into the palettes in buildStreet)
   const people = [];
@@ -237,61 +309,43 @@ function layoutStreet() {
     for (let k = 0; k < p.count; k++) { p.setZ(k, (hn() - 0.5) * 0.1); uv.setX(k, uv.getX(k) * 8); }
     hedge.computeVertexNormals();
   }
-  add('hedge', hedge.clone(), mtx(0.6, -E + 0.74, -3.78));
-  add('hedge', hedge.clone(), mtx(0.6, -E + 0.72, -3.98));
-  hedge.dispose();
-  for (const g of [...Object.values(carGeo), ...frameGeo.flat()]) g.dispose();
+  add('hedge', hedge, mtx(0.6, -E + 0.74, -3.78));
+  add('hedge', hedge, mtx(0.6, -E + 0.72, -3.98));
 
+  yield;
   const merged = new Map();
-  for (const [name, list] of parts) { merged.set(name, mergeGeometries(list, false)); for (const g of list) g.dispose(); }
+  const used = new Set();
+  for (const [name, list] of parts) { merged.set(name, mergePlaced(list)); for (const [g] of list) used.add(g); yield; }
+  for (const g of used) g.dispose();
   return {
     merged, inst, windows, lamps, signal, carLights, people,
     dispose() { for (const g of merged.values()) g.dispose(); merged.clear(); },
   };
 }
 
-/** Textures that do not depend on lighting (cached per page and per simulator). */
-function textures(kit) {
-  const stuccoN = fbm(11, 8, 5);
-  const stucco = kit.pixels(256, 256, (u, v, o) => {
-    const nz = stuccoN(u * 8, v * 8);
-    const g = 236 + (nz - 0.5) * 34 - 10 * Math.max(0, Math.sin(u * 60 + nz * 4)) * (1 - v);
-    o[0] = g; o[1] = g; o[2] = g - 2;
-  }, { wrap: true, key: 'stucco' });
-  const asphaltN = fbm(23, 16, 5);
-  let speck = null;
-  // 10 m × 20 m of road: parking-strip edges, double centre line, bay ticks, worn tyre tracks, aggregate speckle
-  const road = kit.pixels(512, 1024, (u, v, o, i, j) => {
-    if (!speck) { const ar = seeded(5); speck = new Float32Array(512 * 1024); for (let k = 0; k < speck.length; k++) speck[k] = ar(); }
-    const xm = u * 10, zm = v * 20;
-    let g = 0.36 + (asphaltN(u * 16, v * 32) - 0.5) * 0.12;
-    const s = speck[j * 512 + i];
-    if (s > 0.93) g += (s - 0.93) * 3.2; else if (s < 0.05) g -= 0.08;
-    for (const c of [3.6, 6.2]) { const t = Math.abs(xm - c); if (t < 1.1 && Math.abs(t - 0.8) < 0.32) g -= 0.035; }
-    g -= 0.05 * Math.max(0, 1 - Math.min(xm, 10 - xm) / 2.2);
-    let paint = 0;
-    const wear = 0.75 + 0.25 * asphaltN(u * 64 + 3, v * 64);
-    if (Math.abs(xm - 2.05) < 0.06 || Math.abs(xm - 7.95) < 0.06) paint = 0.85 * wear;
-    if (Math.abs(Math.abs(xm - 5) - 0.12) < 0.06) paint = wear;
-    if ((Math.abs(xm - 0.1) < 0.05 || Math.abs(xm - 9.9) < 0.05) && (zm % 6) < 0.12) paint = 0.6;
-    const base = g * 0.55;
-    const c = paint ? base + (0.88 - base) * paint : base;
-    o[0] = o[1] = Math.max(0, Math.min(255, c * 255)); o[2] = Math.max(0, Math.min(255, c * 255 + 2));
-  }, { wrap: true, aniso: 16, key: 'road' });
-  const pavers = kit.canvas(512, 512, (x, w, h) => { // interlocking concrete pavers, 2 m × 2 m
-    const pr = seeded(8);
+/**
+ * Textures that do not depend on lighting (cached per page and per simulator). detail 'lite' (phones, see scenes.js)
+ * draws the large per-pixel ground textures at half size: a phone shows the street at about half a desktop's pixels.
+ */
+function textures(kit, detail = 'full') {
+  const half = detail === 'lite' ? 2 : 1;
+  const stucco = kit.data(256, 256, 'stucco', null, { wrap: true, key: 'stucco' });
+  const road = kit.data(512 / half, 1024 / half, 'road', null, { wrap: true, aniso: 16, key: 'road' });
+  const PG = { seed: 31, period: 8, octaves: 4, sx: 8, sy: 8, base: 0.9, amp: 0.18 };
+  const pavers = kit.canvas(512 / half, 512 / half, function* (x, w, h, c, pre) { // interlocking concrete pavers, 2 m × 2 m
+    const pr = seeded(8), q = w / 512;
     x.fillStyle = '#8f8a82'; x.fillRect(0, 0, w, h);
     const pw = w / 10, ph = h / 20;
     for (let r = 0; r < 20; r++) for (let c = -1; c < 11; c++) {
       const t = 196 + Math.floor(pr() * 26) - 13;
       x.fillStyle = `rgb(${t},${t - 4},${t - 11})`;
-      x.fillRect(c * pw + (r % 2) * pw / 2 + 1.5, r * ph + 1.5, pw - 3, ph - 3);
+      x.fillRect(c * pw + (r % 2) * pw / 2 + 1.5 * q, r * ph + 1.5 * q, pw - 3 * q, ph - 3 * q);
     }
-    const nn = fbm(31, 8, 4);
+    const F = pre || (yield* PIXELS.grain(w, h, PG));
     const img = x.getImageData(0, 0, w, h);
-    for (let k = 0; k < img.data.length; k += 4) { const p = k / 4; const f = 0.9 + 0.18 * nn((p % w) / w * 8, Math.floor(p / w) / h * 8); img.data[k] *= f; img.data[k + 1] *= f; img.data[k + 2] *= f; }
+    for (let k = 0; k < img.data.length; k += 4) { const f = F[k / 4]; img.data[k] *= f; img.data[k + 1] *= f; img.data[k + 2] *= f; }
     x.putImageData(img, 0, 0);
-  }, { wrap: true, aniso: 16, key: 'pavers' });
+  }, { wrap: true, aniso: 16, key: 'pavers', worker: { kind: 'grain', w: 512 / half, h: 512 / half, args: PG } });
   const interiors = [0, 1, 2].map((k) => kit.canvas(512, 256, (x, w, h) => {
     const r = seeded(70 + k);
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f4e4c6'); g.addColorStop(1, '#6b5a48');
@@ -331,7 +385,7 @@ function textures(kit) {
     for (let y = 0; y < h; y += 8) { const t = 168 + Math.floor(sr() * 18); x.fillStyle = `rgb(${t},${t + 2},${t + 4})`; x.fillRect(0, y, w, 6); x.fillStyle = 'rgba(40,44,48,0.55)'; x.fillRect(0, y + 6, w, 2); }
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,50,40,0.25)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   }, { key: 'shutter', wrap: true });
-  const hedge = kit.canvas(512, 128, (x, w, h) => { // clipped hedge, 2 m per picture: small dense leaves, an uneven top edge (alpha)
+  const hedge = kit.canvas(512, 128, function* (x, w, h) { // clipped hedge, 2 m per picture: small dense leaves, an uneven top edge (alpha)
     x.clearRect(0, 0, w, h);
     const lr = seeded(23);
     for (let i = 0; i < 9000; i++) {
@@ -339,6 +393,7 @@ function textures(kit) {
       const t = 0.5 + lr() * 0.65 - 0.25 * (py / h);
       x.fillStyle = `rgb(${Math.round(58 * t)},${Math.round(96 * t)},${Math.round(42 * t)})`;
       x.beginPath(); x.ellipse(px, py, 1.4 + lr() * 2, 1 + lr() * 1.4, lr() * 3, 0, Math.PI * 2); x.fill();
+      if ((i & 511) === 511) yield;
     }
   }, { key: 'hedge2', wrap: true });
   return { stucco, road, pavers, interiors, trunk, frond, blob, pool, shutter, hedge };
@@ -397,12 +452,13 @@ function fasciaTexture(kit, P, T, i) {
 }
 
 function signTexture(kit, T) {
-  return kit.canvas(1024, 360, (x, w, h) => {
+  const SG = { seed: 61, period: 8, octaves: 3, sx: 16, sy: 6, base: 0.94, amp: 0.1 };
+  return kit.canvas(1024, 360, function* (x, w, h, c, pre) {
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#13824f'); g.addColorStop(1, '#0f6e43');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
-    const nn = fbm(61, 8, 3);
+    const F = pre || (yield* PIXELS.grain(w, h, SG));
     const img = x.getImageData(0, 0, w, h);
-    for (let k = 0; k < img.data.length; k += 4) { const p = k / 4; const f = 0.94 + 0.1 * nn((p % w) / w * 16, Math.floor(p / w) / h * 6); img.data[k] *= f; img.data[k + 1] *= f; img.data[k + 2] *= f; }
+    for (let k = 0; k < img.data.length; k += 4) { const f = F[k / 4]; img.data[k] *= f; img.data[k + 1] *= f; img.data[k + 2] *= f; }
     x.putImageData(img, 0, 0);
     x.strokeStyle = '#f4f6f2'; x.lineWidth = 11; roundRect(x, 18, 18, w - 36, h - 36, 24); x.stroke();
     x.fillStyle = '#f4f6f2'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = T.dir;
@@ -411,15 +467,28 @@ function signTexture(kit, T) {
     const ax = w * 0.12, ay = h * 0.5, u = h * 0.17;
     x.beginPath(); x.moveTo(ax, ay - u * 1.4); x.lineTo(ax + u, ay - u * 0.2); x.lineTo(ax + u * 0.36, ay - u * 0.2);
     x.lineTo(ax + u * 0.36, ay + u * 1.4); x.lineTo(ax - u * 0.36, ay + u * 1.4); x.lineTo(ax - u * 0.36, ay - u * 0.2); x.lineTo(ax - u, ay - u * 0.2); x.closePath(); x.fill();
-  }, { key: `sign|${T.dir}|${T.signTop}`, text: true });
+  }, { key: `sign|${T.dir}|${T.signTop}`, text: true, worker: { kind: 'grain', w: 1024, h: 360, args: SG } });
 }
 
-export function buildStreet(kit, P, T, { lighting }) {
+const towerMode = (lighting) => (lighting === 'night' ? 'night' : lighting === 'dusk' ? 'dusk' : 'day');
+const awningTexture = (kit, c) => kit.canvas(256, 64, (x, w, h) => { for (let k = 0; k < 16; k++) { x.fillStyle = k % 2 ? '#f3efe6' : c; x.fillRect((k * w) / 16, 0, w / 16 + 1, h); } x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, h - 10, w, 10); }, { key: `awning${c}` });
+
+/** Prepare mode (kit with jobs): list the street's pictures and its layout, made in slices before the build. */
+export function prepareStreet(kit, P, T, { lighting, detail }) {
+  kit.cached('layout|street', layoutStreet);
+  textures(kit, detail);
+  towersTexture(kit, towerMode(lighting));
+  for (let i = 0; i < N_SHOP; i++) fasciaTexture(kit, P, T, i);
+  for (let i = 0; i < N_AWNING; i++) awningTexture(kit, P.awnings[i % P.awnings.length]);
+  signTexture(kit, T);
+}
+
+export function buildStreet(kit, P, T, { lighting, detail }) {
   const night = lighting === 'night', dusk = lighting === 'dusk', dark = night || dusk;
   const scene = new THREE.Scene();
   const lights = []; // halo sources for the pipeline
   const L = kit.cached('layout|street', layoutStreet);
-  const tx = textures(kit);
+  const tx = textures(kit, detail);
   const std = (o) => kit.std(o);
   const col = (c) => new THREE.Color(c);
 
@@ -441,7 +510,7 @@ export function buildStreet(kit, P, T, { lighting }) {
 
   // ---------- materials by part ----------
   const trim = std({ color: col('#efe9de'), map: tx.stucco, roughness: 0.85 });
-  const towers = towersTexture(kit, night ? 'night' : dusk ? 'dusk' : 'day');
+  const towers = towersTexture(kit, towerMode(lighting));
   const M = {
     ground: std({ color: col('#b3a38a'), roughness: 1 }),
     road: std({ map: tx.road, roughness: 0.92 }),
@@ -473,7 +542,7 @@ export function buildStreet(kit, P, T, { lighting }) {
   for (let i = 0; i < N_SHOP; i++) { const t = fasciaTexture(kit, P, T, i); M[`fascia${i}`] = std({ map: t, roughness: 0.5, emissive: col('#ffffff'), emissiveMap: t, emissiveIntensity: dark ? (night ? 0.55 : 0.3) : 0.04 }); }
   for (let i = 0; i < N_AWNING; i++) {
     const c = P.awnings[i % P.awnings.length];
-    const t = kit.canvas(256, 64, (x, w, h) => { for (let k = 0; k < 16; k++) { x.fillStyle = k % 2 ? '#f3efe6' : c; x.fillRect((k * w) / 16, 0, w / 16 + 1, h); } x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, h - 10, w, 10); }, { key: `awning${c}` });
+    const t = awningTexture(kit, c);
     M[`awning${i}`] = std({ map: t, roughness: 0.95, side: THREE.DoubleSide });
   }
   for (let i = 0; i < N_PAINT; i++) M[`paint${i}`] = std({ color: col(P.cars[i % P.cars.length]), roughness: 0.28, metalness: 0.55, envMapIntensity: 1.2 });
