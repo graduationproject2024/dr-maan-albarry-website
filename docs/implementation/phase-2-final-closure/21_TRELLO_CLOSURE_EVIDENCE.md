@@ -28,3 +28,11 @@ Kept open, with reason:
 | #28 CI gate | GitHub full regression still fails on GPU-less runners (19_FULL_REGRESSION_RESULTS.md) |
 | #29 real devices, #30 | physical-phone / real-device check of the new build not done |
 | #32 clinical profile | photos, claim evidence, physician review |
+
+## Pre-Phase-3 closure (2026-12-03)
+
+| Card | Closed as | Basis |
+|---|---|---|
+| #28 CI quality gate | DONE — VERIFIED | Gated deploy run 46173704851 (e87ca05): the verify job passed before publish. Full regression run 46421581992 (main e87ca05): success, 562 passed, 0 failed. The GPU layer is local by owner decision of 2026-11-25. |
+
+Sequence: comment `STATUS: DONE — VERIFIED` (id 6b116d823c67ed4436fe8400), then `mark_done`, then read-back.
