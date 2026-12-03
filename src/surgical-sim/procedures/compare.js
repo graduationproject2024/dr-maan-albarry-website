@@ -18,6 +18,9 @@ export const COMPARE = {
   'keratoconus-cxl': {
     // only the treatment tab: the "understanding keratoconus" tab shows the disease progressing, which is not a before/after
     variants: ['cxl'],
+    // the corneal profile from the side, in section, for both moments: the cone is still there afterwards (the dashed
+    // normal-dome outline shows it), so the comparison never suggests an instantly normal cornea
+    camera: 'side', section: true,
     before: { ar: 'قبل: قرنية رقيقة متحدبة بشكل مخروطي.', en: 'Before: a thin cornea bulging into a cone.' },
     after: { ar: 'بعد: ألياف القرنية أكثر ترابطاً. الهدف إبطاء تطور الحالة أو إيقافه؛ ولا يعيد التثبيت القرنية إلى شكلها الطبيعي فوراً، وقد تبقى الحاجة إلى نظارة أو عدسات.', en: 'After: the corneal fibres are more cross-linked. The aim is to slow or halt progression; cross-linking does not restore a normal corneal shape instantly, and glasses or lenses may still be needed.' }
   },

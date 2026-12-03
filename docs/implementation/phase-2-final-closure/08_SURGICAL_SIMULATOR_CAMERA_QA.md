@@ -1,5 +1,11 @@
 # 08 — Surgical simulator camera QA (re-authored cameras) and BUG-SIM-14
 
+> **Superseded for the procedure simulators (2026-11-30).** The owner reviewed the cameras below and found them too
+> close: they hid the anatomy around the subject. They were re-authored again, with the cataract simulator as the
+> benchmark. See "Camera re-authoring v2" at the end of the procedure-simulator part of this document and the
+> per-stage matrix `34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md`. The `fit` boxes and the per-stage tables below
+> describe the previous pass. The cataract section is unchanged.
+
 Scope: the shared procedure simulators in `src/surgical-sim/` (IOL, ICL, laser vision correction with Femto-LASIK /
 PRK / SMILE, keratoconus + CXL, corneal transplant PK / DALK / EK, intravitreal injections). The earlier pass only
 audited the cameras (`clinical-profile-expansion-and-ux-refinement/SURGICAL_SIMULATOR_CAMERA_AUDIT.md`). This pass
@@ -203,6 +209,155 @@ Evidence capture: `node scripts/camera-shots.mjs http://localhost:4701 <out-dir>
   margin position matches what Dr. Maan wants to emphasise for PK / DALK / EK.
 - Intravitreal injection: the entry camera now shows the whole needle path; the entry point remains the illustrative
   pars-plana position already pending review.
+
+## Camera re-authoring v2 (procedure simulators, 2026-11-30)
+
+**Why.** Owner feedback: the cameras above were excessively zoomed and hid essential details. The cataract simulator is
+the benchmark for clarity, scale, staging and presentation. Its context level is the whole globe in section for the
+establishing stages, and the whole front of the eye for the surgical stages.
+
+**Per-stage matrix.** Before / after, the problem and the result for every one of the 64 stages are in
+`34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md`.
+
+**Evidence.** `evidence/cameras-v2/before|after/` (1366x900, 390x844, 844x390; initial view; start / mid / end of
+every stage; Before / After; cataract reference).
+
+**What changed (`src/surgical-sim/`):**
+
+- **Stage-camera registry (`procedures/common.js`).** `shot({ dir, subject, target, toward, pad, kind, zoom, label })`
+  and the shared `SUBJECT` sets:
+  - `globe`;
+  - `anteriorSegment`;
+  - `frontOfEye`;
+  - `cornea`;
+  - `cornealZone`;
+  - `posterior`.
+
+  Every stage camera of the six procedures is now a shot. Its subject is a set of 3D points on the anatomy, implant or
+  instrument the stage is about. These points come from the anatomical reference values; tissue is never moved for
+  framing.
+- **Fit (`core/orbit.js`).** `fitSubject()` gives the exact distance at which every subject point projects inside the
+  free canvas area, with an 8 % safe margin. `composeTarget()` slides the look-at point towards the globe behind a
+  corneal or anterior-segment subject, so that space in front of the eye does not fill half the frame. *(Removed in the
+  v3 framing pass below: it pinned the subject to the left edge.)* Other changes:
+  - zoom range per shot (laser 0.3–2.4×);
+  - near and far planes follow the distance;
+  - `resolve()` now returns the composed target as well;
+  - `refit()` updates it on resize or rotation.
+  - The old `fit` boxes still work, for compatibility. `fitDistance()` is unchanged: the cataract simulator imports it.
+- **Engine (`core/engine.js`):**
+  - The stage chip and "Show details" always take a top band. The band height does not depend on the stage title,
+    so a camera frames the same way in every stage.
+  - A change of free area slides with the camera instead of jumping (`offTween`; reported in `camera.moving`).
+    *(Removed in v3: it could no longer start; see below.)*
+  - Labels are not placed while the camera moves.
+  - Before / After shows both moments with one cut state: the comparison's own (`compare.section`), or else the first
+    stage's. Before this fix, the ICL "after" view was an uncut white sclera seen from the side, and the CXL and EK
+    "after" views were an eye cut in half seen from the front.
+  - `getState().camera` also reports `subject`, `pad`, `kind` and `fov`.
+- **`procedures/compare.js`.** CXL Before / After is now shown from the side profile, in section (`camera: 'side',
+  section: true`). The cone stays visible next to the dashed normal-dome outline. The text is unchanged.
+- **`ui/styles.css` (phone held sideways).** The view tools now form two columns, because the six-tool rail was
+  taller than the 250 px viewer and cut off Reset view. The stage chip stops short of the tools.
+
+**Tests (`tests/surgical-sim.spec.js`).**
+
+- The framing check now projects every subject point at the start, middle and end of every stage:
+  - sizes 390x844, 844x390, 1366x900 and 1440x900;
+  - languages en and ar;
+  - the subject must also fill at least 55 % of the free width or height.
+- New tests:
+  - exact fit (pure);
+  - no labels during a camera flight;
+  - every tool inside the viewer at 844x390 with identical framing across stages;
+  - upright → sideways → upright rotation;
+  - CXL Before / After (same camera, cut, cone kept);
+  - Before / After use the same cut state for every procedure.
+
+Results are in the matrix document.
+
+**ICL follow-ups checked.**
+
+- BUG-SIM-14 stays fixed: the pure and the rendered 200-sample tests pass.
+- The shared `iclZ` / `lib.buildICL` plate in `anatomy/geometry.js` is unused. Placed under an iris that rests on the
+  lens, it would cross the iris by up to 0.83 mm. A warning comment was added; no geometry was changed. Re-base it on
+  the `icl.js` plate before any module uses it.
+
+## Camera framing pass v3 (procedure simulators, 2026-12-03)
+
+**Why.** The v2 contact sheets were rejected on review. In every side / section stage the inside of the globe filled
+70–80 % of the frame and ran off the top, bottom and right, while the subject (cornea, flap, lenticule, iris / ICL
+plane, anterior chamber) was pinned against the left edge, sometimes partly out of frame; laser beams and instruments
+came in from off-frame. The cataract simulator (whole eye in section, centred with margins; close stages centred on the
+pupil with the whole limbus) is the benchmark. The v2 framing test only checked that each camera fitted its own
+`subject` list, so a badly chosen subject passed, and its "fills ≥ 55 %" check was nearly tautological.
+
+**Approach.** Every stage camera is one of two kinds, chosen by what the stage teaches:
+
+- **Establishing** — the whole eye in section, centred with margins (cataract stage 1): first / overview stages of the
+  IOL and intravitreal models, light-path stages, the intravitreal exam, injection and after stages.
+- **Detail** — the anterior segment, the whole corneal dome or the treated corneal zone, **centred** in the free area,
+  the rest of the globe running off one side: ICL (all section stages and Before / After), IOL removal / insertion /
+  position, every LASIK / PRK / SMILE stage, keratoconus and CXL section stages, transplant layers.
+
+**What changed (`src/surgical-sim/`):**
+
+- `core/orbit.js`: `composeTarget()` and `COMPOSE` removed. The look-at point is the preset target, which projects to
+  the middle of the free area, so the subject is centred.
+- `procedures/common.js`:
+  - `shot()` no longer takes `toward`; `INTO_EYE` is gone.
+  - New `DIR.detail` = (0.64, 0.2, 0.74): the cut side, about 50° off the visual axis, from in front and a little
+    above. The white of the eye on the far half frames the cornea and iris, the cut face still shows the profile
+    (layers, cone, ICL vault, chamber), and the inside of the globe recedes behind them. Seen square on (v2), the cut
+    face turned the globe into a large red disc. Handedness is the cataract simulator's: cornea on the left,
+    superior up, the cut exposing the interior.
+  - New `PAD`: establishing 8 %, detail 12 %, treated corneal zone 18 %, whole corneal dome 25 %. With 25 % the cornea
+    fills about 70 % of the frame height with the white of the eye around it, close to the cataract close stages
+    (limbus about 60 %). The thin-layer stages (flap, surface layer, lenticule, endothelial graft) stay about 1.4×
+    closer than the dome, with some white of the eye left around the zone.
+  - New `SUBJECT.posteriorHalf` (kept for detail shots of the back of the eye; not used by a stage camera now).
+- Procedures:
+  - ICL `closeSection`, `vault`; IOL `anteriorSection`, `insert`, `lens`: `DIR.detail`, kind `detail`, anterior
+    segment centred.
+  - Laser `closeup`, `bandage`: `DIR.detail`, `PAD.dome`; `lifted`: `DIR.detail`, 12 % (the lifted flap already
+    leaves room around the dome); all centred on the fixed corneal target;
+    `layers`, `wide`: the treated zone, centred, `PAD.zone`.
+  - Keratoconus / CXL `side`, `closeSection`: `DIR.detail`, `PAD.dome`.
+  - Transplant `section`, `sectionLift` (full-thickness tissue lifted out / donor arriving): `DIR.detail`, `PAD.dome`;
+    `layers` (endothelial transplant): `DIR.detail`, `PAD.zone`.
+  - Intravitreal `macula` (exam, after): the whole eye in section, centred, seen from (0.6, 0.2, 0.77) so the back
+    wall faces the camera; label "Retina and macula" / "الشبكية والبقعة" (was "Macula close-up"; it is no longer a
+    close-up). `entry` (injection): the whole eye with the needle and its hub (in portrait the old anterior-segment
+    subject ran the globe off the right edge).
+- `core/engine.js`: the `offTween` transition of the projection-centre shift was removed. The free area depends only
+  on the overlaid controls (never on the camera), and `enterStage()` re-measures it immediately before every stage
+  camera move, so the transition could no longer start. `camera.moving` and the "no labels during a flight" check now
+  follow the orbit only.
+- Unchanged and still tested: Before / After forces one cut state for both moments (`compare()` in `engine.js`:
+  `compare.section` when the comparison defines it — CXL uses the side profile in section — otherwise the first
+  stage's `section`), Reset view, seek without flips, labels hidden by default and during flights, view-relative fit,
+  tool-rail / stage-chip / hint safe areas.
+
+**Test change (`tests/surgical-sim.spec.js`, `tests/surgical-camera-anchors.mjs`).** An independent composition check
+was added to the framing test (every stage, start / middle / end, 390x844, 844x390, 1366x900, 1440x900; en and ar).
+Anchor points come from the reference geometry (`src/cataract-sim/anatomy.js`): corneal apex, limbus top / bottom,
+lens equator and back, posterior pole, globe top / bottom, pars-plana entry. The test, not the engine, says which set
+each stage camera is about (`FOCUS`: globe, anterior, cornea, centralCornea, graftLift, posteriorPole, front,
+injection). The anchors are projected through the model's world matrix with the live camera and must be:
+
+- all inside the free area;
+- centred: the middle of their box within 12 % of the free width / height of the free area's middle (the rejected v2
+  framing put corneal subjects 14–19 % off);
+- readable: their box at least a third of the free width or height;
+- for the posterior pole (exam / after) and the injection entry site: inside the central 60 %.
+
+A pure variant checks every stage camera of every technique at three measured free areas without a browser. All
+existing assertions are kept. Verified offline (pure projection, three free areas): the check flagged 30 of the v2
+camera / viewport combinations (corneal and anterior-segment shots 14–19 % off-centre, the exam crop out of frame) and
+none of the v3 ones.
+
+**Evidence.** `evidence/cameras-v2/after/` was regenerated with `scripts/camera-shots.mjs` (all procedures and the
+cataract reference, 1366x900, 390x844, 844x390). Test results are in `34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md`.
 
 ## Cataract simulator (`src/cataract-sim/`) — follow-up camera pass (2026-11-28)
 

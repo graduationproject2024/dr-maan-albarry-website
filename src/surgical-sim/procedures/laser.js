@@ -5,7 +5,7 @@
 // and SMILE (a thin piece of tissue shaped inside the cornea is removed through a small opening, no flap).
 // Every depth and thickness here is illustrative and exaggerated so the change can be seen; no laser settings are shown.
 import { EYE, corneaDefaults, corneaRadii, corneaPoint, centralThickness, ablationAt, LAYERS } from '../anatomy/geometry.js';
-import { CAMERAS, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 const HALF_PI = Math.PI / 2;
 const RC = EYE.corneaRc;
@@ -34,12 +34,42 @@ const TYPE_TEXT = {
   smile: { ar: 'سمايل (SMILE): يُصنع بالليزر جزء رقيق داخل القرنية ويُستخرج عبر فتحة صغيرة دون شريحة. مناسب لبعض حالات قصر النظر والاستجماتيزم. تُختار الطريقة المناسبة بعد الفحص والتصوير، لا قبله.', en: 'SMILE: a laser shapes a thin piece of tissue inside the cornea, removed through a small opening with no flap. It suits some short-sight and astigmatism prescriptions. The method that suits an eye is chosen after examination and imaging, not before.' }
 };
 
+// Stage cameras (2026-11-30 re-authoring; 2026-12-03 framing pass): the whole corneal dome in section — apex, both
+// limbal edges and the iris plane behind — centred, seen from the cut side and from in front (DIR.detail) with the
+// white of the eye around it (PAD.dome). Every technique's subject spans most of the dome (the
+// flap and the removed surface layer reach ~4 mm from the centre on both sides; the lenticule ~3 mm), so the whole
+// cornea is in view in every stage and the layers are read in the cut face. One target for every stage, so stage
+// changes only zoom out where the subject needs more room (the lifted flap, the bandage lens arriving).
+const CORNEA_SUBJECT = halfOf(SUBJECT.cornea);
+const ZONE_SUBJECT = halfOf(SUBJECT.cornealZone);
+/** Points on the LASIK flap's edge when it is lifted by theta about its superior hinge (pure; same maths as apply()). */
+const liftedFlap = (theta) => {
+  const hinge = corneaPoint(aAt(FLAP.r), HALF_PI, RC - FLAP.t / 2), c = Math.cos(-theta), sn = Math.sin(-theta);
+  return Array.from({ length: 13 }, (_, k) => {
+    const phi = -Math.PI / 2 + (Math.PI * (k - 6)) / 12, p = corneaPoint(aAt(FLAP.r), phi, RC);
+    const y = p[1] - hinge[1], z = p[2] - hinge[2];
+    return [p[0], hinge[1] + y * c - z * sn, hinge[2] + y * sn + z * c];
+  });
+};
+const CORNEA_DIR = DIR.detail;
+// the layers are thin: a visitor may zoom in further than on the other cameras (to ~3x the fitted view)
+const CORNEA_ZOOM = [0.3, 2.4];
+const CORNEA_T = [0, 0, (EYE.corneaApexZ + 0.15 - 0.4) / 2];
 const CAMS = {
-  closeup: { pos: [7.3, 2.15, 4.6], target: [0, 2.3, 2.85], fit: [1.6, 3.0], label: { ar: 'القرنية عن قرب (مقطع)', en: 'Cornea close-up (section)' } },
+  closeup: shot({ dir: CORNEA_DIR, kind: 'detail', pad: PAD.dome, target: CORNEA_T, zoom: CORNEA_ZOOM, subject: CORNEA_SUBJECT, label: { ar: 'القرنية عن قرب (مقطع)', en: 'Cornea close-up (section)' } }),
   anterior: CAMERAS.anterior,
   full: CAMERAS.full,
-  lifted: { pos: [16.5, 5.2, 8.0], target: [0, 3.4, 6.2], fit: [5.8, 4.4] },
-  wide: { pos: [8.7, 3.1, 5.1], target: [0, 2.6, 3.4], fit: [2.6, 3.4] }
+  // the flap folded up on its hinge (lift, reshape beneath it, laid back), with the whole cornea it came from; the
+  // lifted flap already leaves room around the dome, so the detail margin (not PAD.dome) keeps the cornea readable
+  lifted: shot({ dir: CORNEA_DIR, kind: 'detail', pad: PAD.detail, target: CORNEA_T, zoom: CORNEA_ZOOM, subject: [...CORNEA_SUBJECT, ...halfOf(liftedFlap(FLAP.lift))] }),
+  // PRK: the bandage contact lens arriving from in front (it starts 3.2 mm in front of the cornea)
+  bandage: shot({ dir: CORNEA_DIR, kind: 'detail', pad: PAD.dome, target: CORNEA_T, zoom: CORNEA_ZOOM, subject: [...CORNEA_SUBJECT, [0, 5.7, EYE.limbusZ + 3.4], [0, -5.7, EYE.limbusZ + 3.4], [0, 0, EYE.corneaApexZ + 3.4]] }),
+  // detail for the stages that work on a thin layer (flap cut, surface layer removed / regrowing, reshaping, lenticule):
+  // the whole treated zone — flap 4.3 mm, removed surface layer 4 mm, lenticule and its opening < 3.8 mm from the
+  // centre — edge to edge, with the iris and lens behind it; only the limbal rim of the dome is left to the frame
+  layers: shot({ dir: CORNEA_DIR, target: CORNEA_T, zoom: CORNEA_ZOOM, kind: 'detail', pad: PAD.zone, subject: ZONE_SUBJECT }),
+  // SMILE: the lenticule drawn out through the small opening at the top of the cornea (its whole path lies in the zone)
+  wide: shot({ dir: CORNEA_DIR, target: CORNEA_T, zoom: CORNEA_ZOOM, kind: 'detail', pad: PAD.zone, subject: ZONE_SUBJECT })
 };
 
 const anatomy = () => stage('anatomy', 7, 'closeup', ANAT, ANAT_TEXT, { section: true });
@@ -47,11 +77,11 @@ const anatomy = () => stage('anatomy', 7, 'closeup', ANAT, ANAT_TEXT, { section:
 const STAGES = {
   lasik: () => [
     anatomy(),
-    stage('flap', 7, 'closeup', { ar: 'صنع شريحة رقيقة', en: 'A thin flap is made' },
+    stage('flap', 7, 'layers', { ar: 'صنع شريحة رقيقة', en: 'A thin flap is made' },
       { ar: 'في الفيمتوليزيك يصنع ليزر الفيمتو ثانية شريحة رقيقة في الجزء الأمامي من القرنية. الخط الملوّن يبيّن مكان انفصالها عن الطبقة التي تحتها.', en: 'In Femto-LASIK a femtosecond laser makes a thin flap in the front of the cornea. The coloured line shows where it separates from the layer beneath.' }, { section: true }),
     stage('lift', 6, 'lifted', { ar: 'رفع الشريحة', en: 'The flap is lifted' },
       { ar: 'تُرفع الشريحة وتُطوى على مفصلها، فتنكشف الطبقة التي تحتها.', en: 'The flap is lifted and folded back on its hinge, uncovering the layer beneath.' }, { section: true }),
-    stage('reshape', 8, 'closeup', { ar: 'إعادة تشكيل الطبقة تحت الشريحة', en: 'The layer beneath is reshaped' },
+    stage('reshape', 8, 'lifted', { ar: 'إعادة تشكيل الطبقة تحت الشريحة', en: 'The layer beneath is reshaped' },
       { ar: 'يعيد الليزر تشكيل اللحمة المكشوفة بإزالة طبقة رقيقة جداً من نسيجها. العمق مكبّر هنا ليظهر التغيير.', en: 'The laser reshapes the exposed stroma by removing a very thin layer of tissue. The depth is exaggerated here so the change can be seen.' }, { section: true }),
     stage('replace', 6, 'lifted', { ar: 'إعادة الشريحة إلى مكانها', en: 'The flap is laid back' },
       { ar: 'تُعاد الشريحة إلى مكانها فوق السطح الذي أُعيد تشكيله.', en: 'The flap is laid back in place over the reshaped surface.' }, { section: true }),
@@ -60,20 +90,20 @@ const STAGES = {
   ],
   prk: () => [
     anatomy(),
-    stage('epithelium', 6, 'closeup', { ar: 'إزالة الطبقة السطحية', en: 'The surface layer is removed' },
+    stage('epithelium', 6, 'layers', { ar: 'إزالة الطبقة السطحية', en: 'The surface layer is removed' },
       { ar: 'في الليزر السطحي لا توجد شريحة: تُزال الطبقة الخارجية الرقيقة (الظهارة) من وسط القرنية.', en: 'In PRK (surface laser) there is no flap: the thin outer layer, the epithelium, is removed from the centre of the cornea.' }, { section: true }),
-    stage('reshape', 8, 'closeup', { ar: 'إعادة تشكيل السطح', en: 'The surface is reshaped' },
+    stage('reshape', 8, 'layers', { ar: 'إعادة تشكيل السطح', en: 'The surface is reshaped' },
       { ar: 'يعيد الليزر تشكيل سطح القرنية مباشرةً بإزالة طبقة رقيقة جداً من النسيج. العمق مكبّر هنا ليظهر التغيير.', en: 'The laser reshapes the surface of the cornea directly, removing a very thin layer of tissue. The depth is exaggerated here so the change can be seen.' }, { section: true }),
-    stage('bandage', 6, 'closeup', { ar: 'عدسة لاصقة واقية', en: 'A protective contact lens' },
+    stage('bandage', 6, 'bandage', { ar: 'عدسة لاصقة واقية', en: 'A protective contact lens' },
       { ar: 'توضع عدسة لاصقة شفافة واقية فوق القرنية أثناء التئام السطح.', en: 'A clear protective (bandage) contact lens is placed over the cornea while the surface heals.' }, { section: true }),
-    stage('regrow', 8, 'closeup', { ar: 'نمو الطبقة السطحية من جديد', en: 'The surface layer grows back' },
+    stage('regrow', 8, 'layers', { ar: 'نمو الطبقة السطحية من جديد', en: 'The surface layer grows back' },
       { ar: 'خلال الأيام التالية تنمو الظهارة من جديد فوق السطح الذي أُعيد تشكيله. التعافي أبطأ وأكثر انزعاجاً في الأيام الأولى.', en: 'Over the following days the epithelium grows back over the reshaped surface. Recovery is slower and more uncomfortable at first.' }, { section: true }),
     stage('result', 6, 'closeup', { ar: 'سطح أمامي أكثر تسطحاً', en: 'A flatter front surface' },
       { ar: `بعد التئام السطح وإزالة العدسة الواقية يصبح وسط السطح الأمامي أكثر تسطحاً في تصحيح قصر النظر، دون شريحة. قد تناسب هذه الطريقة القرنيات الأرق. ${RESULT_LINE.ar}`, en: `Once the surface has healed and the protective lens is removed, the centre of the front surface is flatter for short sight, with no flap. This method may suit thinner corneas. ${RESULT_LINE.en}` }, { section: true })
   ],
   smile: () => [
     anatomy(),
-    stage('lenticule', 8, 'closeup', { ar: 'تشكيل جزء رقيق داخل القرنية', en: 'A thin piece is shaped inside the cornea' },
+    stage('lenticule', 8, 'layers', { ar: 'تشكيل جزء رقيق داخل القرنية', en: 'A thin piece is shaped inside the cornea' },
       { ar: 'في سمايل يشكّل الليزر داخل القرنية جزءاً رقيقاً من النسيج على هيئة عدسة صغيرة، مع فتحة صغيرة عند طرفه. لا يُرفع سطح القرنية.', en: 'In SMILE a laser shapes a thin, lens-shaped piece of tissue (a lenticule) inside the cornea, with a small opening at its edge. The surface is not lifted.' }, { section: true }),
     stage('remove', 8, 'wide', { ar: 'الاستخراج عبر فتحة صغيرة', en: 'Removed through a small opening' },
       { ar: 'يُفصل هذا الجزء الرقيق ويُستخرج عبر الفتحة الصغيرة.', en: 'The thin piece of tissue is separated and removed through the small opening.' }, { section: true }),

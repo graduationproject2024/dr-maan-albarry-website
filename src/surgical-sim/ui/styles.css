@@ -156,6 +156,11 @@
   .ssim-viewport { aspect-ratio: auto; height: calc(100dvh - 140px); min-height: 220px; max-height: none; }
   .ssim-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); }
   .ssim-hint { display: none; }
+  /* the canvas is short: the view tools form two columns so all of them stay inside the viewer (six tools in one
+     column were taller than the viewer and Reset view was cut off); the stage chip stops short of them */
+  .ssim-viewtools { display: grid; grid-template-columns: repeat(2, 44px); top: 8px; inset-inline-end: 8px; padding: 3px; gap: 2px; }
+  .ssim-chip { top: 8px; inset-inline-start: 8px; max-width: calc(100% - 124px); }
+  .ssim-details { inset-block-start: 44px; inset-inline-start: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ssim-btn, .ssim-tool { transition: none; }

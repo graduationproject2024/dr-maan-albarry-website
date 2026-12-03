@@ -143,18 +143,26 @@ export async function mountEngine(host, def, opts = {}) {
   /**
    * Re-measure the free area (after a resize, and after a stage or language change: the stage chip's text, and so its
    * size, changes) and shift the projection centre to its middle so a stage's target is not under the controls.
+   * The free area depends only on the overlaid controls (never on the camera), and enterStage() re-measures it before
+   * any stage camera move, so the shift is always set at once. (A transition of the shift for camera moves that changed
+   * the free area — a former band / column layout — could no longer trigger and was removed on 2026-12-03.)
    */
   function applySafe() {
     if (!ctx) return;
     const w = Math.max(1, shell.canvasHost.clientWidth), h = Math.max(1, shell.canvasHost.clientHeight);
     const next = measureSafe(w, h);
     const same = safe.w === next.w && safe.h === next.h && ['l', 'r', 't', 'b'].every((k) => Math.abs(safe.safe[k] - next.safe[k]) < 0.5);
-    safe = next;
+    safe = { w: next.w, h: next.h, safe: next.safe };
     const cx = (safe.safe.l + w - safe.safe.r) / 2, cy = (safe.safe.t + h - safe.safe.b) / 2;
-    ctx.camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h);
-    ctx.camera.updateProjectionMatrix();
+    const goal = [w / 2 - cx, h / 2 - cy];
+    setOffset(goal[0], goal[1], w, h);
     if (orbit && !same) orbit.refit();
     invalidate();
+  }
+  /** Shift the projection centre (CSS px) so the middle of the free area is the optical centre. */
+  function setOffset(x, y, w, h) {
+    ctx.camera.setViewOffset(w, h, x, y, w, h);
+    ctx.camera.updateProjectionMatrix();
   }
   /** Insets (CSS px) of the canvas covered by the view tools (inline end), the stage chip and details button (top) and the hint (bottom). */
   function measureSafe(w, h) {
@@ -166,20 +174,15 @@ export async function mountEngine(host, def, opts = {}) {
       if (tools.left - box.left > w / 2) out.r = Math.max(out.r, box.right - tools.left + 6);
       else out.l = Math.max(out.l, tools.right - box.left + 6);
     }
-    // stage chip + "Show details" sit in the top start corner: give up either a top band or a start-side column,
-    // whichever costs less canvas (a band on desktop and upright phones, a column on a phone held sideways)
+    // stage chip + "Show details" sit in the top start corner and give up a top band. Its height does not depend on
+    // the stage title (one line, cut with an ellipsis), so a camera frames the same way in every stage. (A side column
+    // was tried for phones held sideways: with the two-column tool rail it left too little width.)
     let cb = null;
     for (const sel of ['.ssim-chip', '.ssim-details']) {
       const r = q(sel);
-      if (r && r.bottom - box.top < h / 2) cb = cb ? { top: Math.min(cb.top, r.top), bottom: Math.max(cb.bottom, r.bottom), left: Math.min(cb.left, r.left), right: Math.max(cb.right, r.right) } : { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      if (r && r.bottom - box.top < h / 2) cb = cb ? Math.max(cb, r.bottom) : r.bottom;
     }
-    if (cb) {
-      const band = cb.bottom - box.top + 4;
-      const startLeft = cb.left - box.left < w / 2;
-      const col = startLeft ? cb.right - box.left + 6 : box.right - cb.left + 6;
-      if (band * w <= col * h) out.t = Math.max(out.t, band);
-      else if (startLeft) out.l = Math.max(out.l, col); else out.r = Math.max(out.r, col);
-    }
+    if (cb) out.t = Math.max(out.t, cb - box.top + 4);
     const hint = q('.ssim-hint');
     if (hint && hint.top - box.top > h / 2) out.b = Math.max(out.b, box.bottom - hint.top + 2);
     return { w, h, safe: out };
@@ -216,10 +219,11 @@ export async function mountEngine(host, def, opts = {}) {
     const preset = def.cameras[key];
     if (!orbit || !preset) return;
     S.cam = key;
+    applySafe();
     orbit.goTo(preset, instant);
     schedule();
   }
-  const stageCamera = (i = Math.max(0, S.index)) => (def.cameras[stages[i].camera] ? stages[i].camera : Object.keys(def.cameras)[0]);
+  function stageCamera(i = Math.max(0, S.index)) { return def.cameras[stages[i].camera] ? stages[i].camera : Object.keys(def.cameras)[0]; }
   function enterStage(i, instant = false) {
     S.index = i;
     const st = stages[i];
@@ -253,13 +257,15 @@ export async function mountEngine(host, def, opts = {}) {
   function placeLabels() {
     const items = model && model.labels ? model.labels : [];
     const els = shell.labelEls(items, S.lang);
+    // names never ride along a camera move: they are placed once the view has settled (nothing pops in mid-flight)
+    const flying = !!(orbit && orbit.moving);
     const w = shell.canvasHost.clientWidth, h = shell.canvasHost.clientHeight;
     items.forEach((l, k) => {
       const el = els[k];
       const part = l.part ? model.parts[l.part] : null;
       let partVisible = true;
       for (let o = part; o; o = o.parent) if (!o.visible) { partVisible = false; break; }
-      const show = S.labels && partVisible && (!l.inner || S.section) && (!l.when || l.when({ stage: stages[S.index], index: S.index, variant: S.variant, section: S.section, options: S.options }));
+      const show = S.labels && !flying && partVisible && (!l.inner || S.section) && (!l.when || l.when({ stage: stages[S.index], index: S.index, variant: S.variant, section: S.section, options: S.options }));
       if (!show) { el.hidden = true; return; }
       v3.set(l.at[0], l.at[1], l.at[2]);
       if (model.root) v3.applyMatrix4(model.root.matrixWorld);
@@ -282,6 +288,10 @@ export async function mountEngine(host, def, opts = {}) {
     if (['playing', 'completed'].includes(sm.state)) sm.to('paused');
     tl.seek(which === 'before' ? 0 : 0.9999);
     applyTime(); shell.setProgress(tl.progress);
+    // both moments are shown the same way: one camera and one cross-section state (the comparison's own, or the first
+    // stage's), so the only difference on screen is what the treatment changed
+    const cut = def.compare.section !== undefined ? def.compare.section : stages[0].section;
+    if (cut !== undefined) setSection(!!cut);
     goToCamera(def.compare.camera && def.cameras[def.compare.camera] ? def.compare.camera : stageCamera(0), reduced());
     S.compare = which;
     shell.update(view()); schedule();
@@ -412,7 +422,7 @@ export async function mountEngine(host, def, opts = {}) {
           variant: S.variant, stageIndex: Math.max(0, S.index), stageId: stages[Math.max(0, S.index)].id, stageCount: stages.length,
           progress: tl.progress, elapsed: tl.elapsed, options: { ...S.options }, toggles: { ...S.toggles },
           section: S.section, labels: S.labels, details: S.labels, compare: S.compare, explore: S.explore, expanded: S.expanded,
-          camera: orbit ? { ...orbit.spherical, target: orbit.target, moving: orbit.moving, preset: S.cam, stagePreset: stageCamera(), fit: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].fit || null : null, userMoved: orbit.userMoved, ...orbit.limits, safe: { ...safe.safe }, view: [safe.w, safe.h] } : null,
+          camera: orbit ? { ...orbit.spherical, target: orbit.target, moving: orbit.moving, preset: S.cam, stagePreset: stageCamera(), fit: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].fit || null : null, subject: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].subject || null : null, pad: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].pad ?? null : null, kind: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].kind || null : null, fov: ctx ? ctx.camera.fov : null, userMoved: orbit.userMoved, ...orbit.limits, safe: { ...safe.safe }, view: [safe.w, safe.h] } : null,
           dpr: ctx ? ctx.renderer.getPixelRatio() : 0,
           render: info ? { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null,
           probe: model && model.probe ? model.probe() : null

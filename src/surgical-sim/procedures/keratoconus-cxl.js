@@ -6,13 +6,15 @@
 // goal is to slow or stop progression; it does not return the cornea to a normal shape, so the cone stays in the model.
 // Education only: the cone, the colour map and the light paths are illustrative, never a diagnosis or a grading.
 import { EYE, CORNEA_A0, corneaDefaults, corneaRadii, corneaPoint, centralThickness } from '../anatomy/geometry.js';
-import { CAMERAS, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 // Illustrative cone: outward bulge and stromal thinning at the cone centre (mm). Drawn larger than typical so it can be
 // seen at the scale of the whole cornea; position, width and shape come from corneaDefaults() (below the centre).
 const CONE = { amp: 0.7, thin: 0.24 };
 const BULGE = corneaDefaults().bulge;
 const CONE_X = BULGE.r0 * Math.cos(BULGE.phi0), CONE_Y = BULGE.r0 * Math.sin(BULGE.phi0);
+// cornea, limbus to limbus, the iris plane behind it and the cone's forward bulge (below the centre)
+const CORNEA_SUBJECT = [...halfOf(SUBJECT.cornea), [0, CONE_Y, EYE.corneaApexZ + CONE.amp + 0.1]];
 const A_OF = (r) => Math.asin(Math.min(0.9999, r / EYE.corneaRc));
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const coneG = (r, phi) => {
@@ -38,11 +40,14 @@ const def = {
     { id: 'cxl', label: { ar: 'تثبيت القرنية (CXL)', en: 'Cross-linking (CXL)' } }
   ],
   cameras: {
-    closeSection: { pos: [11.5, -2.0, 2.6], target: [0, -2.0, 2.6], fit: [1.8, 3.4], label: { ar: 'القرنية عن قرب (مقطع)', en: 'Cornea close-up (section)' } },
-    side: { pos: [18, -0.4, 2.0], target: [0, -0.4, 2.0], fit: [2.8, 6.2], label: { ar: 'جانب القرنية', en: 'Side profile' } },
-    front: { pos: [0.01, 0.5, 21], target: [0, -0.3, 1.5], fit: [6.6, 6.6], label: { ar: 'من الأمام', en: 'Front view' } },
-    optics: { pos: [34, 1, -2.5], target: [0, 0, -2.5], fit: [11, 8], label: { ar: 'مسار الضوء', en: 'Light path' } },
-    oblique: { pos: [7.5, 6.5, 15.5], target: [0, -0.4, 1.6], fit: [6.6, 6.6] },
+    // the cornea in section with the cone, seen a little from in front (riboflavin soaking in, UV light arriving)
+    closeSection: shot({ dir: DIR.detail, kind: 'detail', pad: PAD.dome, subject: CORNEA_SUBJECT, label: { ar: 'القرنية عن قرب (مقطع)', en: 'Cornea close-up (section)' } }),
+    // the corneal profile from the side: the whole dome, limbus to limbus, with the iris behind (shape comparison)
+    side: shot({ dir: DIR.detail, kind: 'detail', pad: PAD.dome, subject: CORNEA_SUBJECT, label: { ar: 'جانب القرنية', en: 'Side profile' } }),
+    front: shot({ dir: DIR.front, subject: SUBJECT.frontOfEye, label: { ar: 'من الأمام', en: 'Front view' } }),
+    // light paths: the whole eye in section, with the incoming light in front of it
+    optics: shot({ dir: DIR.sectionOblique, subject: [...halfOf(SUBJECT.globe), [0, 0, 8]], label: { ar: 'مسار الضوء', en: 'Light path' } }),
+    oblique: shot({ dir: DIR.threeQuarter, subject: SUBJECT.frontOfEye }),
     full: CAMERAS.full
   },
   toggles: [

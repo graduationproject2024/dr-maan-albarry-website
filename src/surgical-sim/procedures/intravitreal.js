@@ -5,7 +5,7 @@
 // injection into the white of the eye with a very fine needle; a short check, then home the same day.
 // No condition is depicted: the "affected area" at the macula is a generic, illustrative overlay.
 import { EYE, POSTERIOR } from '../anatomy/geometry.js';
-import { CAMERAS, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 // ---------------- Pure geometry of the injection (checked in Node) ----------------
 const CZ = EYE.scleraCenterZ;
@@ -55,10 +55,18 @@ const def = {
   ],
   cameras: {
     full: CAMERAS.full,
-    posterior: CAMERAS.posterior,
-    macula: { pos: [8.5, 2.2, -10.2], target: [-0.9, 0.2, -19.2], fit: [4.6, 4.6], label: { ar: 'البقعة عن قرب', en: 'Macula close-up' } },
-    drops: { pos: [21, 7, 9], target: [0, 0, 0.5], fit: [7, 7] },
-    entry: { pos: [27, -5, 0], target: [0, -8.6, -3.6], fit: [7.2, 6.4] }
+    // the whole eye in section: vitreous filling the globe behind the lens, retina lining it, macula at the back
+    posterior: shot({ dir: DIR.sectionOblique, subject: halfOf(SUBJECT.globe), label: { ar: 'خلف العين', en: 'Back of the eye' } }),
+    // examination / after: the whole eye in section, centred with margins, seen more from in front than the first
+    // stage so the inner back wall faces the camera — the macula at the pole (in the cut face, with the affected area
+    // over it), the optic disc and vessels beside it, the vitreous in front, the lens intact at the front. (A crop of the
+    // back half pinned the lens to the edge of the frame; centring the pole alone left half the frame empty.)
+    macula: shot({ dir: [0.6, 0.2, 0.77], pad: 0.06, subject: halfOf(SUBJECT.globe), label: { ar: 'الشبكية والبقعة', en: 'Retina and macula' } }),
+    // numbing drops falling onto the cornea: the whole eye, seen from the side, above and in front
+    drops: shot({ dir: [0.7, 0.35, 0.62], subject: [...SUBJECT.globe, [0, 0.3, EYE.corneaApexZ + 5]] }),
+    // the injection: the whole eye in section, seen a little from below, with the needle (and its hub) through the white
+    // of the eye behind the limbus into the vitreous — where it enters, relative to the lens and the retina
+    entry: shot({ dir: [0.96, -0.1, 0.24], subject: [...halfOf(SUBJECT.globe), ENTRY, tipAt(DEPTH_IN), tipAt(DEPTH_IN - 9)] })
   },
   toggles: [
     { id: 'vitreous', label: { ar: 'الجسم الزجاجي', en: 'Vitreous' }, parts: ['vitreous'] },

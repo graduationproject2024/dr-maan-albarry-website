@@ -6,9 +6,11 @@
 // removed and donor tissue is secured with stitches, or with an air bubble in endothelial transplants → close follow-up.
 // The graft radius and the stitches are illustrative; no trephine size, suture count or operative detail is stated.
 import { EYE, corneaDefaults, corneaRadii, corneaPoint, centralThickness } from '../anatomy/geometry.js';
-import { CAMERAS, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 const GR = 3.75;          // illustrative graft radius on the anterior reference sphere (mm) — never stated in text
+// cornea, limbus to limbus, with the iris plane behind it
+const CORNEA_SUBJECT = halfOf(SUBJECT.cornea);
 const SWELL = 0.24;       // illustrative extra stromal thickness of a swollen cornea (mm)
 const EK_T = 0.075;       // thin donor inner layer, drawn thicker than real so it can be seen (mm)
 const STITCHES = 16;      // drawn only; the text never gives a number
@@ -43,9 +45,15 @@ const def = {
     { id: 'ek', label: { ar: 'زراعة البطانة', en: 'DSAEK / DMEK' } }
   ],
   cameras: {
-    section: { pos: [10.5, -1.9, 3.3], target: [0, -1.9, 2.6], fit: [1.9, 3.6], label: { ar: 'مقطع القرنية عن قرب', en: 'Cornea section close-up' } },
-    front: { pos: [0.01, 0.5, 21], target: [0, 0, 1.6], fit: [6.6, 6.6], label: { ar: 'من الأمام', en: 'Front view' } },
-    oblique: { pos: [7, 7.5, 16], target: [0, 0, 1.6], fit: [6.6, 6.6] },
+    // the cornea in section, limbus to limbus, with the iris behind: which layers are removed and replaced, and where
+    section: shot({ dir: DIR.detail, kind: 'detail', pad: PAD.dome, subject: CORNEA_SUBJECT, label: { ar: 'مقطع القرنية عن قرب', en: 'Cornea section close-up' } }),
+    // the graft zone with room in front for the tissue lifted out and the donor tissue arriving (both 4.5 mm in front)
+    sectionLift: shot({ dir: DIR.detail, kind: 'detail', pad: PAD.dome, subject: [...halfOf(SUBJECT.cornealZone), [0, GR, EYE.corneaApexZ + 4.6], [0, -GR, EYE.corneaApexZ + 4.6], [0, 0, EYE.corneaApexZ + 4.7]] }),
+    // endothelial transplant detail: the graft zone (removal, the thin donor layer, the air bubble under the cornea)
+    // edge to edge, with the iris behind; the limbal rim of the dome is left to the frame
+    layers: shot({ dir: DIR.detail, kind: 'detail', pad: PAD.zone, subject: halfOf(SUBJECT.cornealZone) }),
+    front: shot({ dir: DIR.front, subject: SUBJECT.frontOfEye, label: { ar: 'من الأمام', en: 'Front view' } }),
+    oblique: shot({ dir: DIR.threeQuarter, subject: SUBJECT.frontOfEye }),
     full: CAMERAS.full
   },
   toggles: [
@@ -55,24 +63,24 @@ const def = {
     if (variant === 'dalk') return [
       stage('exam', 7, 'front', T.exam, { ar: T.examText.ar + ' هنا الطبقات الأمامية معتمة بينما بطانة المريض سليمة، فتُختار الزراعة الأمامية العميقة (DALK)، كما في بعض حالات القرنية المخروطية المتقدمة أو التندب.', en: T.examText.en + ' Here the front layers are cloudy while the patient’s own endothelium is healthy, so a deep anterior transplant (DALK) is chosen — as in some advanced keratoconus or scarring.' }, { section: false }),
       stage('anaesthetic', 5, 'section', T.anaesthetic, { ar: T.anaestheticText.ar + ' يُظهر المقطع البطانة السليمة (مميّزة باللون) التي ستبقى في مكانها.', en: T.anaestheticText.en + ' The cross-section shows the healthy endothelium (highlighted), which will stay in place.' }, { section: true }),
-      stage('remove', 8, 'section', { ar: 'إزالة الطبقات الأمامية', en: 'The front layers are removed' }, { ar: 'تُزال الطبقات الأمامية المتضررة حتى الطبقة الخلفية العميقة، وتبقى بطانة المريض في مكانها.', en: 'The damaged front layers are removed down to the deep back layer; the patient’s own endothelium stays in place.' }, { section: true }),
-      stage('donor', 8, 'section', { ar: 'وضع الطبقات الأمامية من المتبرع', en: 'Donor front layers placed' }, { ar: 'توضع الطبقات الأمامية من قرنية المتبرع فوق الطبقة الخلفية المحفوظة. يأتي النسيج من بنوك العيون التي تفحصه وفق معايير طبية صارمة.', en: 'Donor front layers are placed on the kept back layer. The tissue comes from eye banks, which screen it to strict medical standards.' }, { section: true }),
+      stage('remove', 8, 'sectionLift', { ar: 'إزالة الطبقات الأمامية', en: 'The front layers are removed' }, { ar: 'تُزال الطبقات الأمامية المتضررة حتى الطبقة الخلفية العميقة، وتبقى بطانة المريض في مكانها.', en: 'The damaged front layers are removed down to the deep back layer; the patient’s own endothelium stays in place.' }, { section: true }),
+      stage('donor', 8, 'sectionLift', { ar: 'وضع الطبقات الأمامية من المتبرع', en: 'Donor front layers placed' }, { ar: 'توضع الطبقات الأمامية من قرنية المتبرع فوق الطبقة الخلفية المحفوظة. يأتي النسيج من بنوك العيون التي تفحصه وفق معايير طبية صارمة.', en: 'Donor front layers are placed on the kept back layer. The tissue comes from eye banks, which screen it to strict medical standards.' }, { section: true }),
       stage('stitches', 7, 'front', T.stitches, T.stitchesText, { section: false }),
       stage('followup', 6, 'front', T.follow, { ar: 'متابعة مكثفة في الأسابيع الأولى. الزراعات الجزئية تحافظ على أجزاء سليمة من قرنية المريض، والتعافي البصري قد يستمر شهوراً.', en: 'Close follow-up in the first weeks. Partial transplants keep healthy parts of your own cornea; visual recovery can take months.' }, { section: false })
     ];
     if (variant === 'ek') return [
       stage('exam', 7, 'front', T.exam, { ar: T.examText.ar + ' هنا تعطلت البطانة، وهي الطبقة الداخلية التي تحافظ على شفافية القرنية بضخ السوائل، فتورمت القرنية وفقدت صفاءها، كما في ضمور فوكس. تكفي زراعة البطانة (DSAEK / DMEK).', en: T.examText.en + ' Here the endothelium — the inner layer that keeps the cornea clear by pumping out fluid — has failed, as in Fuchs’ dystrophy, so the cornea is swollen and hazy. Only the inner layer needs replacing: an endothelial transplant (DSAEK / DMEK).' }, { section: false }),
       stage('anaesthetic', 5, 'section', T.anaesthetic, { ar: T.anaestheticText.ar + ' يُظهر المقطع القرنية المتورمة الأسمك من المعتاد.', en: T.anaestheticText.en + ' The cross-section shows the swollen cornea, thicker than usual.' }, { section: true }),
-      stage('remove', 8, 'section', { ar: 'إزالة الطبقة الداخلية القديمة', en: 'The old inner layer is removed' }, { ar: 'تُزال الطبقة الداخلية المتضررة من خلف القرنية، وتبقى الطبقات الأمامية. تُعرض الإزالة بشكل مبسط.', en: 'The damaged inner layer is removed from the back of the cornea; the front layers stay. The removal is shown in a simplified way.' }, { section: true }),
-      stage('donor', 8, 'section', { ar: 'طبقة رقيقة من المتبرع داخل العين', en: 'A thin donor layer inside the eye' }, { ar: 'توضع طبقة داخلية رقيقة من قرنية المتبرع داخل العين، تحت السطح الخلفي للقرنية.', en: 'A thin donor inner layer is placed inside the eye, under the back surface of the cornea.' }, { section: true }),
-      stage('bubble', 8, 'section', { ar: 'فقاعة هواء تثبّتها', en: 'An air bubble holds it in place' }, { ar: 'بدلاً من الغرز، تضغط فقاعة هواء في مقدمة العين الطبقة المزروعة على السطح الخلفي للقرنية.', en: 'Instead of stitches, an air bubble in the front of the eye presses the donor layer against the back of the cornea.' }, { section: true }),
-      stage('clear', 8, 'section', { ar: 'القرنية تستعيد صفاءها', en: 'The cornea clears' }, { ar: 'مع عمل البطانة الجديدة يخف التورم والعتامة تدريجياً. متابعة مكثفة في الأسابيع الأولى؛ زراعة البطانة أسرع تعافياً عادةً من الزراعة الكاملة.', en: 'With the new endothelium at work, the swelling and haze settle gradually. Close follow-up in the first weeks; endothelial transplants usually recover faster than full-thickness ones.' }, { section: true })
+      stage('remove', 8, 'layers', { ar: 'إزالة الطبقة الداخلية القديمة', en: 'The old inner layer is removed' }, { ar: 'تُزال الطبقة الداخلية المتضررة من خلف القرنية، وتبقى الطبقات الأمامية. تُعرض الإزالة بشكل مبسط.', en: 'The damaged inner layer is removed from the back of the cornea; the front layers stay. The removal is shown in a simplified way.' }, { section: true }),
+      stage('donor', 8, 'layers', { ar: 'طبقة رقيقة من المتبرع داخل العين', en: 'A thin donor layer inside the eye' }, { ar: 'توضع طبقة داخلية رقيقة من قرنية المتبرع داخل العين، تحت السطح الخلفي للقرنية.', en: 'A thin donor inner layer is placed inside the eye, under the back surface of the cornea.' }, { section: true }),
+      stage('bubble', 8, 'layers', { ar: 'فقاعة هواء تثبّتها', en: 'An air bubble holds it in place' }, { ar: 'بدلاً من الغرز، تضغط فقاعة هواء في مقدمة العين الطبقة المزروعة على السطح الخلفي للقرنية.', en: 'Instead of stitches, an air bubble in the front of the eye presses the donor layer against the back of the cornea.' }, { section: true }),
+      stage('clear', 8, 'layers', { ar: 'القرنية تستعيد صفاءها', en: 'The cornea clears' }, { ar: 'مع عمل البطانة الجديدة يخف التورم والعتامة تدريجياً. متابعة مكثفة في الأسابيع الأولى؛ زراعة البطانة أسرع تعافياً عادةً من الزراعة الكاملة.', en: 'With the new endothelium at work, the swelling and haze settle gradually. Close follow-up in the first weeks; endothelial transplants usually recover faster than full-thickness ones.' }, { section: true })
     ];
     return [
       stage('exam', 7, 'front', T.exam, { ar: T.examText.ar + ' هنا كامل سماكة الجزء المركزي من القرنية معتم، أي أن كل الطبقات متضررة، فتُختار الزراعة الكاملة (PK).', en: T.examText.en + ' Here the full thickness of the central cornea is cloudy — all its layers are affected — so a full-thickness transplant (PK) is chosen.' }, { section: false }),
       stage('anaesthetic', 5, 'section', T.anaesthetic, { ar: T.anaestheticText.ar + ' يُظهر المقطع العتامة في كل الطبقات: الظهارة واللحمة والبطانة.', en: T.anaestheticText.en + ' The cross-section shows the cloudiness through every layer: epithelium, stroma and endothelium.' }, { section: true }),
-      stage('remove', 8, 'section', { ar: 'إزالة الجزء المركزي المعتم', en: 'The cloudy centre is removed' }, { ar: 'يُزال الجزء المركزي المتضرر بكامل سماكته، فتبقى فتحة دائرية في قرنية المريض. المقاس المعروض توضيحي.', en: 'The damaged central cornea is removed through its full thickness, leaving a round opening in the patient’s own cornea. The size shown is illustrative.' }, { section: true }),
-      stage('donor', 8, 'section', { ar: 'وضع قرنية المتبرع', en: 'Donor cornea placed' }, { ar: 'يوضع في الفتحة جزء سليم من قرنية متبرع بكامل سماكته. يأتي النسيج من بنوك العيون التي تفحصه وفق معايير طبية صارمة.', en: 'A healthy full-thickness piece of donor cornea is placed in the opening. The tissue comes from eye banks, which screen it to strict medical standards.' }, { section: true }),
+      stage('remove', 8, 'sectionLift', { ar: 'إزالة الجزء المركزي المعتم', en: 'The cloudy centre is removed' }, { ar: 'يُزال الجزء المركزي المتضرر بكامل سماكته، فتبقى فتحة دائرية في قرنية المريض. المقاس المعروض توضيحي.', en: 'The damaged central cornea is removed through its full thickness, leaving a round opening in the patient’s own cornea. The size shown is illustrative.' }, { section: true }),
+      stage('donor', 8, 'sectionLift', { ar: 'وضع قرنية المتبرع', en: 'Donor cornea placed' }, { ar: 'يوضع في الفتحة جزء سليم من قرنية متبرع بكامل سماكته. يأتي النسيج من بنوك العيون التي تفحصه وفق معايير طبية صارمة.', en: 'A healthy full-thickness piece of donor cornea is placed in the opening. The tissue comes from eye banks, which screen it to strict medical standards.' }, { section: true }),
       stage('stitches', 7, 'front', T.stitches, T.stitchesText, { section: false }),
       stage('followup', 6, 'front', T.follow, { ar: 'متابعة مكثفة في الأسابيع الأولى. التعافي البصري بطيء وقد يستمر شهوراً، وتُزال الغرز تدريجياً على مراحل بعد الزراعة الكاملة.', en: 'Close follow-up in the first weeks. Visual recovery is slow and can take months; after a full-thickness transplant, stitches are removed in stages.' }, { section: false })
     ];

@@ -8,7 +8,7 @@
 // passes under the iris all the way to the sulcus (footplates on the ciliary body behind the iris root) and the iris can
 // rest on it without the two surfaces crossing. The central height above the natural lens still follows ICL.apexZ.
 import { EYE, ICL, iclHalfWidth, lensAntZ, irisBackAt, irisFrontAt, irisOnLensZ, corneaPostZ, corneaAntZ } from '../anatomy/geometry.js';
-import { CAMERAS, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ringPts, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 // ---------------- Plate shape (pure maths, checked in Node) ----------------
 const HALF_L = 5.5;       // half-length: footplate tips reach the sulcus nook between the iris root and the ciliary body
@@ -143,9 +143,12 @@ const def = {
     front: CAMERAS.front,
     anteriorSection: CAMERAS.anteriorSection,
     section: CAMERAS.section,
-    anterior: { pos: CAMERAS.anterior.pos, target: CAMERAS.anterior.target, fit: CAMERAS.anterior.fit },
-    closeSection: { pos: [18.5, 2, 3.2], target: [0, 0, 0.4], fit: [3.4, 6.2] },
-    vault: { pos: [15.5, 1.6, 2.6], target: [0, 0.6, 0.4], fit: [2.6, 4.0] }
+    // insertion seen from in front and to the side: cornea, iris and pupil with the injector at the corneal edge
+    anterior: shot({ dir: DIR.threeQuarter, subject: [...SUBJECT.frontOfEye, [6.6, 0, 1.05]] }),
+    // the space behind the iris and the lens being tucked there: the whole anterior segment in section
+    closeSection: shot({ dir: DIR.detail, kind: 'detail', subject: halfOf(SUBJECT.anteriorSegment) }),
+    // iris, ICL and natural lens together with the clearance between them (cornea above for orientation)
+    vault: shot({ dir: DIR.detail, kind: 'detail', subject: halfOf([[0, 0, EYE.corneaApexZ + 0.1], ...ringPts(5.9, 0.4, 16), ...ringPts(EYE.lensEqR + 0.2, EYE.lensEqZ, 16), [0, 0, EYE.lensEqZ - EYE.lensPostT - 0.2]]) })
   },
   toggles: [
     { id: 'icl', label: { ar: 'العدسة الداخلية (ICL)', en: 'Implantable lens (ICL)' }, parts: ['icl'] },
