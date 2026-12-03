@@ -84,3 +84,53 @@ GPU object counts were not exposed (`window.__visionSim` exists only in debug mo
 - BUG-05 font CLS: home AR and EN at 320 and 360 px, Fast 3G + CPU 4x, 3 runs each, both builds: CLS 0 in every run (max 0). Not recurred.
 - Card #24 LCP: home AR 2364 ms (ref 2,460), EN 1988 ms (ref 2,000) at 390; 2184 / 2320 ms AR at 320 / 360. Within the recorded values. Not recurred.
 - FS-10: see `05_BUG_REGISTER.md` (470 passes, 0 failures).
+
+---
+
+# PF-01 fix: Lens Lab first build (2026-12-03)
+
+Code: `1b3ebdb` on `wt/perf3d` (from `4b624bd`), plus `87b3efb`.
+- `87b3efb` fixes a race that the fix widened: a choice made during loading is announced again after `ready`, so `main.js` still saves it. It does not change performance.
+- Measurements: before = `4b624bd`, after = `1b3ebdb`. Both builds used `npm run build` and `vite preview`, on the same machine, back to back, in Chromium on the local GPU (ANGLE/D3D11). Lab data, not field data.
+
+## Cause (profile evidence)
+CDP `Profiler` (200 µs sampling) and `performance.now()` marks on an unminified build, phone 390x844, Fast 3G + CPU 4x, scroll to the simulator:
+- `startPipeline` was one task of 12.5 s under the profiler (about 6-10 s without it); `buildScenes` was 11-12 s of it.
+- Per-pixel canvas textures 7.7 s (road 2.5-3.0 s, oak table 1.4 s, sky 0.75 s, stucco, paver and sign grain): most of it in the `fbm`/`valueNoise` closures, which wrapped lattice indices with floating-point `%`.
+- Street layout 1.6-2.4 s: about 3,900 `BufferGeometry.clone()` + `applyMatrix4` calls (window frames, car bodies) before `mergeGeometries`.
+- First frame 1.0-1.45 s (first use of each shader, texture uploads, shadow maps); `compileAsync` 0.6-1.3 s; PMREM 0.25-0.6 s.
+- Scene font wait 0.65-0.7 s, which started only after the 3D chunks had arrived.
+
+## Fix
+All changes keep the pictures the same. Optics, blur math, depth distances, MSAA and shadow settings are unchanged.
+- `fbm` uses a power-of-two fast path with bit-mask wrapping. It is bit-identical to `valueNoise` and 2-7x faster.
+- The pure per-pixel pictures moved to `scene/pixels.js`: sky, road, stucco, oak, and the paver/sign grain. During the first build an inline worker makes them. Otherwise the page makes them. Checked against `4b624bd` in Node: 0 differing bytes.
+- Sky: row and column terms are hoisted. Street layout: `mergePlaced` writes the placed copies straight into the merged arrays, with no clones. Checked: 1,274,480 values, 0 differences.
+- `prepareScenes()` makes the keyed pictures, the layout and the environment map in slices of about 24 ms (`scheduler.yield`). The synchronous build that follows then takes about 0.15-0.2 s at 4x. Shaders are handed over one layer per task. `pipe.prime()` draws each layer once in its own task.
+- Scene fonts now start loading together with the 3D chunks.
+- The canvas is attached together with its first picture. "First canvas" therefore now means "first picture".
+- Phone detail tier `lite` (coarse pointer or viewport under 520 px, fixed per mount): road, paver and oak textures at half size. Desktop keeps full detail.
+
+## Results (median of 5)
+| Measure | Before | After |
+|---|---|---|
+| Phone 390, Fast 3G + 4x: scroll -> first picture (`perf-sims.mjs`) | 7,243 ms (6,468-7,889) | **2,615 ms** (1,320-2,836) |
+| Desktop 1440: scroll -> first picture | 1,853 ms | **1,013 ms** |
+| `/lens-lab/` AR TBT (`perf-closure.mjs`, 390) | 6,555 ms | **1,094 ms** (967-1,145) |
+| `/en/lens-lab/` TBT | 6,188 ms | **1,089 ms** |
+| LCP AR / EN | 2,100 / 1,752 ms | 2,060 / 1,724 ms |
+| CLS | 0 | 0 |
+| JS heap after ready: phone / desktop | 26-40 / 30-38 MB | 23-26 / 33-38 MB |
+| Steady frame time | 16.7 ms | 16.7 ms |
+| ICL simulator ready: phone / desktop | 5,197 / 676 ms | 5,060 / 678 ms (unchanged) |
+| `scenes` chunk (gzip) | 19.2 KiB | 23.4 KiB (inline worker) |
+
+The pre-realism references were 2,114 ms for the phone first canvas and 2,694 ms for TBT. TBT is now below that reference. The phone first picture is 0.1 s above the 2.5 s goal.
+
+Caveat: CDP CPU throttling does not slow web workers. Measured on this machine, a busy loop ran 4x+ slower on the main thread and unchanged in a worker. The worker's share (about 0.75 s at 4x) is therefore free on this harness. On a real phone it runs on another core, alongside about 1.2 s of page-side work, so it stays off the critical path but is not free.
+
+Visual check (`scripts/lens-lab-shots.mjs`, scratch folder):
+- Desktop shots are byte-identical to before. A cold first shot once differed by a few JPEG bytes; the repeat shots matched exactly.
+- Phone (390x844, `lite`): there is no visible difference in the far, intermediate or near views.
+
+Tests on `87b3efb`: the Lens Lab / vision set (8 files) 229 passed / 0 failed (`--workers 2`); "rapid repeated" `--repeat-each=5 --workers 1` 5/5 passed (fresh-load picture byte-equal to the settled one, so the worker-made and page-made pictures agree).
