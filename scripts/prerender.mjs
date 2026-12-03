@@ -191,7 +191,7 @@ try {
  *  not executed, so it needs none). The pages carry no inline event handlers (main.js uses data-act), so nothing else
  *  needs 'unsafe-inline' for scripts. Styles keep 'unsafe-inline' (style attributes in the markup). */
 function withScriptHashes(doc) {
-  const hashes = [...doc.matchAll(/<script(?![^>]*src=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)]
+  const hashes = [...doc.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)]
     .map(([, body]) => `'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
   const out = doc.replace(/(script-src 'self') 'unsafe-inline'/, (m, a) => `${a} ${[...new Set(hashes)].join(' ')}`);
   if (out === doc || /script-src[^;]*'unsafe-inline'/.test(out)) throw new Error('prerender: could not set the script-src hashes');
