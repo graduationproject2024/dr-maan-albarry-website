@@ -29,4 +29,4 @@ Open engineering defects: 0 known.
 | Card #24 throttled LCP | NOT RECURRED: home AR 2364 ms, EN 1988 ms (refs 2460 / 2000) |
 | CL-04/05 Lens Lab CLS | NOT RECURRED: CLS 0 at 390 px |
 | NEW PF-01 (P2, open) | Lens Lab throttled-phone time to first canvas 2.1 s -> 7.5 s and page TBT 2.7 s -> 7.6 s (heavier `scenes` chunk 8.4 -> 18.5 KiB gz and scene build on load). Not a correctness bug; needs an owner decision (defer scene work to idle, or accept). |
-| NEW PF-02 (P3, open) | Initial home JS +16 KiB gzip (content sections); `/gallery/` and `/videos/` throttled LCP 3.8 s / 2.9 s (image LCP). |
+| PF-02 (P3, LCP part fixed 2026-12-03) | Initial home JS +16 KiB gzip (content sections); `/gallery/` and `/videos/` throttled LCP 3.8 s / 2.9 s (image LCP).  LCP fixed: eager + fetchpriority + head preload of the first image, gallery 4.7 -> 2.6 s, videos 3.7 -> 2.2 s same session (17 §6). JS +16 KiB (index gzip 101.5) remains open: lazy split needs async routing, deferred. |
