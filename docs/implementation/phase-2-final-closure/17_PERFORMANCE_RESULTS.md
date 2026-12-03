@@ -28,3 +28,59 @@ Differences are within run-to-run noise (home AR runs on the branch: 2288 / 2372
 ## Not measured
 - Real-phone field data (no analytics, by owner decision D-13).
 - Frame pacing of the new Light Journey motion and Lens Lab cross-fade on a low-end phone (needs a device run).
+
+---
+
+# Pre-Phase-3 re-measurement (2026-12-03)
+
+Baseline = live production `e87ca05`; HEAD = `01d96e2` (`feat/pre-phase-3-closure`). Same machine, back to back, sequential, `vite preview` on localhost, Chromium on the local GPU (ANGLE/D3D11). Lab data, not field data.
+Method (same as `tests/perf-final.mjs`, "Fast 3G + CPU 4x"): phone 390x844 DPR 2, 1.44 Mbps down / 562 ms latency, CPU 4x, cold cache, **median of 5** (3 for the 320/360 px checks). Scripts: `tests/perf-closure.mjs` (pages, width via env) and `tests/perf-sims.mjs` (simulators, median of 3). TBT = long tasks over 50 ms starting before LCP + 5 s.
+This doc sets no numeric budgets; verdicts use the recorded references (home AR LCP 2,460 ms / EN 2,000 ms after the stability fix, 2026-11-25 table above) and "within noise" = inside the baseline min-max range.
+
+## 1. Bundle (`npm run build`, gzip KiB)
+| Chunk | Baseline | HEAD | Note |
+|---|---|---|---|
+| `index.js` (initial) | 82.8 | **98.8** (+16.0) | new content sections (gallery/research/videos, registries) |
+| `index.css` (initial) | 18.6 | **21.0** (+2.4) | |
+| `scenes.js` (Lens Lab, lazy) | 8.4 | 18.5 (+10.1) | realistic everyday scene |
+| `vision-sim.js` / `.css` (lazy) | 20.5 / 5.4 | 22.3 / 5.7 | |
+| `gallery.js` (lazy) | 2.4 | 3.4 | |
+| `research.js` (lazy, new) | - | 1.1 | |
+| `surgical-sim.js` | 17.8 | 17.9 | |
+| procedure chunks (icl/laser/corneal/intravitreal/orbit/pipeline) | - | +0.1 to +0.4 each | camera re-authoring |
+| `cataract-sim.js` | 40 | 39 | |
+| `three.module.js` | 167.1 | 167.1 | unchanged |
+| `BufferGeometryUtils.js` (new, lazy) | - | 1.1 | |
+Verdict: initial JS +16 KiB gzip (+19%) and CSS +2.4 KiB. This is real growth of the home payload but it is content/section code, not 3D. three.js, scenes, vision-sim and surgical-sim stay lazy: the home and `/en/` JS lists contain only the `index` chunk in all 5 HEAD runs. Home total transfer 846 -> 865 KB.
+
+## 2. Throttled page loads (phone 390, Fast 3G + CPU 4x, median of 5)
+| Page | LCP ms base -> HEAD | CLS | TBT ms base -> HEAD | Verdict |
+|---|---|---|---|---|
+| `/` AR | 2340 -> 2364 | 0 -> 0 | 468 -> 550 | PASS, LCP in noise (base range 2116-2648); TBT +82 |
+| `/en/` | 2100 -> 1988 | 0 -> 0 | 396 -> 350 | PASS |
+| `/procedures/cataract-surgery/` AR | 2620 -> 2388 | 0 -> 0 | 520 -> 386 | PASS |
+| `/lens-lab/` AR | 2084 -> 1972 | 0 -> 0 | **2694 -> 7626** | LCP PASS; **TBT REGRESSION 2.8x** |
+| `/gallery/` AR (new) | 3796 (3608-4092) | 0 | 66 | LCP highest on the site; LCP element is an image |
+| `/research/` AR (new) | 2408 | 0 | 54 | PASS |
+| `/videos/` AR (new) | 2876 (2708-2888) | 0 | 13 | LCP element is an image; above the home figure |
+Lens Lab TBT: all 5 HEAD runs 7.6-7.9 s vs 2.5-3.4 s baseline (the page mounts the vision simulator and the heavier scene chunk while the main thread is 4x slower). LCP is unaffected because it is the lede paragraph. Needs a decision: defer scene build to idle/after first paint, or accept on desktop-GPU phones.
+
+## 3. Lens Lab (scroll to first canvas; median of 3; 3 s of rAF frames)
+| Profile | Baseline | HEAD | Verdict |
+|---|---|---|---|
+| desktop 1440, unthrottled: scroll -> canvas | 758 ms | 1608 ms | slower (+850 ms) but under 2 s |
+| phone 390, Fast 3G + CPU 4x: scroll -> canvas | 2114 ms | **7471 ms** (7455-9372) | **REGRESSION 3.5x**; earlier record was 147 ms (preload group) |
+| steady frame time (both profiles) | 16.7 ms (p95 16.7-16.8) | 16.7 ms (p95 16.7-16.8) | PASS, vsync-capped |
+| JS heap after ready | 10 MB | 26-40 MB | higher, explained by the new scene |
+GPU object counts were not exposed (`window.__visionSim` exists only in debug mode); not measured.
+
+## 4. Surgical simulator (ICL, tap Start -> `__procedureSim` state `ready`, median of 3)
+| Profile | Baseline | HEAD | Verdict |
+|---|---|---|---|
+| desktop 1366/1440, unthrottled | 674 ms | 761 ms | PASS (first run 1527 / 1332 ms cold, both builds) |
+| phone, Fast 3G + CPU 4x | 5078 ms | 5110 ms | PASS, identical |
+
+## 5. Legacy re-checks
+- BUG-05 font CLS: home AR and EN at 320 and 360 px, Fast 3G + CPU 4x, 3 runs each, both builds: CLS 0 in every run (max 0). Not recurred.
+- Card #24 LCP: home AR 2364 ms (ref 2,460), EN 1988 ms (ref 2,000) at 390; 2184 / 2320 ms AR at 320 / 360. Within the recorded values. Not recurred.
+- FS-10: see `05_BUG_REGISTER.md` (470 passes, 0 failures).
