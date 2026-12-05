@@ -232,3 +232,22 @@ The tour frames and treatments are kept as they are. The single frames are archi
   - The font fix is sound and CSP-safe. The scene code is deterministic, with no `Math.random` or `Date`.
   - The `pipeline.js` change (4x MSAA source layers, static soft shadows, `compileAsync`) is display quality only. Optics and blur math are unchanged.
 - Visual verdict from both reviewers and the orchestrator: materially more realistic than before, but still a stylised real-time scene, not a photograph. Owner acceptance of the realism level is still open.
+
+## Screen capture: motion, lens switching and distances (18.9, 2026-12-05)
+
+`scripts/lens-lab-video.mjs` records the production build on a desktop (1366x900, English) and a phone (390x844, Arabic):
+distances near 40 cm → screen 50 cm → intermediate 65 cm → far with the standard monofocal; then, at 50 cm, monofocal →
+enhanced → EDOF → trifocal; then the guided tour near → far.
+- `evidence/lens-lab-v2/video/lens-lab-desktop-en.webm` (39 s) and `lens-lab-phone-ar.webm` (35 s), re-encoded VP9 for Git (1.2 MB together); full-size recordings in the private evidence archive.
+- `evidence/lens-lab-v2/video/_sheet-desktop-en.jpg`, `_sheet-phone-ar.jpg`: one frame every 2.5 s.
+
+Orchestrator inspection: loading state, then every distance and lens change shows in the picture, the caption and the selected button; the tour glides between the four targets and ends on far with a Replay button. Frames caught mid-cross-fade (220 ms) show the previous button fading out; no flashes, clipping or RTL breakage.
+
+Independent comparison against the original baseline (Sonnet `cross-model-reviewer`, frames at 1 fps from both recordings plus the before/after sheets):
+- Environment more realistic and better composed than the baseline: **PASS** (awnings, shop lettering, palms, signal, cars, hedge, readable laptop and phone content, lit night shopfronts; baseline: boxy buildings, one tiled texture, floating phone).
+- Controlled motion that updates scene state and does not mask the optics: **PASS** (continuous glide near → far; caption and distance button update per step; the on-picture note says the closer view does not change sharpness).
+- Optical feedback on lens and distance changes: **PASS with a caveat**. On the desktop, at 50 cm, monofocal < enhanced < EDOF < trifocal is visible. On the phone at 390 px the monofocal / enhanced / EDOF pictures at 50 cm are hard to tell apart; only trifocal clearly differs. The optics model was not changed (it is the physician-review item, 14); the difference is small at that picture size.
+- No camera motion while two lenses are compared: **not shown in the recording**. It is covered by tests (comparison stops a running tour; one camera for both halves), not by video.
+- Main controls and picture fit together on the phone: **PASS**; the "What are you seeing?" paragraph sits below the booking bar (the in-picture caption carries the same information).
+- Minor, recorded for the owner: on phones the caption covers the lower part of the phone / laptop at 50 and 65 cm, and the Tour / Enlarge buttons sit over the laptop; during a glide the white focus box trails the target; the 50 cm "Screen" view frames the phone ("50 cm · phone") while the laptop is the 65 cm target.
+- Realism verdict: **better than the baseline, still stylised** (capsule pedestrians, card-like palms and hedge, same-colour cars, clean PBR surfaces, uniform blur). Owner acceptance of the realism level remains open.
