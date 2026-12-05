@@ -1,6 +1,9 @@
 // Lens Lab first build (PF-01, 2026-12-03; review 2026-12-05): the picture worker is an optimisation only. Without a
-// worker, or with a worker that never answers (the watchdog gives up on it), the page still reaches the same picture,
-// byte for byte. Choices made while the picture is still being prepared are saved once it is ready.
+// worker, or with a worker that never answers (the watchdog gives up on it), the page still reaches the same picture, up
+// to GPU noise. Choices made while the picture is still being prepared are saved once it is ready.
+// Byte-for-byte equality was too strict (2026-12-05 full GPU run): in 3 of 4 repeats exactly 2 pixels differed by one
+// level at the same spot, and the odd picture out was a different one each time (worker, no worker or silent worker),
+// so it is rasteriser noise, not the worker path. A missing or different texture changes thousands of pixels.
 import { test, expect } from '@playwright/test';
 
 const H = '#simulator-host';
@@ -16,6 +19,28 @@ const NO_WORKER = `(() => { window.__workers = 0; window.Worker = function () { 
 const SILENT_WORKER = `(() => { window.__workers = 0; window.__terminated = 0;
   window.Worker = class { constructor() { window.__workers++; } postMessage() {} terminate() { window.__terminated++; }
     addEventListener() {} removeEventListener() {} }; })();`;
+
+/** Pixels that differ between two PNG screenshots of the same size, and the largest channel difference (decoded in a page). */
+async function pixelDiff(browser, a, b) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(async ([a64, b64]) => {
+      const load = async (s) => { const im = new Image(); im.src = `data:image/png;base64,${s}`; await im.decode(); return im; };
+      const [ia, ib] = await Promise.all([load(a64), load(b64)]);
+      if (ia.width !== ib.width || ia.height !== ib.height) return { count: Infinity, max: 255 };
+      const px = (im) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      const da = px(ia), db = px(ib);
+      let count = 0, max = 0;
+      for (let i = 0; i < da.length; i += 4) {
+        const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+        if (d) { count++; if (d > max) max = d; }
+      }
+      return { count, max };
+    }, [a.toString('base64'), b.toString('base64')]);
+  } finally { await page.close(); }
+}
+/** Same picture up to GPU noise: at most 20 pixels (of ~280,000) off by at most 2 levels. */
+const SAME = (d) => d.count <= 20 && d.max <= 2;
 
 function watchConsole(page) {
   const errors = [];
@@ -57,8 +82,9 @@ for (const [name, opts] of [['phone 390x844', phone], ['desktop 1366x900', { vie
     expect(silent.workers, 'the silent worker was asked').toBeGreaterThan(0);
     expect(silent.terminated, 'the watchdog terminated the silent worker').toBeGreaterThan(0);
     expect(silent.ms, 'ready within a bounded time despite the silent worker').toBeLessThan(20_000);
-    expect(Buffer.compare(noWorker.png, withWorker.png), 'no worker: same picture').toBe(0);
-    expect(Buffer.compare(silent.png, withWorker.png), 'silent worker: same picture').toBe(0);
+    const dNo = await pixelDiff(browser, noWorker.png, withWorker.png), dSilent = await pixelDiff(browser, silent.png, withWorker.png);
+    expect(SAME(dNo), `no worker: same picture (${dNo.count} px differ, max ${dNo.max})`).toBe(true);
+    expect(SAME(dSilent), `silent worker: same picture (${dSilent.count} px differ, max ${dSilent.max})`).toBe(true);
     for (const r of [withWorker, noWorker, silent]) expect(r.errors, 'console errors').toEqual([]);
   });
 }
