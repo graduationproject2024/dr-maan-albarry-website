@@ -109,7 +109,8 @@ All changes keep the pictures the same. Optics, blur math, depth distances, MSAA
 - `prepareScenes()` makes the keyed pictures, the layout and the environment map in slices of about 24 ms (`scheduler.yield`). The synchronous build that follows then takes about 0.15-0.2 s at 4x. Shaders are handed over one layer per task. `pipe.prime()` draws each layer once in its own task.
 - Scene fonts now start loading together with the 3D chunks.
 - The canvas is attached together with its first picture. "First canvas" therefore now means "first picture".
-- Phone detail tier `lite` (coarse pointer or viewport under 520 px, fixed per mount): road, paver and oak textures at half size. Desktop keeps full detail.
+- Lighter texture tier `lite` for phones and tablets with a coarse pointer, and for windows under 520 px wide: road, paver and oak textures at half size. This is an intended small difference in the picture. The tier is fixed for the session, so a given device always draws the same picture. Desktop keeps full detail.
+- Worker watchdog (`2b52b09`, after review): if the picture worker sends nothing for 3 s while a picture is awaited, it is terminated and the page makes the remaining pictures itself, byte-identical. Without a worker at all, the page makes every picture. `tests/lens-lab-loading.spec.js` covers both cases and checks that taps made during loading are saved.
 
 ## Results (median of 5)
 | Measure | Before | After |
@@ -134,3 +135,5 @@ Visual check (`scripts/lens-lab-shots.mjs`, scratch folder):
 - Phone (390x844, `lite`): there is no visible difference in the far, intermediate or near views.
 
 Tests on `87b3efb`: the Lens Lab / vision set (8 files) 229 passed / 0 failed (`--workers 2`); "rapid repeated" `--repeat-each=5 --workers 1` 5/5 passed (fresh-load picture byte-equal to the settled one, so the worker-made and page-made pictures agree).
+
+Tests on `506c527` (after review): the same 8 files plus `lens-lab-loading.spec.js`, 232 passed / 0 failed (`--workers 2`); "rapid repeated" `--repeat-each=5 --workers 1` 5/5 passed.
