@@ -39,8 +39,9 @@ async function pixelDiff(browser, a, b) {
     }, [a.toString('base64'), b.toString('base64')]);
   } finally { await page.close(); }
 }
-/** Same picture up to GPU noise: at most 20 pixels (of ~280,000) off by at most 2 levels. */
-const SAME = (d) => d.count <= 20 && d.max <= 2;
+/** Same picture up to GPU noise: at most 8 pixels (of ~280,000) off by at most 2 levels (seen: 2 px, 1 level). The exact
+ *  bytes of the worker-made pictures are checked without a GPU in lens-lab-pixels.spec.js. */
+const SAME = (d) => d.count <= 8 && d.max <= 2;
 
 function watchConsole(page) {
   const errors = [];
