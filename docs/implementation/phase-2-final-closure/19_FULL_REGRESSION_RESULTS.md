@@ -70,3 +70,28 @@ Code: `d7de98a`. Command: `PW_PORT=4821 PRERENDER_PORT=4826 npm run test:cpu -- 
 **Result: 609 passed, 0 failed, 20 skipped (6.3 min).**
 
 Together with the GPU layer above (432 passed, plus 2 failures fixed and rerun green), every suite has run on the combined branch.
+
+## Full runs on the merged pre-Phase-3 branch (2026-12-05)
+
+Windows, real GPU through ANGLE (RTX 2060), production build. GPU: `npm run test:gpu -- --workers 2`; CPU: `npm run test:cpu -- --workers 3`.
+
+| Run | Code | GPU layer | CPU layer |
+|---|---|---|---|
+| 1 | `9d47cd1` (all branches merged) | 436 passed, **1 failed**, 4 skipped (31.2 min) | 608 passed, **2 failed**, 20 skipped (6.7 min) |
+| 2 | GPU `49fde33`; CPU built at `d9b75e0` | 436 passed, **1 failed**, 4 skipped (28.8 min) | **614 passed, 0 failed**, 20 skipped (7.3 min) |
+| 3 | final release-candidate commit | see the next section | |
+
+Failures and what was done:
+
+1. **Real defect: Back to a long page landed ~4,500 px too high on desktop** (`returning-visitor.spec.js`, BUG-FS-01 tests, both variants, run 1).
+   - Cause: the desktop smooth-scroll layer (Lenis) clamps a jump to the page height it measured last, and only re-measures 250 ms after a resize. Right after a client-side render that height was still the home page's: Back from home to Lens Lab asked for 9,320 px and got 4,833. Traced by wrapping every scroll call (stack: `lenis.scrollTo` ← `pageScrollTo` ← popstate restore).
+   - Fix `49fde33`: `src/motion/index.js` calls `lenis.resize()` before every programmatic jump. Trace after the fix: 9,320 exactly. `returning-visitor.spec.js` 22/22. Sonnet `cross-model-reviewer`: PASS WITH NOTES (no blocker; a detached doc comment, fixed in `4a8e735`).
+2. **`journeys/touch-gestures.spec.js` step 2** (run 1: 81 px of the swipe; the third time after 2026-11-28 and 2026-12-03).
+   - The earlier explanation (scroll read while still moving after the swipe) was wrong: waiting longer after the swipe did not help. Under 8x CPU throttling the swipe scrolls 205 px every time.
+   - Cause: `revealInFreeArea` scrolls the viewer into place with wheel steps and returned after 120 ms. Under full-run GPU load that wheel scroll was still moving when the step read its starting position, and the swipe's touch stopped it. The swipe itself was complete.
+   - Fix `49fde33`: the helper waits until the page is at rest before it returns. Threshold unchanged. Passed in run 2 and in 2x repeats of the touch and core journeys (28/28).
+3. **`lens-lab-loading.spec.js` desktop "no worker: same picture"** (run 2, new test from PF-01).
+   - 4 repeats with the pictures dumped: in 3, exactly 2 pixels at the same spot differed by one level, and the odd picture was a different variant each time (worker, no worker, silent worker). That is GPU rasteriser noise, not the worker path.
+   - Fix `462c927` + `7e84dc8`: the screenshot test allows at most 8 pixels off by at most 2 levels. The exact guarantee moved to a new GPU-free test, `lens-lab-pixels.spec.js`: every picture made in one go, in slices and by the real worker script has the same SHA-256 (6/6). Sonnet `cross-model-reviewer` asked for that exact test and the tighter limit; both done. 9/9 on 3 repeats.
+
+Review follow-up on PF-02 (independent Opus `reviewer`, PASS WITH NOTES), `d9b75e0`: `content-preload.spec.js` (the head preload equals the first card image, AR + EN, gallery + videos), the preload taken from the card grid only (the build fails otherwise), and the lead video chosen as the first one with a preview image. Included in run 2's CPU layer (614).
