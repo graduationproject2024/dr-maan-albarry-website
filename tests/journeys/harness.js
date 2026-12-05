@@ -334,7 +334,11 @@ export const hOverflow = (page) => page.evaluate(() => document.documentElement.
  * Wheel-scroll until `locator` sits fully in the free band between the sticky header and the fixed bottom
  * booking bar — i.e. where a user can actually see and tap it. Returns its rect.
  */
+// Each step waits until the page is at rest: a wheel scroll is animated and, on a loaded machine, was still moving when the
+// caller read its starting position; the caller's touch then stopped it short, so a full 205 px swipe was recorded as
+// 81 px (touch-gestures step 2, 2026-11-28 and 2026-12-05 full GPU runs; 117 px on 2026-12-03).
 export async function revealInFreeArea(page, locator, { max = 30 } = {}) {
+  await settleScroll(page, 2000);
   for (let i = 0; i < max; i++) {
     const g = await locator.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -349,6 +353,7 @@ export async function revealInFreeArea(page, locator, { max = 30 } = {}) {
     const mid = (g.top + g.bottom) / 2;
     await scrollBy(page, Math.round((g.y + g.b) / 2 - mid));
     await page.waitForTimeout(120);
+    await settleScroll(page, 2000);
   }
   return rect(locator);
 }

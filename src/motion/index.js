@@ -62,8 +62,11 @@ function createLenis(Lenis) {
 }
 
 /** Scroll the page; smooth only when asked and allowed. Used by main.js for every programmatic jump. */
+// Lenis clamps every jump to the page height it measured last, and it re-measures 250 ms (debounced) after a resize.
+// Right after a client-side render that height is still the previous page's: Back from the home page to a long page
+// put the reader at the home page's bottom (4,833 px instead of 9,320 on Lens Lab, 2026-12-05). Measure first.
 function scrollTo(top, behavior = 'auto') {
-  if (lenis) lenis.scrollTo(top, { immediate: behavior !== 'smooth', force: true, lerp: 0.12 });
+  if (lenis) { lenis.resize(); lenis.scrollTo(top, { immediate: behavior !== 'smooth', force: true, lerp: 0.12 }); }
   else window.scrollTo({ top, behavior });
 }
 
