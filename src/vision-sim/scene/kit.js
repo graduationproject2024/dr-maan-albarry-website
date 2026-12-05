@@ -84,7 +84,9 @@ export async function runJobs(jobs, cache, { budgetMs = 24, pause, alive = () =>
         while (!(r = it.next()).done) if (!(await slice())) { return false; }
         v = r.value;
       }
-      if (v) cache.set(job.cached, v);
+      // a rebuild during the slices (a tap on lighting or a scenario) may have made and stored it meanwhile: keep
+      // that one (it is in use) and free this copy
+      if (v && cache.has(job.cached)) { if (v !== cache.get(job.cached) && typeof v.dispose === 'function') v.dispose(); } else if (v) cache.set(job.cached, v);
     }
   }
   return true;

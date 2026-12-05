@@ -149,20 +149,41 @@ export async function prepareScenes({ lighting = 'day', lang = 'en', renderer = 
 }
 
 /**
- * The picture worker for one first build: compute({ kind, w, h, args }) → Promise of RGBA bytes (null on any failure:
- * the page then makes that picture itself). No worker (unsupported, blocked): null.
+ * The picture worker for one first build: compute({ kind, w, h, args }) → Promise of RGBA bytes, or null on any failure
+ * (the page then makes that picture itself, with the same functions, so the picture is the same). No worker
+ * (unsupported, blocked): null. A watchdog gives up on a worker that stops answering: while a picture is awaited and
+ * nothing has come back for WORKER_WATCHDOG_MS, the worker is terminated and every waiting picture falls back to the
+ * page (review 2026-12-05: a worker that never replied left the loading note up for good).
  */
+export const WORKER_WATCHDOG_MS = 3000;
 function pixelWorker() {
   let w;
   try { w = new PixelWorker(); } catch { return null; }
   const waiting = new Map();
-  let next = 0;
+  let next = 0, dead = false, timer = null;
+  const stopTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const give = (id, data) => { const r = waiting.get(id); if (r) { waiting.delete(id); r(data); } };
   const failAll = () => { for (const r of waiting.values()) r(null); waiting.clear(); };
-  w.onmessage = (e) => { const { id, data } = e.data || {}; const r = waiting.get(id); if (r) { waiting.delete(id); r(data || null); } };
-  w.onerror = failAll;
+  const kill = () => {
+    if (dead) return;
+    dead = true; stopTimer(); failAll();
+    try { w.terminate(); } catch { /* already gone */ }
+  };
+  const arm = () => { stopTimer(); if (!dead && waiting.size) timer = setTimeout(kill, WORKER_WATCHDOG_MS); };
+  w.onmessage = (e) => { const { id, data } = e.data || {}; give(id, data || null); arm(); };
+  w.onerror = kill;
+  w.onmessageerror = kill;
   return {
-    compute(spec) { return new Promise((resolve) => { const id = next++; waiting.set(id, resolve); w.postMessage({ id, ...spec }); }); },
-    close() { failAll(); w.terminate(); },
+    compute(spec) {
+      if (dead) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const id = next++;
+        waiting.set(id, resolve);
+        try { w.postMessage({ id, ...spec }); } catch { kill(); return; }
+        if (!timer) arm();
+      });
+    },
+    close() { kill(); },
   };
 }
 

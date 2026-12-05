@@ -267,10 +267,10 @@ class VisionSimulator {
     // A choice made while the picture was still being prepared (the controls work from the start, and since PF-01 the
     // page answers taps during the first build) is announced once more, after the host has had the chance to listen,
     // so a host that saves the choice (main.js: URL and storage) never misses it.
-    if (this.loadingChange) {
-      const what = this.loadingChange;
+    if (this.loadingChange && this.loadingChange.size) {
+      const kinds = [...this.loadingChange]; // every kind of change, in the order first made (lens, distance, …)
       this.loadingChange = null;
-      this.timeout(() => { if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
+      this.timeout(() => { for (const what of kinds) if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
     }
   }
 
@@ -639,7 +639,7 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
-    if (this.status === 'loading' || this.status === 'idle') this.loadingChange = what;
+    if (this.status === 'loading' || this.status === 'idle') (this.loadingChange ||= new Set()).add(what);
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;
