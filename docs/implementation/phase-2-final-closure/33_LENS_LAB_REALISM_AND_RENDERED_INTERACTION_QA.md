@@ -211,6 +211,12 @@ the closer view changes, also during the tour; (6) realism: still a stylised rea
 pedestrians are static silhouettes, the hedge and palms are alpha cards, materials are plain PBR without a photographic
 grade; (7) the scene lettering now waits up to 1.5 s for its fonts on a cold, slow connection (the loading note shows).
 
+2026-12-03, PF-01 (`1b3ebdb`, `87b3efb`): the first build is now made in short slices, with a picture worker. The pictures are unchanged. Phones and tablets with a coarse pointer, and windows under 520 px wide, get a lighter texture tier: road, paver and oak textures at half size. This is an intended small difference in the picture, fixed per session. A 3 s watchdog falls back to the page if the picture worker stops answering (`2b52b09`).
+- Throttled phone first picture: 7.2 s -> 2.6 s. `/lens-lab/` TBT: 6.6 s -> 1.1 s. Desktop first picture: 1.9 s -> 1.0 s.
+- Scene fonts now load together with the 3D code, which eases risk (7).
+- No optics, blur, distance or clinical content changed; nothing new for physician review.
+- Details are in `17_PERFORMANCE_RESULTS.md` ("PF-01 fix").
+
 ## Evidence kept in Git (2026-12-03)
 
 The 160-view before and after matrices are kept as labelled contact sheets. Each sheet has rows for the five lenses and columns for the four distances:

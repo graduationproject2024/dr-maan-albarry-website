@@ -15,6 +15,7 @@ import { createUI } from './ui.js';
 import { PRESET_KEYS, PRESET_DISTANCES } from './presets.js';
 import { STRINGS, formatDistance } from './i18n.js';
 import { withTimeout, recoverStaleBuild } from '../chunk-recovery.js';
+import { loadSceneFonts } from './scene/fonts.js';
 
 export * as optics from './optics/index.js';
 
@@ -41,6 +42,8 @@ const FADE_MS = 220;
  * The tour advances with drawn frames only, so it pauses by itself when the picture is off screen or the tab hidden.
  */
 const TOUR = { glideMs: 1400, dwellMs: 2600, reducedDwellMs: 3600 };
+/** Give the page a turn between slices of the first build (PF-01): input and painting are never held for long. */
+const pause = () => (globalThis.scheduler && typeof globalThis.scheduler.yield === 'function' ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
 
 export async function mount(host, options = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('vision-sim mount(host): host must be an element');
@@ -187,6 +190,8 @@ class VisionSimulator {
   async startPipeline() {
     this.status = 'loading';
     this.ui.showLoading(true);
+    // the lettering's faces download alongside the 3D code (they used to be requested only after it had arrived)
+    loadSceneFonts(this.lang);
     let pipelineMod, scenesMod;
     try {
       [pipelineMod, scenesMod] = await withTimeout(Promise.all([import('./pipeline.js'), import('./scenes.js')]), this.loadTimeoutMs);
@@ -210,18 +215,37 @@ class VisionSimulator {
       const canvas = document.createElement('canvas');
       canvas.className = 'vsim-canvas';
       canvas.setAttribute('aria-hidden', 'true');
-      this.ui.attachCanvas(canvas);
-      this.pipe = pipelineMod.createPipeline({ canvas, debug: this.debug });
+      const pipe = this.pipe = pipelineMod.createPipeline({ canvas, debug: this.debug });
       counters.renderers++;
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-      this.quality = coarse || this.ui.ref.viewport.clientWidth < 520 ? 1 : 0;
+      const small = coarse || this.ui.ref.viewport.clientWidth < 520;
+      this.quality = small ? 1 : 0;
+      // Scene detail is chosen once per simulator from the device class (phones: 'lite', see scenes.js), so a given
+      // device always draws the same picture; a desktop keeps the full detail.
+      if (!this.detail) this.detail = small ? 'lite' : 'full';
+      // PF-01 (2026-12-03): the slow parts of the scene build (procedural pictures, street layout, environment map) are
+      // made in short slices first, so the page stays responsive; the build below then finds them ready.
+      if (!this.texCache) this.texCache = new Map();
+      const alive = () => !this.destroyed && this.pipe === pipe;
+      await scenesMod.prepareScenes({ lighting: this.state.lighting, lang: this.lang, renderer: pipe.renderer, cache: this.texCache, detail: this.detail, pause, alive });
+      if (this.destroyed) return;
+      if (this.pipe !== pipe) { if (this.status !== 'fallback') this.enterFallback('init-error', true); return; }
       this.resize(true);
       // Compile the scene shaders in parallel (KHR_parallel_shader_compile) while the loading note shows, instead of
       // freezing the page on the first frame. Every lighting condition uses the same shaders (scenes.js), so later
       // lighting or language changes compile nothing new.
-      await this.pipe.compile(this.scenes, this.camera);
+      await this.pipe.compile(this.scenes, this.camera, pause);
       if (this.destroyed) return;
       if (!this.pipe) { this.enterFallback('init-error', true); return; }
+      // first use of each layer's shaders, textures and shadow maps: one layer per task
+      for (const L of ['distance', 'intermediate', 'near']) {
+        await pause();
+        if (this.destroyed) return;
+        if (!this.pipe) { if (this.status !== 'fallback') this.enterFallback('init-error', true); return; }
+        if (this.scenes) this.pipe.prime(this.scenes, this.camera, L);
+      }
+      // the canvas joins the page with its first picture (it used to wait, empty, under the loading note)
+      this.ui.attachCanvas(canvas);
       this.renderNow();
       // a shader the driver refuses to compile / link draws nothing: never leave a blank picture
       if (this.pipe.shaderError) throw Object.assign(new Error('shader-error'), { shader: true });
@@ -240,6 +264,14 @@ class VisionSimulator {
     this.startLoop();
     if (this.debug) this.exposeDebug();
     this.emit('ready', this.getState());
+    // A choice made while the picture was still being prepared (the controls work from the start, and since PF-01 the
+    // page answers taps during the first build) is announced once more, after the host has had the chance to listen,
+    // so a host that saves the choice (main.js: URL and storage) never misses it.
+    if (this.loadingChange && this.loadingChange.size) {
+      const kinds = [...this.loadingChange]; // every kind of change, in the order first made (lens, distance, …)
+      this.loadingChange = null;
+      this.timeout(() => { for (const what of kinds) if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
+    }
   }
 
   watchViewport() {
@@ -502,7 +534,7 @@ class VisionSimulator {
     // shared by the new materials instead of being deleted and compiled again (a lighting change stays quick).
     if (this.scenes) (this.retired ||= []).push(this.scenes);
     if (!this.texCache) this.texCache = new Map();
-    this.scenes = this.scenesMod.buildScenes({ lighting: this.state.lighting, lang: this.lang, aspect, renderer: this.pipe.renderer, cache: this.texCache });
+    this.scenes = this.scenesMod.buildScenes({ lighting: this.state.lighting, lang: this.lang, aspect, renderer: this.pipe.renderer, cache: this.texCache, detail: this.detail || 'full' });
     this.watchSceneFonts();
     this.sceneK = Math.min(1, aspect / 1.6);
     if (!this.camera) this.camera = this.scenesMod.createCamera(aspect);
@@ -607,6 +639,7 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
+    if (this.status === 'loading' || this.status === 'idle') (this.loadingChange ||= new Set()).add(what);
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;

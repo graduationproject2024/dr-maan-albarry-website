@@ -19,11 +19,13 @@
 // framing and the region-based tests keep measuring the same objects.
 import * as THREE from 'three';
 import { VIEWING } from './optics/params.js';
-import { createKit, disposeTextureCache, retainCanvasCache, releaseCanvasCache } from './scene/kit.js';
+import { createKit, disposeTextureCache, retainCanvasCache, releaseCanvasCache, runJobs } from './scene/kit.js';
 import { skyTexture, skyDome, environment } from './scene/sky.js';
-import { buildStreet } from './scene/street.js';
-import { buildTable } from './scene/table.js';
-import { buildPhone } from './scene/phone.js';
+import { buildStreet, prepareStreet } from './scene/street.js';
+import { buildTable, prepareTable } from './scene/table.js';
+import { buildPhone, preparePhone } from './scene/phone.js';
+import { fontsKey, fontsComplete, loadSceneFonts } from './scene/fonts.js';
+import PixelWorker from './scene/pixel-worker.js?worker&inline';
 
 const COMMON = {
   walls: ['#ece3d2', '#dccbad', '#f3eee5', '#d2bf9f', '#e6d6ba', '#cfc7b9', '#c3ab8b', '#e9dccb'],
@@ -104,42 +106,7 @@ const TEXT = {
   },
 };
 
-/**
- * The lettering's own font faces: the site's IBM Plex files (same URLs, so the browser's cache serves them), declared
- * again under scene-only names. The page's @font-face rules use font-display: optional, so a page face that arrives
- * late is never used for that page view — and a canvas would then draw a fallback font, picked by download timing.
- * These faces are loaded explicitly and the scenes are cached by whether they have loaded (fontsKey), so the same
- * state always draws the same picture.
- */
-const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
-const ARABIC = 'U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC';
-const FACE_FILES = {
-  en: [['VSim Sans', 'plex-sans-400.woff2', '400 500', LATIN], ['VSim Sans', 'plex-sans-600.woff2', '600 700', LATIN]],
-  ar: [['VSim Arabic', 'plex-arabic-400.woff2', '400 500', ARABIC], ['VSim Arabic', 'plex-arabic-600.woff2', '600 700', ARABIC]],
-};
-const faces = {};
-function sceneFaces(lang) {
-  const l = lang in FACE_FILES ? lang : 'en';
-  if (faces[l]) return faces[l];
-  if (typeof document === 'undefined' || !document.fonts || typeof FontFace !== 'function') return (faces[l] = []);
-  faces[l] = FACE_FILES[l].map(([family, file, weight, unicodeRange]) => {
-    try {
-      const f = new FontFace(family, `url(${new URL(`fonts/${file}`, document.baseURI).href})`, { weight, unicodeRange, display: 'block' });
-      document.fonts.add(f);
-      return f;
-    } catch { return null; }
-  }).filter(Boolean);
-  return faces[l];
-}
-/** Which of the lettering's faces have loaded, as a short key ('11' = all of them). Lettered pictures are cached by it. */
-export function fontsKey(lang) {
-  return sceneFaces(lang).map((f) => (f.status === 'loaded' ? '1' : '0')).join('');
-}
-export const fontsComplete = (key) => !key.includes('0');
-/** Load the lettering's faces (a face is only fetched when asked for). Never rejects. */
-export function loadSceneFonts(lang) {
-  return Promise.all(sceneFaces(lang).map((f) => f.load().catch(() => null))).then(() => undefined);
-}
+export { fontsKey, fontsComplete, loadSceneFonts };
 export { retainCanvasCache, releaseCanvasCache };
 
 export function createCamera(aspect) {
@@ -150,21 +117,94 @@ export function createCamera(aspect) {
 }
 
 /**
+ * Make, in short slices, everything slow that buildScenes() would make for the same arguments (procedural pictures,
+ * the street layout, the sky's environment map), so the build that follows is quick and the page stays responsive
+ * (PF-01, 2026-12-03). The finished pictures and values are the ones the build would have made itself; nothing about
+ * the picture depends on how the work was sliced. Resolves false when abandoned (alive() returned false).
+ * pause(): resolves when the next slice may run (the caller yields to the page there).
+ */
+export async function prepareScenes({ lighting = 'day', lang = 'en', renderer = null, cache = null, fontKey = fontsKey(lang), detail = 'full', pause, alive = () => true, budgetMs = 24 }) {
+  if (!cache) return true;
+  const P = PALETTE[lighting] || PALETTE.day;
+  const T = TEXT[lang] || TEXT.en;
+  const L = lighting in PALETTE ? lighting : 'day';
+  const jobs = [];
+  const kit = createKit(cache, { fontKey, jobs });
+  const opts = { lighting, lang, detail };
+  skyTexture(kit, P, { w: 1024, h: 512, key: `sky|${L}` });
+  prepareStreet(kit, P, T, opts);
+  prepareTable(kit, P, T, opts);
+  preparePhone(kit, P, T, opts);
+  const pool = jobs.some((j) => j.worker) ? pixelWorker() : null;
+  let done;
+  try { done = await runJobs(jobs, cache, { budgetMs, pause, alive, compute: pool && pool.compute }); } finally { if (pool) pool.close(); }
+  if (!done) return false;
+  if (!renderer || cache.has(`env|${L}`)) return true;
+  // the environment map is prefiltered on the GPU from the sky picture, in a slice of its own
+  await pause();
+  if (!alive()) return false;
+  const k2 = createKit(cache, { fontKey });
+  environment(k2, renderer, skyTexture(k2, P, { w: 1024, h: 512, key: `sky|${L}` }), L);
+  return true;
+}
+
+/**
+ * The picture worker for one first build: compute({ kind, w, h, args }) → Promise of RGBA bytes, or null on any failure
+ * (the page then makes that picture itself, with the same functions, so the picture is the same). No worker
+ * (unsupported, blocked): null. A watchdog gives up on a worker that stops answering: while a picture is awaited and
+ * nothing has come back for WORKER_WATCHDOG_MS, the worker is terminated and every waiting picture falls back to the
+ * page (review 2026-12-05: a worker that never replied left the loading note up for good).
+ */
+export const WORKER_WATCHDOG_MS = 3000;
+function pixelWorker() {
+  let w;
+  try { w = new PixelWorker(); } catch { return null; }
+  const waiting = new Map();
+  let next = 0, dead = false, timer = null;
+  const stopTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  const give = (id, data) => { const r = waiting.get(id); if (r) { waiting.delete(id); r(data); } };
+  const failAll = () => { for (const r of waiting.values()) r(null); waiting.clear(); };
+  const kill = () => {
+    if (dead) return;
+    dead = true; stopTimer(); failAll();
+    try { w.terminate(); } catch { /* already gone */ }
+  };
+  const arm = () => { stopTimer(); if (!dead && waiting.size) timer = setTimeout(kill, WORKER_WATCHDOG_MS); };
+  w.onmessage = (e) => { const { id, data } = e.data || {}; give(id, data || null); arm(); };
+  w.onerror = kill;
+  w.onmessageerror = kill;
+  return {
+    compute(spec) {
+      if (dead) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const id = next++;
+        waiting.set(id, resolve);
+        try { w.postMessage({ id, ...spec }); } catch { kill(); return; }
+        if (!timer) arm();
+      });
+    },
+    close() { kill(); },
+  };
+}
+
+/**
  * Build the three layer scenes for a lighting condition and language.
  * renderer (optional): used once to prefilter the sky into the environment map (without it, materials are lit by
  * the sun / lamps and the sky light only).
  * cache (optional Map): textures and environment maps kept across rebuilds; free it with disposeCache(cache).
  * fontKey (optional): fontsKey(lang) at build time (lettered pictures are cached under it).
+ * detail: 'full' (default) or 'lite' (phones: the large per-pixel ground and table textures at half size). Chosen once
+ * per simulator from the device class, so a given device always draws the same picture.
  * Returns { scenes: {distance, intermediate, near}, targets, lights: [{position, color, intensity, coreDeg}], fontKey, dispose }.
  */
-export function buildScenes({ lighting = 'day', lang = 'en', aspect = 1.6, renderer = null, cache = null, fontKey = fontsKey(lang) }) {
+export function buildScenes({ lighting = 'day', lang = 'en', aspect = 1.6, renderer = null, cache = null, fontKey = fontsKey(lang), detail = 'full' }) {
   const P = PALETTE[lighting] || PALETTE.day;
   const T = TEXT[lang] || TEXT.en;
   const kit = createKit(cache, { fontKey });
   const L = lighting in PALETTE ? lighting : 'day';
   const sky = skyTexture(kit, P, { w: 1024, h: 512, key: `sky|${L}` });
   const env = environment(kit, renderer, sky, L);
-  const opts = { lighting, lang, aspect };
+  const opts = { lighting, lang, aspect, detail };
   const far = buildStreet(kit, P, T, opts);
   far.scene.add(skyDome(kit, sky, P.skyGain));
   const mid = buildTable(kit, P, T, opts);
