@@ -37,6 +37,10 @@ const ctx = browser.contexts()[0];
 // the tab on screen (an intent may have opened a new one; a background tab is throttled and cannot be hit-tested)
 const visiblePage = async (pages) => { for (const p of pages) { try { if (await p.evaluate(() => document.visibilityState) === 'visible') return p; } catch (e) { /* closed */ } } return pages[0]; };
 let page = await visiblePage(ctx.pages());
+// Leftover tabs (2026-12-05: six were open) can also report "visible"; the script then drove a hidden tab while its OS
+// taps hit the one on screen. Keep the chosen tab only and bring it to the front.
+for (const p of ctx.pages()) if (p !== page) await p.close().catch(() => {});
+await page.bringToFront();
 const errors = [];
 const hook = (p) => { p.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); }); };
 hook(page);
