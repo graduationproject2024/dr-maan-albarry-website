@@ -148,7 +148,7 @@ test.describe('manifests', () => {
 });
 
 test.describe('photo gallery', () => {
-  test('prerendered without JavaScript: all photos, alt text, reserved sizes, lazy images, a link to each full photo', async ({ browser }) => {
+  test('prerendered without JavaScript: all photos, alt text, reserved sizes, first image high priority and the rest lazy, a link to each full photo', async ({ browser }) => {
     const ctx = await browser.newContext({ javaScriptEnabled: false });
     const page = await ctx.newPage();
     for (const lang of LANGS) {

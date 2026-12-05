@@ -108,7 +108,10 @@ function documentFor(page, appHtml) {
   // Content pages (gallery, videos): the first card image is the LCP element and is marked fetchpriority="high" in the markup
   // (never loading="lazy"), so it is preloaded from the head with the same srcset/sizes the phone will pick.
   if (!slug && (key === 'gallery' || key === 'videos')) {
-    const first = (appHtml.match(/<img[^>]*fetchpriority="high"[^>]*>/) || [])[0];
+    // Only the card grid counts: a high-priority image added later to a header or hero must not take the preload.
+    const grid = (appHtml.match(/<ul class="(?:gal-grid|vid-grid)">[\s\S]*?<\/ul>/) || [''])[0];
+    const first = (grid.match(/<img[^>]*fetchpriority="high"[^>]*>/) || [])[0];
+    if (!first && /<img/.test(grid)) throw new Error(`prerender: ${key} (${lang}) has card images but none marked fetchpriority="high" to preload`);
     if (first) {
       const attr = (n) => (first.match(new RegExp(`[ ]${n}="([^"]*)"`)) || [])[1];
       const src = attr('src');

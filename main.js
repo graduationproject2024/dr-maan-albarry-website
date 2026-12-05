@@ -2830,13 +2830,14 @@ async function mountResearch() {
 }
 
 // /videos/ — every card is one real link to the video on YouTube (new tab). Nothing from YouTube loads on this site.
-function videoCard(v, i) {
+// `lead`: the first card with a preview image is the page's LCP element (high priority, never lazy; preloaded by prerender).
+function videoCard(v, i, lead = false) {
   const n = String(i + 1).padStart(2, '0');
   return `
           <li class="vcard-item">
             <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
                 <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
               </span>
@@ -2864,7 +2865,7 @@ function renderVideosPage() {
       <div class="container">
         <p class="vid-notice">${icon('info', 20)}<span><strong>${tr('قبل المشاهدة:', 'Before you watch:')}</strong> ${tr('تحتوي هذه المقاطع على لقطات جراحية حقيقية من داخل العين قد لا تناسب جميع المشاهدين. تُفتح المقاطع على يوتيوب في نافذة جديدة، ولا يُحمَّل أي محتوى من يوتيوب على هذا الموقع.', 'These videos contain real surgical footage of the eye, which may not suit every viewer. They open on YouTube in a new tab; nothing from YouTube loads on this site.')}</span></p>
         <h2 id="vid-list-title" class="sr-only">${tr('المقاطع', 'Videos')}</h2>
-        <ul class="vid-grid">${videos.map(videoCard).join('')}</ul>
+        <ul class="vid-grid">${videos.map((v, i, all) => videoCard(v, i, i === all.findIndex((x) => x.thumb))).join('')}</ul>
         <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
       </div>
     </section>
