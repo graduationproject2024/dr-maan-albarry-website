@@ -79,7 +79,7 @@ Windows, real GPU through ANGLE (RTX 2060), production build. GPU: `npm run test
 |---|---|---|---|
 | 1 | `9d47cd1` (all branches merged) | 436 passed, **1 failed**, 4 skipped (31.2 min) | 608 passed, **2 failed**, 20 skipped (6.7 min) |
 | 2 | GPU `49fde33`; CPU built at `d9b75e0` | 436 passed, **1 failed**, 4 skipped (28.8 min) | **614 passed, 0 failed**, 20 skipped (7.3 min) |
-| 3 | final release-candidate commit | see the next section | |
+| 3 | `d9d42cc` (release candidate) | **437 passed, 0 failed**, 4 skipped (35.2 min, 2026-12-06) | 621 passed, **1 failed** (FS-10), 20 skipped (8.9 min); rerun: **622 passed, 0 failed**, 20 skipped (11.6 min) |
 
 Failures and what was done:
 
@@ -95,3 +95,16 @@ Failures and what was done:
    - Fix `462c927` + `7e84dc8`: the screenshot test allows at most 8 pixels off by at most 2 levels. The exact guarantee moved to a new GPU-free test, `lens-lab-pixels.spec.js`: every picture made in one go, in slices and by the real worker script has the same SHA-256 (6/6). Sonnet `cross-model-reviewer` asked for that exact test and the tighter limit; both done. 9/9 on 3 repeats.
 
 Review follow-up on PF-02 (independent Opus `reviewer`, PASS WITH NOTES), `d9b75e0`: `content-preload.spec.js` (the head preload equals the first card image, AR + EN, gallery + videos), the preload taken from the card grid only (the build fails otherwise), and the lead video chosen as the first one with a preview image. Included in run 2's CPU layer (614).
+
+## Run 3 on the release candidate (2026-12-06)
+
+Code `d9d42cc` (every later commit is documents or test diagnostics only). GPU layer: **437 passed, 0 failed, 4 skipped**.
+CPU layer, first pass: 621 passed, 1 failed, 20 skipped. The failure:
+
+- `routing.spec.js` "Served from a subpath": test timeout (60 s). The page had already reached the Arabic home page, so every navigation step had passed. Playwright listed no pending action, which points to the final wait for request-stub handlers (`unrouteAll({ behavior: 'wait' })`). This is the known test-only flake **FS-10** (05): the subpath test failing under full-suite load.
+- No trace: local runs keep traces only on CI. The error context was overwritten by the next run before it was read in full.
+- Reproduction attempts: 20/20 alone (4 workers), 48/48 at 8 workers, the whole routing file 60/60 (`--repeat-each=3`), and a full CPU-layer rerun with traces kept on failure: **622 passed, 0 failed, 20 skipped**. The test took 2.2 s in that rerun.
+- Change: the final wait is now a named step ("wait for subpath requests still in the handler"), so the next failure names where it stopped. The test still checks everything it did before. 8/8 after the change.
+- Status: FS-10 stays **open (P3, test only)**: not reproduced; the root cause is not proven.
+
+**Run 3 result: GPU layer green; CPU layer green on the rerun, with one intermittent test-only failure (FS-10) in the first pass.**

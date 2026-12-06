@@ -1,6 +1,6 @@
 # Performance results (2026-11-25)
 
-Same machine, same scripts, back to back: live `main` (`4e55b40`, worktree `C:\w\main`) vs the closure branch (`90dcb94`).
+Same machine, same scripts, back to back: live `main` (`4e55b40`, own worktree) vs the closure branch (`90dcb94`).
 Lab measurements: Chromium on Windows with the local GPU (ANGLE/D3D11), phones emulated, `vite preview` on localhost. Not field data.
 
 ## Page loads — `tests/journeys/premium-perf.spec.js` (`JOURNEY_PERF=1`, 1 worker, median of 3)

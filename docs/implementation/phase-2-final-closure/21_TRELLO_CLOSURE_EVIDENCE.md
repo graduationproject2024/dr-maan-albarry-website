@@ -36,3 +36,22 @@ Kept open, with reason (snapshot of 2026-11-25; #28 was closed on 2026-12-03 bel
 | #28 CI quality gate | DONE — VERIFIED | Gated deploy run 46173704851 (e87ca05): the verify job passed before publish. Full regression run 46421581992 (main e87ca05): success, 562 passed, 0 failed. The GPU layer is local by owner decision of 2026-11-25. |
 
 Sequence: comment `STATUS: DONE — VERIFIED` (id 6b116d823c67ed4436fe8400), then `mark_done`, then read-back.
+
+## Pre-Phase-3 closure (2026-12-06)
+
+No card closed. Each card below got a dated evidence comment saying what was done on the branch, the evidence document and what is still open. No photos, captions, patient details or local paths were posted.
+
+| Card | Comment says | Why it stays open |
+|---|---|---|
+| #26 Lens Lab (REOPENED) | scene rebuilt, PF-01, CL-15; 33, 18, 19 | owner realism acceptance, W-1…W-6, real phone, deploy |
+| #10 procedure animations (REOPENED) | cameras v3 64/64; 34, 18, 19 | CAM-1…CAM-4, owner composition acceptance, deploy |
+| #29 real-device check | emulator both profiles 26/26 + 37/37; CL-15 | physical phone; iPhone after deploy |
+| #30 Phase 2 | emulator re-run on this build | physical phone, physician review |
+| #4 update pics | 20 accounted for, 18 published, 2 private | photo wording, unnumbered photos, device photos |
+| #5 real data | research 13 / 2 / 4; videos 5 / 5 | R-items, V02 / V04 claims, About-page papers |
+| #2 security | npm audit 0, CSP, CL-16, Opus audit | GitHub scanners after push; headers (#3) |
+| #32 clinical profile | new sections; About vs Research finding | photos, claims, physician review, deploy |
+| #22 physician review | W-1…W-6, CAM-1…CAM-4 added | Dr. Maan |
+| #27 stability (FS-10) | subpath test result of 19 run 3 | see that comment |
+
+#10 and #26 still carry Trello's complete flag from before the owner reopened them; the API cannot clear it, so the titles say "REOPENED 2026-11-30 … NOT live". Read-back: 22.

@@ -42,7 +42,7 @@ Result: **PASS**. No critical, high or medium findings.
 | Private photos 16/17 in tracked files, full git history, `dist/`, sitemap, JSON-LD, llms.txt | **absent** |
 | WebP metadata (82 files) | VP8 data only; no EXIF, XMP or ICC chunk |
 | Private intake files or brief in git history | none |
-| Local machine paths in `src/`, `public/`, `dist/`, `tests/` | none |
+| Local machine paths in `src/`, `public/`, `dist/`, `tests/` | none. (Scope note, 2026-12-06: older tracked docs and evidence from earlier phases still contain local user-profile paths, e.g. a Playwright results JSON and a few setup notes. They never reach the build; rewriting them or the history is an owner decision, 36.) |
 | Patient content in thumbnails | none. V03 has no preview image because its thumbnail shows a face. |
 | XSS | Gallery output is escaped and the viewer uses `textContent`. Search input is never written into the page. Links are validated (`youtubeUrl`, `SAFE_URL`). |
 | `target="_blank"` links | all 888 have `rel="noopener noreferrer"` |

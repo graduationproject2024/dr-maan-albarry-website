@@ -17,11 +17,11 @@
 | CL-13 | P3 | review | Lens Lab stale-build check could hang a stalled connection | FIXED `ad66ec0` |
 | BUG-SIM-14 | P3 | register | ICL crossed the iris during the tuck | FIXED, model r2 |
 | BUG-C01 | P2 | CI | WebGL suites time out on GPU-less runners | RESOLVED by layer split (owner decision) |
-| FS-10 | P3 | register | Breadcrumb under load | NOT REPRODUCIBLE (92 repeats) |
+| FS-10 | P3 | register | Subpath test under full-suite load (test only) | **RECURRED once** 2026-12-06 (run 3 CPU layer: timeout in the final request-stub wait); not reproduced in 76 repeats + a full rerun (622/0); named step added for the next trace (19 run 3). Open |
 | BUG-05 | P2 | register | Font layout shift | RESOLVED (+ CL-06) |
 | CL-14 | P1 | full run 2026-12-05 | Desktop: Back from home to a long page landed ~4,500 px high (Lenis clamped to the previous page's height; BUG-FS-01 class) | FIXED `49fde33` (doc 19) |
 | CL-16 | P2 | review 2026-12-03 | Prerender's CSP script-hash regex had a literal backspace, so every page also listed a hash for its external scripts (an empty-body hash); live since `69701dc` | FIXED `dcd671a` + `tests/csp-hashes.spec.js` |
-| CL-15 | P3 | Android Emulator 360 px, 2026-12-05 | Lens Lab: with the header slid away, a tap on a chip in the top 64 px moved the page (20 px on Chrome for Android, ~300 px in desktop Chromium): the root's scroll-padding stays when the header hides, and focusing the tapped radio scrolled it clear | FIXED (pointer focus no longer scrolls; keyboard focus margins unchanged) + `lens-lab-jump.spec.js` AR/EN |
+| CL-15 | P3 | Android Emulator 360 px, 2026-12-05 | Lens Lab: with the header slid away, a tap on a chip in the top 64 px moved the page (20 px on Chrome for Android, ~300 px in desktop Chromium): the root's scroll-padding stays when the header hides, and focusing the tapped radio scrolled it clear | FIXED `a2d7109`, test `d9d42cc` (pointer focus no longer scrolls; keyboard focus margins unchanged) + `lens-lab-jump.spec.js` AR/EN |
 Open engineering defects (updated 2026-12-06): **0 P0, 0 P1.** Open P2/P3 performance items, both measured and documented below: PF-01 (Lens Lab first picture on a throttled phone, fixed in code, real-phone timing open) and PF-02 (gallery LCP 2.6 s vs 2.5 s goal; +16 KiB home JS, split deferred).
 
 ## Recurrence check, 2026-12-03 (HEAD `01d96e2`, vs live `e87ca05`; details in `17_PERFORMANCE_RESULTS.md`)

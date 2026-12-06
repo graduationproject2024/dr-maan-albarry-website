@@ -67,7 +67,7 @@ State at pause:
 - Merged on `feat/pre-phase-3-closure`: content sections (`530e19e`) + docs 30/31/32 + release-status fix.
 - `wt/cam3`: camera re-authoring finished, 64/64 stages PASS (doc 34), 115/116 tests (WebKit ICL flake, 18/18 on repeat). Cross-model review was STOPPED at pause — rerun it. Before merging: keep only `_sheet-*` contact sheets + json (≈11 MB) in the repo; archive single frames outside Git; use `git merge --squash` so the 57 MB of frames stay out of history.
 - `wt/lens`: Lens Lab café-street 3D scene finished, 214/214 Lens Lab/vision tests (later retracted in 33: that run did not include every Lens Lab spec). Cross-model review was STOPPED at pause; its last note said it was waiting on a test run to get "failure detail" — rerun tests and review. Main-session visual verdict: clearly better (light, shadows, night) but still a stylised 3D render with the same layout; owner may want more realism. Evidence ≈37 MB — trim like cameras.
-- Remaining: merge cam3 + lens after review; full GPU run; security/perf/a11y reruns; mobile; acceptance audit; Trello closure with evidence; owner decisions (390-px home height budget; photo 13 and 18 wording; R02; held video claims; stray folder C:\c to delete by hand).
+- Remaining: merge cam3 + lens after review; full GPU run; security/perf/a11y reruns; mobile; acceptance audit; Trello closure with evidence; owner decisions (390-px home height budget; photo 13 and 18 wording; R02; held video claims; a stray local folder to delete by hand).
 
 ## Update 2026-12-05 — resumed after the pause; all branches merged
 Branch `feat/pre-phase-3-closure`. Nothing pushed, merged to `main` or deployed.
@@ -76,3 +76,9 @@ Branch `feat/pre-phase-3-closure`. Nothing pushed, merged to `main` or deployed.
 - Lens Lab screen capture of distances, lens switching and the guided tour, desktop EN + phone AR, with an independent comparison (`f9c716c`, doc 33).
 - Android emulator (doc 18): the first run on 2026-12-05 was invalid (the script drove a hidden tab; the emulator then went offline). Harness fixed in `eeaf6d9`; rerun recorded in doc 18.
 - Remaining: final GPU + CPU run on the release-candidate commit (doc 19, run 3); independent acceptance audit; handover doc 36; Trello evidence comments; owner decisions (doc 36).
+
+## Update 2026-12-06 (evening) — run 3, docs, Trello
+- Run 3 on `d9d42cc`: GPU 437/0/4; CPU 621/1/20 (FS-10 once), rerun 622/0/20 (19). Named step added to the subpath test.
+- Rewritten: 25 (gates), 26 (§48), 27 (§49), new 36 (handover, §50 verdicts, audit findings, owner decisions). Local paths removed from 02, 17, 29.
+- Trello: evidence comments on #26, #10, #29, #30, #4, #5, #2, #32, #22, #27; full read-back in 22; nothing closed.
+- Verdict: CONDITIONAL — Phase 3 waits for the owner's push / merge / deploy authorization (36 §8).
