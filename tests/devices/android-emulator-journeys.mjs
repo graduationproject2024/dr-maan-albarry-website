@@ -37,6 +37,10 @@ const ctx = browser.contexts()[0];
 // the tab on screen (an intent may have opened a new one; a background tab is throttled and cannot be hit-tested)
 const visiblePage = async (pages) => { for (const p of pages) { try { if (await p.evaluate(() => document.visibilityState) === 'visible') return p; } catch (e) { /* closed */ } } return pages[0]; };
 let page = await visiblePage(ctx.pages());
+// Leftover tabs (2026-12-05: six were open) can also report "visible"; the script then drove a hidden tab while its OS
+// taps hit the one on screen. Keep the chosen tab only and bring it to the front.
+for (const p of ctx.pages()) if (p !== page) await p.close().catch(() => {});
+await page.bringToFront();
 const errors = [];
 const hook = (p) => { p.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); }); };
 hook(page);
@@ -47,9 +51,18 @@ async function osTap(selector) {
   // Bring it on screen the way the browser does (scrollIntoView 'nearest' honours the site's scroll-padding and the
   // scroll margins that keep controls clear of the header, the booking bar and a stuck picture). Only if it is not
   // already free to tap: a finger is not moved for a control that is in plain view.
-  const free = (e) => { const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!h && (h === e || e.contains(h) || (e.control && h === e.control)); };
-  await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); if (!isFree(e)) e.scrollIntoView({ block: 'nearest' }); }, free.toString());
-  await sleep(600);
+  // "Free" means the whole control is in plain view: centre, top edge and bottom edge. Centre only was not enough
+  // (2026-12-05, 360 px AVD): Near sat with its top 21 px under the fixed header, the tap focused it and the browser
+  // rightly brought it out from under the header (a 20 px move), which a reader would have done before tapping.
+  const free = (e) => { const b = e.getBoundingClientRect(); const x = b.left + b.width / 2; const hit = (y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h) || (e.control && h === e.control)); }; return hit(b.top + b.height / 2) && hit(b.top + 2) && hit(b.bottom - 2); };
+  // Not in plain view: the browser's 'nearest' first; if an edge is still under the stuck picture or the booking bar,
+  // the middle of the screen, as a reader scrolls before tapping. The last tapped control is blurred first, so its
+  // pointer-focus scroll margins do not apply to this scroll.
+  for (const block of ['nearest', 'center']) {
+    const moved = await loc.evaluate((e, [f, b]) => { const isFree = new Function('e', `return (${f})(e)`); if (isFree(e)) return false; document.activeElement?.blur?.(); e.scrollIntoView({ block: b }); return true; }, [free.toString(), block]);
+    if (!moved) break;
+    await sleep(600);
+  }
   const r = await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { x: b.left + b.width / 2, y: b.top + b.height / 2, dpr: devicePixelRatio, scrollY: Math.round(scrollY), free: isFree(e), coveredBy: h ? (h.id || h.className || h.tagName).toString().slice(0, 40) : null }; }, free.toString());
   if (!r.free) throw new Error(`"${selector}" is covered by ${r.coveredBy} after the browser brought it into view`);
   const { left, top } = webviewTop();

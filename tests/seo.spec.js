@@ -51,13 +51,13 @@ test.describe('SEO — prerendered routes', () => {
     expect(enHtml).toContain(`<link rel="canonical" href="${alts.en}">`);
     const sitemap = await (await request.get('/sitemap.xml')).text();
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-    // 30 real pages: per language the home, the 7 Phase 1 section pages and the 7 procedure pages
-    // (site-routes.js PAGES); every one must exist, see the loop below.
+    // 36 real pages: per language the home, 10 section pages (the 7 of Phase 1, and the photo gallery, research and video
+    // library added 2026-11-30) and the 7 procedure pages (site-routes.js PAGES); every one must exist, see the loop below.
     expect(locs).toEqual(expect.arrayContaining([alts.ar, alts.en]));
     expect(locs[0]).toBe(alts.ar);
     expect(locs).toHaveLength(PAGES.length);
-    expect(PAGES.length).toBe(30);
-    expect(new Set(locs).size).toBe(30);
+    expect(PAGES.length).toBe(36);
+    expect(new Set(locs).size).toBe(36);
     for (const s of SECTION_PAGES) {
       expect(locs).toContain(new URL(`${s.key}/`, alts.ar).href);
       expect(locs).toContain(new URL(`en/${s.key}/`, alts.ar).href);

@@ -58,3 +58,32 @@ test('a #simulator bookmark on a phone also lands on the workbench', async ({ br
   await expect.poll(async () => { const s = await state(page); return s.bench.top >= 0 && s.bench.bottom <= s.bar.top + 1; }, { timeout: 15_000 }).toBe(true);
   await ctx.close();
 });
+
+// Android Emulator, 360 px (2026-12-05): reading down hides the header, but the root keeps its scroll-padding (header +
+// 16 px). A tap on a distance chip in the top 64 px focused its radio and the browser scrolled the page 20 px to clear the
+// padding, which in turn brought the header back. A control that was tapped is on screen: the tap must not move the page.
+for (const [lang, url, mid] of [['en', '/en/lens-lab/', /Mid/], ['ar', '/lens-lab/', /متوسط/]]) {
+  test(`360x652 ${lang}: header away, a tap on a control near the top of the screen does not move the page`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 652 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    await page.goto(url);
+    await page.locator('#simulator-host .vsim canvas').first().waitFor({ timeout: 60_000 });
+    const label = page.locator('.vsim-field-presets label').filter({ hasText: mid }).first();
+    // put the chip 30 px below the top of the screen, as reading down leaves it, with the header away
+    await page.evaluate(() => window.__siteMotion?.lenis?.stop?.());
+    const top = await label.evaluate((e) => e.getBoundingClientRect().top + scrollY);
+    await page.evaluate((y) => window.scrollTo(0, y), top - 30);
+    await page.locator('#site-header').evaluate((h) => h.classList.add('is-hidden'));
+    await settled(page);
+    const box = await label.boundingBox();
+    expect(box.y).toBeGreaterThan(0);
+    expect(box.y).toBeLessThan(64);
+    const y0 = await page.evaluate(() => scrollY);
+    await expect(page.locator('#site-header'), 'the header is away when the finger goes down').toHaveClass(/is-hidden/);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator(`#${await label.getAttribute('for')}`)).toBeChecked();
+    await settled(page);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y0), 'page moved by the tap').toBeLessThanOrEqual(1);
+    await ctx.close();
+  });
+}

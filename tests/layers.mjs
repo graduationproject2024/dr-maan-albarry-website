@@ -17,6 +17,7 @@ export const GPU_SPECS = [
   'clinical-profile-expansion.spec.js',
   'lens-lab.spec.js',
   'lens-lab-distance.spec.js',
+  'lens-lab-loading.spec.js', // first build with and without the picture worker (PF-01)
   'lens-lab-mobile.spec.js',
   'lens-lab-recovery.spec.js',
   'module-reserve.spec.js', // mounts the Lens Lab module (WebGL comparison)

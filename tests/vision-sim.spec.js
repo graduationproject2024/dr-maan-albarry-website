@@ -153,8 +153,8 @@ test.describe('vision simulator — desktop', () => {
     const g = lensGroup(page);
     await openMore(page);
     const before = await C(page);
-    const order = ['EDOF', 'Trifocal', 'Enhanced', 'Cataract', 'Monofocal']; // toric is a switch, enhanced is in More settings (2026-11-23)
-    for (let i = 0; i < 25; i++) await (order[i % 5] === 'Cataract' || order[i % 5] === 'Enhanced' ? otherLenses(page) : g).getByText(order[i % 5], { exact: true }).click({ delay: 0 });
+    const order = ['EDOF', 'Trifocal', 'Enhanced', 'Cataract', 'Monofocal']; // toric is a switch (2026-11-23); enhanced is in the simple row (2026-11-30)
+    for (let i = 0; i < 25; i++) await (order[i % 5] === 'Cataract' ? otherLenses(page) : g).getByText(order[i % 5], { exact: true }).click({ delay: 0 });
     await page.evaluate(() => { for (const l of ['edof', 'trifocal', 'toric', 'cataract', 'monofocal', 'trifocal']) window.__vsim.setLens(l); });
     const s = await S(page);
     expect(s.lens).toBe('trifocal');
@@ -330,6 +330,8 @@ test.describe('vision simulator — keyboard', () => {
     await open(page);
     const mono = lensGroup(page).getByRole('radio', { name: 'Monofocal' });
     await mono.focus();
+    await page.keyboard.press('ArrowRight'); // simple-row order since 2026-11-30: monofocal, enhanced, EDOF, trifocal
+    await expect(lensGroup(page).getByRole('radio', { name: 'Enhanced' })).toBeChecked();
     await page.keyboard.press('ArrowRight');
     await expect(lensGroup(page).getByRole('radio', { name: 'EDOF' })).toBeChecked();
     expect((await S(page)).lens).toBe('edof');
@@ -411,6 +413,239 @@ for (const lang of ['ar', 'en']) {
       expect(r.tagsOverlap).toBe(false);
       expect(r.outside).toBe(0);
       await expect(page.locator('.vsim-disclaimer')).toBeVisible();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Realistic everyday scene (2026-11-30, docs/implementation/phase-2-final-closure/33_LENS_LAB_REALISM_AND_RENDERED_INTERACTION_QA.md).
+// Region probes read the rendered frame (drawing-buffer fractions, origin bottom-left, whole scene). Expectations are
+// taken from the optics model itself (getState().optics), so the pixels are checked against the single source of truth
+// and the thresholds stay tolerant across GPUs.
+const LAPTOP = { x: 0.12, y: 0.04, w: 0.38, h: 0.3 };
+const LENSES5 = ['monofocal', 'enhanced', 'edof', 'trifocal', 'toric'];
+const PRESETS = { near: 0.4, screen: 0.5, intermediate: 0.65, distance: 6 };
+const REGION = { near: PHONE, intermediate: LAPTOP, distance: SIGN };
+
+test.describe('vision simulator — realistic scene', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('every lens × distance renders, and each object is as sharp as the model says relative to the other lenses', async ({ page }) => {
+    test.setTimeout(120_000);
+    await open(page);
+    const edge = {}, sharp = {};
+    for (const lens of LENSES5) for (const [k, d] of Object.entries(PRESETS)) {
+      await page.evaluate(([l, m]) => { window.__vsim.setLens(l); window.__vsim.setDistance(m); }, [lens, d]);
+      const s = await S(page);
+      expect(s.state).toBe('ready');
+      const whole = await sample(page);
+      expect(whole.uniqueColors, `${lens} ${k}: not blank`).toBeGreaterThan(300);
+      expect(whole.std).toBeGreaterThan(20);
+      const band = s.subject;
+      edge[`${lens}|${k}`] = (await sample(page, REGION[band])).edgeEnergy;
+      sharp[`${lens}|${k}`] = s.optics.A.layers[band].sharpness;
+    }
+    // wherever the model separates two lenses clearly at a distance, the rendered object follows the same order
+    let checked = 0;
+    for (const k of Object.keys(PRESETS)) for (const a of LENSES5) for (const b of LENSES5) {
+      if (sharp[`${a}|${k}`] > sharp[`${b}|${k}`] + 0.25) {
+        expect(edge[`${a}|${k}`], `${k}: ${a} (Q ${sharp[`${a}|${k}`].toFixed(2)}) sharper than ${b} (Q ${sharp[`${b}|${k}`].toFixed(2)})`).toBeGreaterThan(edge[`${b}|${k}`] * 1.04);
+        checked++;
+      }
+    }
+    expect(checked, 'enough clearly different pairs were compared').toBeGreaterThan(8);
+  });
+
+  test('the frame is unchanged when the optical state is unchanged', async ({ page }) => {
+    await open(page, 'lang=en&lens=trifocal&d=0.65');
+    const a = await sample(page);
+    await page.evaluate(() => { window.__vsim.setLens('trifocal'); window.__vsim.setDistance(0.65); window.__vsim.setLighting('day'); window.__vsim.setSplit(0.5); });
+    expect(await sample(page)).toEqual(a);
+    // a change and back gives the same frame again (shared shaders, cached textures, deterministic layout)
+    await page.evaluate(() => window.__vsim.setLighting('night'));
+    const n = await sample(page);
+    expect(n).not.toEqual(a);
+    await page.evaluate(() => window.__vsim.setLighting('day'));
+    expect(await sample(page)).toEqual(a);
+  });
+
+  test('day, dim and night light the same scene differently; the night scene is lit by lamps and windows', async ({ page }) => {
+    await open(page);
+    const m = {};
+    for (const l of ['day', 'dusk', 'night']) { await page.evaluate((x) => window.__vsim.setLighting(x), l); m[l] = await sample(page, { x: 0, y: 0.45, w: 1, h: 0.55 }); }
+    expect(m.day.mean).toBeGreaterThan(m.dusk.mean);
+    expect(m.dusk.mean).toBeGreaterThan(m.night.mean);
+    expect(m.night.mean, 'night is not black: lamps, windows, shopfronts').toBeGreaterThan(8);
+    expect(m.night.uniqueColors).toBeGreaterThan(200);
+  });
+
+  test('toric corrects only the illustrative astigmatism: identical to its design without astigmatism, sharper with it', async ({ page }) => {
+    await open(page, 'lang=en&d=6');
+    const pic = async (lens) => { await page.evaluate((l) => window.__vsim.setLens(l), lens); return sample(page, { x: 0.3, y: 0.55, w: 0.6, h: 0.4 }); };
+    // no astigmatism: the toric version adds nothing (no extra focus range)
+    for (const [base, tor] of [['monofocal', 'toric'], ['edof', 'edof-toric'], ['trifocal', 'trifocal-toric']]) expect(await pic(tor), `${tor} = ${base} without astigmatism`).toEqual(await pic(base));
+    await page.evaluate(() => window.__vsim.setRefraction({ cylD: -1.5, axisDeg: 90 }));
+    const mono = await pic('monofocal'), toric = await pic('toric');
+    expect(toric.edgeEnergy).toBeGreaterThan(mono.edgeEnergy * 1.05);
+    // the monofocal toric keeps the monofocal's range: the phone at 40 cm stays blurred
+    await page.evaluate(() => window.__vsim.setDistance(0.4));
+    expect((await S(page)).optics.A.layers.near.sharpness).toBeLessThan(0.3);
+  });
+
+  test('opened on a toric lens without eye settings, the picture assumes the illustrative 1.5 D astigmatism', async ({ page }) => {
+    await open(page, 'lang=en&lens=toric');
+    expect((await S(page)).refraction.cylD).toBe(-1.5);
+    await open(page, 'lang=en&lens=monofocal');
+    expect(Math.abs((await S(page)).refraction.cylD)).toBe(0);
+  });
+
+  test('comparison: one camera for both halves, each half shows its own lens', async ({ page }) => {
+    await open(page, 'lang=en&compare=1&lens=monofocal&lensB=trifocal&d=0.4');
+    const left = await sample(page, { x: 0.05, y: 0.02, w: 0.4, h: 0.4 });
+    const right = await sample(page, { x: 0.55, y: 0.02, w: 0.4, h: 0.4 });
+    expect(right.edgeEnergy, 'B (trifocal) sharper at near than A (monofocal)').toBeGreaterThan(left.edgeEnergy * 1.15);
+    expect((await S(page)).frame.zoom, 'whole scene while comparing').toBe(1);
+  });
+
+  test('guided tour: glides near → 50 cm → 65 cm → far, can pause, ends with replay; the visitor can take over', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.vsim-tour')).toHaveAttribute('aria-label', 'Guided tour: near to far');
+    await page.locator('.vsim-tour').click();
+    let s = await S(page);
+    expect(s.tour).toMatchObject({ status: 'playing', step: 0, preset: 'near' });
+    expect(s.distanceM).toBe(0.4);
+    await expect(page.locator('.vsim-tour')).toHaveAttribute('aria-label', 'Pause the tour');
+    // each step is announced once, politely and briefly (STRINGS.tourStep)
+    await expect(page.locator('.vsim-sr[aria-live="polite"]')).toHaveText('Tour: Near, 40 cm');
+    // the camera moves smoothly: an in-between framing is seen before the closer view is reached
+    const zooms = [];
+    for (let i = 0; i < 12; i++) { zooms.push((await S(page)).frame.zoom); await page.waitForTimeout(110); }
+    expect(zooms.some((z) => z > 1.01 && z < Math.max(...zooms) - 0.01), JSON.stringify(zooms)).toBe(true);
+    await page.locator('.vsim-tour').click(); // pause
+    s = await S(page);
+    expect(s.tour.status).toBe('paused');
+    const frozen = s.frame;
+    await page.waitForTimeout(600);
+    expect((await S(page)).frame, 'nothing moves while paused').toEqual(frozen);
+    await page.locator('.vsim-tour').click(); // resume
+    for (const [i, preset] of [[1, 'screen'], [2, 'intermediate'], [3, 'distance']]) {
+      await page.evaluate(() => window.__vsim.tour('skip'));
+      s = await S(page);
+      expect(s.tour).toMatchObject({ step: i, preset });
+      expect(s.distanceM).toBe(PRESETS[preset]);
+      await expect(page.locator('.vsim-sr[aria-live="polite"]')).toHaveText(`Tour: ${{ screen: 'Screen, 50 cm', intermediate: 'Intermediate, 65 cm', distance: 'Far, 6 m+' }[preset]}`);
+    }
+    await page.evaluate(() => window.__vsim.tour('skip'));
+    s = await S(page);
+    expect(s.tour.status).toBe('done');
+    await expect(page.locator('.vsim-tour')).toHaveAttribute('aria-label', 'Replay the tour');
+    // replay, then the visitor picks a distance: the tour stops and the choice stands
+    await page.locator('.vsim-tour').click();
+    await page.locator('label[for$="-preset-intermediate"]').click();
+    s = await S(page);
+    expect(s.tour.status).toBe('idle');
+    expect(s.distanceM).toBe(0.65);
+  });
+
+  test('guided tour while comparing and with reduced motion: no camera motion', async ({ page }) => {
+    await open(page, 'lang=en&compare=1');
+    await page.evaluate(() => window.__vsim.tour('start'));
+    for (let i = 0; i < 4; i++) { await page.waitForTimeout(150); const s = await S(page); expect(s.frame.zoom).toBe(1); expect(s.tour.gliding).toBe(false); }
+    await page.evaluate(() => window.__vsim.setCompare(true)); // turning comparison on stops a running tour
+    expect((await S(page)).tour.status).toBe('idle');
+    await open(page, 'lang=en&reduced=1');
+    await page.evaluate(() => window.__vsim.tour('start'));
+    const s = await S(page);
+    expect(s.tour.gliding).toBe(false);
+    expect(s.frame.zoom, 'the closer view arrives at once').toBeGreaterThan(1.15);
+  });
+
+  test('the tour pauses while the tab is hidden (it advances with drawn frames only)', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => window.__vsim.tour('start'));
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    const a = (await S(page)).tour;
+    await page.waitForTimeout(4500);
+    expect((await S(page)).tour, 'no step was taken while hidden').toEqual(a);
+    expect((await C(page)).rafLoops).toBe(0);
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    expect((await C(page)).rafLoops).toBe(1);
+  });
+
+  test('reset ends the tour and goes back to the starting view', async ({ page }) => {
+    await open(page, 'lang=en&lens=trifocal&lighting=night');
+    await page.evaluate(() => window.__vsim.tour('start'));
+    await page.locator('.vsim-reset').click();
+    const s = await S(page);
+    expect(s).toMatchObject({ lens: 'monofocal', lighting: 'day', distanceM: 6, compare: false, closeUp: false });
+    expect(s.tour.status).toBe('idle');
+  });
+
+  test('lighting and language changes reuse shaders and free what they replace', async ({ page }) => {
+    await open(page);
+    const info = () => page.evaluate(() => { const r = window.__visionSim.renderer; window.__visionSim.renderNow(); return { programs: r.info.programs.length, geometries: r.info.memory.geometries, textures: r.info.memory.textures }; });
+    const cycle = async () => {
+      for (const l of ['dusk', 'night', 'day']) { await page.evaluate((x) => window.__vsim.setLighting(x), l); await info(); }
+      await page.evaluate(() => window.__vsim.setLang('ar')); await info();
+      await page.evaluate(() => window.__vsim.setLang('en'));
+      return info();
+    };
+    const a = await cycle(); // every lighting and language seen once
+    const b = await cycle();
+    const c = await cycle();
+    expect(c.programs, 'no new shaders after every lighting was seen once').toBe(a.programs);
+    // steady state: replaced scenes, shadow maps and textures are freed (a leak would grow every cycle)
+    expect(c).toEqual(b);
+  });
+
+  test('repeated mount / destroy across lightings and languages leaks no WebGL context', async ({ page }) => {
+    await open(page);
+    const r = await page.evaluate(async () => {
+      const live = [];
+      for (let i = 0; i < 6; i++) {
+        window.__vsim.destroy();
+        window.__vsim = await window.__vsimMount({ lighting: ['day', 'dusk', 'night'][i % 3], lang: i % 2 ? 'ar' : 'en', lens: i % 2 ? 'toric' : 'edof' });
+        live.push({ ...window.__visionSimCounters, canvases: document.querySelectorAll('canvas').length });
+      }
+      window.__vsim.destroy();
+      return { live, after: { ...window.__visionSimCounters }, canvases: document.querySelectorAll('canvas').length };
+    });
+    for (const p of r.live) expect(p).toMatchObject({ live: 1, renderers: 1, rafLoops: 1, canvases: 1 });
+    expect(r.after).toMatchObject({ live: 0, renderers: 0, rafLoops: 0, listeners: 0, observers: 0, renderTargets: 0 });
+    expect(r.canvases).toBe(0);
+  });
+});
+
+for (const [w, h] of [[360, 800], [390, 844], [844, 390]]) {
+  test.describe(`vision simulator — scene controls ${w}×${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    test('the four designs, the distances and the tour button are all usable with the picture, each ≥ 44 px', async ({ page }) => {
+      await open(page);
+      await page.locator('.vsim-bench').evaluate((b) => b.scrollIntoView({ block: 'start' }));
+      const r = await page.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const lens = [...document.querySelectorAll('.vsim-seg-lensA .vsim-seg-btn')].map(box);
+        const dist = [...document.querySelectorAll('.vsim-seg-presets .vsim-seg-btn')].map(box);
+        const row = (sel) => { const b = box(document.querySelector(sel)); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+        return {
+          lens, dist, tour: box(document.querySelector('.vsim-tour')), view: box(document.querySelector('.vsim-viewport')),
+          rows: { view: row('.vsim-viewport'), lens: row('.vsim-seg-lensA'), dist: row('.vsim-seg-presets'), light: row('.vsim-field-light .vsim-seg') },
+          vw: innerWidth, vh: innerHeight,
+        };
+      });
+      // the picture and the lens, distance and lighting rows are on screen together (no scrolling between them)
+      for (const [name, b] of Object.entries(r.rows)) {
+        expect(b.top, `${name} row top inside the viewport`).toBeGreaterThanOrEqual(-0.5);
+        expect(b.bottom, `${name} row bottom inside the viewport`).toBeLessThanOrEqual(r.vh + 0.5);
+        expect(b.left, `${name} row left inside the viewport`).toBeGreaterThanOrEqual(-0.5);
+        expect(b.right, `${name} row right inside the viewport`).toBeLessThanOrEqual(r.vw + 0.5);
+      }
+      expect(r.lens).toHaveLength(4);
+      for (const b of [...r.lens, ...r.dist, r.tour]) { expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(43.5); }
+      // the tour button sits on the picture
+      expect(r.tour.top).toBeGreaterThanOrEqual(r.view.top - 0.5);
+      expect(r.tour.bottom).toBeLessThanOrEqual(r.view.bottom + 0.5);
+      expect(r.view.height).toBeGreaterThan(110);
     });
   });
 }

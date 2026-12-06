@@ -36,6 +36,10 @@ const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
 const ctx = browser.contexts()[0];
 let page = ctx.pages()[0];
 for (const p of ctx.pages()) { try { if (await p.evaluate(() => document.visibilityState) === 'visible') { page = p; break; } } catch { /* closed */ } }
+// Leftover tabs (2026-12-05: six were open) can also report "visible"; the script then drove a hidden tab while its OS
+// taps hit the one on screen. Keep the chosen tab only and bring it to the front.
+for (const p of ctx.pages()) if (p !== page) await p.close().catch(() => {});
+await page.bringToFront();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });

@@ -218,7 +218,7 @@ test.describe('every option', () => {
     await more(page).tap();
     await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
     const tri = await picture(page);
-    for (const v of ['enhanced', 'multifocal', 'cataract']) { // toric is a switch on the chosen design since 2026-11-23
+    for (const v of ['multifocal', 'cataract']) { // toric is a switch on the chosen design since 2026-11-23; enhanced is in the simple row since 2026-11-30
       await lbl(page, 'lensA', v).tap();
       await expect(radio(page, 'lensA', v)).toBeChecked();
       await expect(radio(page, 'lensA', 'trifocal')).not.toBeChecked();
@@ -233,7 +233,11 @@ test.describe('every option', () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     await open(page, 'en');
+    // simple-row order since 2026-11-30: monofocal, enhanced monofocal, EDOF, trifocal
     await radio(page, 'lensA', 'monofocal').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(radio(page, 'lensA', 'enhanced')).toBeChecked();
+    await expect(page.locator(`${H} [data-ref="live"]`)).toContainText('Enhanced monofocal');
     await page.keyboard.press('ArrowRight');
     await expect(radio(page, 'lensA', 'edof')).toBeChecked();
     await expect(page.locator(`${H} [data-ref="live"]`)).toContainText('EDOF');

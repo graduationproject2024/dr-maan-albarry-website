@@ -17,11 +17,16 @@ import { PRESET_KEYS, PRESET_DISTANCES, presetFor } from './presets.js';
 import { CONTENT as LAB } from '../lens-lab/content.js';
 
 let instance = 0;
+const TOUR_ICON = {
+  idle: 'M8 5.5v13l11-6.5z', paused: 'M8 5.5v13l11-6.5z',
+  playing: 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z',
+  done: 'M12 5a7 7 0 1 1-6.6 4.7l1.9.6A5 5 0 1 0 12 7v3L7.5 6 12 2z',
+};
 const BANDS = ['distance', 'intermediate', 'near'];
-// The simple row keeps the three most distinct designs (its phone layout is verified on real devices); the enhanced
-// monofocal sits with the other lens types in More settings, next to the Toric switch, which adds astigmatism correction
-// to the chosen design (Dr. Maan's five categories, 2026-11-23; all five are compared side by side in the Lens Lab).
-const PRIMARY_LENSES = ['monofocal', 'edof', 'trifocal'];
+// The simple row shows the four focusing designs (standard monofocal, enhanced monofocal, EDOF, trifocal; 2026-11-30 —
+// the enhanced monofocal is its own category, distinct from both monofocal and EDOF). Toric is not a fifth design but a
+// switch on the chosen one (More settings), which adds astigmatism correction (Dr. Maan's five categories, 2026-11-23).
+const PRIMARY_LENSES = ['monofocal', 'enhanced', 'edof', 'trifocal'];
 const OTHER_LENSES = LENS_IDS.filter((l) => !PRIMARY_LENSES.includes(l) && l !== 'toric');
 const LAB_LENSES = ['monofocal', 'enhanced', 'toric', 'edof', 'multifocal', 'trifocal'];
 /** Lens-lab content key for a simulator lens id (toric versions use their design's levels). */
@@ -42,7 +47,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   root.className = `vsim${viewerOnly ? ' vsim--viewer' : ''}`;
   root.dataset.vsimInstance = String(n);
   host.appendChild(root);
-  let L = lang, canvas = null, fallbackShown = false, fallbackRetry = false, noteKey = null, expanded = false, more = false, loading = false, targetBox = null, closeUp = false, lastPreset = '';
+  let L = lang, canvas = null, fallbackShown = false, fallbackRetry = false, noteKey = null, expanded = false, more = false, loading = false, targetBox = null, closeUp = false, lastPreset = '', tourStatus = 'idle';
   const ref = {};
 
   const radios = (name, values, labelFn, checked, cls = '') => values.map((v) => {
@@ -64,6 +69,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       ${viewerOnly ? '' : `<span class="vsim-caption" data-ref="caption" dir="${root.dir}"></span><p class="vsim-loading" data-ref="loading" role="status" dir="${root.dir}" hidden></p>`}
       <div class="vsim-divider" data-ref="divider" role="slider" tabindex="0" aria-label="${s.divider}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal" hidden><span class="vsim-divider-line"></span><span class="vsim-divider-knob" aria-hidden="true"></span></div>
       ${viewerOnly ? '' : `<button type="button" class="vsim-whole" data-ref="whole" dir="${root.dir}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${s.wholeScene}</span></button>`}
+      ${viewerOnly ? '' : `<button type="button" class="vsim-tour" data-ref="tour" data-status="idle" aria-label="${s.tour.idle}" title="${s.tour.idle}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="tourIcon" d="${TOUR_ICON.idle}" fill="currentColor"/></svg><span class="vsim-tour-label" aria-hidden="true">${s.tourShort}</span></button>`}
       <button type="button" class="vsim-expand" data-ref="expand" aria-pressed="false" aria-label="${s.enlarge}" title="${s.enlarge}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="expandIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <p class="vsim-note" data-ref="note" role="status" hidden></p>
       <p class="vsim-rotate" dir="${root.dir}">${s.rotateHint}</p>
@@ -103,7 +109,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       <div class="vsim-bench-controls" data-ref="benchControls">
         <fieldset class="vsim-field vsim-field-lens">
           <legend class="vsim-legend-title">${s.lens}</legend>
-          <div class="vsim-seg vsim-seg-3" data-ref="lensA">${radios('lensA', PRIMARY_LENSES, primaryLabel, baseLens(state.lens))}</div>
+          <div class="vsim-seg vsim-seg-4 vsim-seg-lensA" data-ref="lensA">${radios('lensA', PRIMARY_LENSES, primaryLabel, baseLens(state.lens))}</div>
         </fieldset>
         <fieldset class="vsim-field vsim-field-light">
           <legend class="vsim-legend-title">${s.lighting}</legend>
@@ -195,6 +201,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (noteKey) showNote(noteKey);
     if (loading) showLoading(true);
     if (targetBox) setTarget(targetBox);
+    if (ref.tour) setTour(tourStatus);
     if (ref.whole) ref.whole.hidden = !closeUp;
     root.dataset.closeUp = closeUp ? 'true' : 'false';
     applyExpanded();
@@ -309,6 +316,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   listen(root, 'click', (e) => {
     if (ref.expand && e.target.closest('.vsim-expand')) setExpanded(!expanded);
     else if (ref.more && e.target.closest('.vsim-more')) setMore(!more);
+    else if (ref.tour && e.target.closest('.vsim-tour')) handlers.tour();
     else if (ref.reset && e.target.closest('.vsim-reset')) handlers.reset();
     else if (ref.whole && e.target.closest('.vsim-whole')) handlers.closeUp(false);
     // tapping the distance that is already chosen (no change event) still brings the closer view
@@ -477,6 +485,13 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   // "Whole scene" takes the corner where it covers the least of the object being looked at: top right, else top
   // left under the lens tag, else bottom right above the enlarge button. It never sits on the caption or a tag.
   function placeWhole() {
+    // Portrait phones stack the tour and enlarge buttons on the left edge (styles.css): under the lens tag, at the top
+    // when the tag gives way, or under "Whole scene" when that takes the top-left corner (set below).
+    const tagVisible = !!(ref.tagA && !ref.tagA.hidden);
+    if (ref.viewport) {
+      ref.viewport.style.setProperty('--vsim-stack-top', tagVisible ? '44px' : '10px');
+      ref.viewport.style.removeProperty('--vsim-stack-dx'); ref.viewport.style.removeProperty('--vsim-stack-dy'); // a column
+    }
     if (!ref.whole || ref.whole.hidden || !targetBox || !ref.viewport) return;
     const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
     const bw = ref.whole.offsetWidth, bh = ref.whole.offsetHeight;
@@ -488,10 +503,17 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     // enlarge button is measured, not assumed: on a short landscape picture it sat 10 px into the low spot and the two
     // buttons overlapped (BUG-P2-07, Android Emulator 863 × 304).
     const vr = ref.viewport.getBoundingClientRect();
-    const ex = ref.expand && !ref.expand.hidden && ref.expand.offsetParent ? ref.expand.getBoundingClientRect() : null;
-    const clearExpand = ex ? vr.bottom - ex.top + 8 : 0;
-    const low = Math.max(62, (ref.caption ? ref.caption.offsetHeight : 0) + 18, clearExpand);
-    const leftTop = ref.tagA && !ref.tagA.hidden ? 46 : 10;
+    const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
+    const buttons = [rel(ref.expand), rel(ref.tour)].filter(Boolean);
+    const lowButtons = buttons.filter((b) => b.t > vh / 2);
+    const clearExpand = lowButtons.length ? vh - Math.min(...lowButtons.map((b) => b.t)) + 8 : 0;
+    const captionH = ref.caption ? ref.caption.offsetHeight : 0;
+    const low = Math.max(62, captionH + 18, clearExpand);
+    // a stack of buttons on the left edge moves down under "Whole scene" when that takes the top-left corner
+    const stack = buttons.filter((b) => b.l < vw / 2 && b.t < vh / 2);
+    const stackH = stack.length ? Math.max(...stack.map((b) => b.b)) - Math.min(...stack.map((b) => b.t)) : 0;
+    const others = buttons.filter((b) => !stack.includes(b));
+    const leftTop = tagVisible ? 46 : 10;
     const rightTop = tagB ? 46 : 10;
     const spots = {
       '': { l: vw - 10 - bw, t: rightTop },
@@ -499,12 +521,27 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       'is-low': { l: vw - 10 - bw, t: vh - low - bh },
     };
     if (spots['is-low'].t < rightTop + bh + 4) delete spots['is-low']; // no room between the top spot and the enlarge button
-    const hitsExpand = (p) => ex && p.l + bw > ex.left - vr.left - 4 && p.l < ex.right - vr.left + 4 && p.t + bh > ex.top - vr.top - 4 && p.t < ex.bottom - vr.top + 4;
-    for (const k of Object.keys(spots)) if (hitsExpand(spots[k])) delete spots[k];
+    // under "Whole scene" the stack stays a column if it clears the caption, else becomes a row; neither: no left spot
+    const rowH = stack.length ? Math.max(...stack.map((b) => b.b - b.t)) : 0;
+    const roomUnder = vh - captionH - 18 - (leftTop + bh + 6);
+    const asRow = stack.length > 1 && stackH > roomUnder;
+    if (stack.length && (asRow ? rowH : stackH) > roomUnder) delete spots['is-left'];
+    const hits = (p, list) => list.some((x) => p.l + bw > x.l - 4 && p.l < x.r + 4 && p.t + bh > x.t - 4 && p.t < x.b + 4);
+    for (const k of Object.keys(spots)) if (hits(spots[k], k === 'is-left' ? others : buttons)) delete spots[k];
     let best = Object.keys(spots)[0] ?? 'is-left', bestArea = Infinity;
     for (const [cls, p] of Object.entries(spots)) {
       const area = Math.max(0, Math.min(t.r, p.l + bw) - Math.max(t.l, p.l)) * Math.max(0, Math.min(t.b, p.t + bh) - Math.max(t.t, p.t));
       if (area < bestArea - 0.5) { best = cls; bestArea = area; }
+    }
+    if (stack.length) {
+      // the stack also steps down past an object at the top of the picture (the road sign) when there is room for it
+      let top = best === 'is-left' ? leftTop + bh + 6 : tagVisible ? 44 : 10;
+      if (best === 'is-left' && asRow) { ref.viewport.style.setProperty('--vsim-stack-dx', '60px'); ref.viewport.style.setProperty('--vsim-stack-dy', '0px'); }
+      const row = best === 'is-left' && asRow, h = row ? rowH : stackH;
+      const sl = Math.min(...stack.map((b) => b.l)), sr = row ? sl + 50 * stack.length - 6 : Math.max(...stack.map((b) => b.r));
+      const onTarget = sl < t.r && sr > t.l && top < t.b && top + h > t.t;
+      if (onTarget && t.b + 6 + h <= vh - captionH - 18) top = Math.max(top, Math.ceil(t.b + 6));
+      ref.viewport.style.setProperty('--vsim-stack-top', `${top}px`);
     }
     ref.whole.classList.toggle('is-left', best === 'is-left');
     ref.whole.classList.toggle('is-low', best === 'is-low');
@@ -523,6 +560,16 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       void ref.canvasHost.offsetWidth; // restart the short settle animation
       ref.canvasHost.classList.add('is-reframed');
     }
+  }
+  /** Guided tour button: play (idle), pause (playing), resume (paused), replay (done). */
+  function setTour(status) {
+    tourStatus = status;
+    if (!ref.tour) return;
+    const s = STRINGS[L];
+    ref.tour.dataset.status = status;
+    ref.tour.setAttribute('aria-label', s.tour[status]);
+    ref.tour.title = s.tour[status];
+    ref.tourIcon.setAttribute('d', TOUR_ICON[status]);
   }
   function showLoading(on) {
     loading = on;
@@ -550,6 +597,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     showLoading,
     setTarget,
     setCloseUp,
+    setTour,
     measureBench,
     setExpanded,
     setMore,

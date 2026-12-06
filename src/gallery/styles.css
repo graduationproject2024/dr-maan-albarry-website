@@ -1,34 +1,43 @@
-/* Photo gallery — follows the site tokens (style.css :root); editorial, restrained. */
-.gal { --gal-gap: 20px; }
-.gal-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-.gal-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--rule-strong, #82776a); background: transparent; color: var(--ink, #1b1915); font: inherit; font-size: .9375rem; cursor: pointer; }
-.gal-chip[aria-pressed="true"] { background: var(--ink, #1b1915); color: var(--paper, #f3eee7); border-color: transparent; }
-.gal-count { opacity: .7; font-size: .8125rem; margin-inline-start: 4px; }
-.gal-grid { list-style: none; margin: 0; padding: 0; columns: 1; column-gap: var(--gal-gap); }
-@media (min-width: 640px) { .gal-grid { columns: 2; } }
-@media (min-width: 1100px) { .gal-grid { columns: 3; } }
-.gal-item { break-inside: avoid; margin: 0 0 var(--gal-gap); }
-.gal-item figure { margin: 0; }
-.gal-thumb { display: block; width: 100%; padding: 0; border: 0; background: var(--paper-2, #ece5da); cursor: zoom-in; overflow: hidden; }
-.gal-thumb img { display: block; width: 100%; height: auto; transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .3s; }
-.gal-thumb:hover img { transform: scale(1.02); }
-.gal-thumb:focus-visible { outline: 2px solid var(--focus, #8a4b22); outline-offset: 3px; }
-.gal-item figcaption, .gal-box-cap { display: grid; gap: 2px; padding-top: 8px; }
-.gal-cap { font-size: .9375rem; line-height: 1.55; color: var(--ink, #1b1915); }
-.gal-meta { font-size: .8125rem; color: var(--ink-3, #655b4f); }
-.gal-empty { color: var(--ink-2, #544c42); }
-.gal-box { width: min(1100px, 96vw); max-height: 94vh; padding: 0; border: 0; background: transparent; color: #efe9e0; }
-.gal-box::backdrop { background: rgba(10, 11, 13, .88); }
-.gal-box-in { position: relative; display: grid; gap: 10px; padding: 48px 12px 12px; }
-.gal-box-fig { margin: 0; display: grid; justify-items: center; }
-.gal-box-img { display: block; max-width: 100%; max-height: calc(94vh - 150px); width: auto; height: auto; object-fit: contain; }
-.gal-box .gal-cap, .gal-box .gal-meta { color: #efe9e0; }
-.gal-box .gal-meta { opacity: .75; }
-.gal-x { position: absolute; top: 4px; inset-inline-end: 4px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(239, 233, 224, .4); background: transparent; color: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
-.gal-box-nav { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.gal-nav { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(239, 233, 224, .4); background: transparent; color: inherit; font-size: 1.6rem; cursor: pointer; }
-[dir="rtl"] .gal-nav span { display: inline-block; transform: scaleX(-1); }
-.gal-pos { font-size: .875rem; min-width: 5em; text-align: center; }
-.gal-x:focus-visible, .gal-nav:focus-visible { outline: 2px solid #d99c6c; outline-offset: 2px; }
+/* Photo gallery viewer — follows the site tokens (style.css :root). The grid's own styles live in style.css (§ professional
+   journey) because the grid is prerendered; this file styles only what the viewer adds: the modal dialog. */
+.gal-box {
+  width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0;
+  background: #0E0F11; color: #EFE9E0; overflow: hidden;
+}
+.gal-box::backdrop { background: #0E0F11; }
+.gal-box-in {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%;
+  max-width: 1180px; margin-inline: auto; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.gal-box-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.gal-pos { margin: 0; font-family: var(--f-num, Georgia, serif); font-size: 1rem; letter-spacing: .02em; color: rgba(239, 233, 224, .78); font-variant-numeric: lining-nums tabular-nums; }
+.gal-x, .gal-nav {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(239, 233, 224, .32); background: rgba(14, 15, 17, .35); color: inherit; cursor: pointer;
+  transition: border-color .2s, background-color .2s;
+}
+.gal-x:hover, .gal-nav:hover { border-color: rgba(239, 233, 224, .75); background: rgba(239, 233, 224, .08); }
+.gal-x:focus-visible, .gal-nav:focus-visible { outline: 2px solid #D99C6C; outline-offset: 3px; }
+.gal-nav[hidden] { display: none; }
+[dir="rtl"] .gal-nav svg { transform: scaleX(-1); }
+.gal-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 0; }
+.gal-box-fig { position: relative; margin: 0; min-height: 0; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+/* centred and contained in whatever space is left between the bar and the caption: never cropped, never over the text */
+.gal-box-img { position: absolute; inset: 0; margin: auto; display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; -webkit-user-drag: none; }
+/* phones: the arrows sit over the photo's lower corners, clear of the swipe area's centre */
+.gal-nav { position: absolute; bottom: 10px; z-index: 1; }
+.gal-prev { inset-inline-start: 6px; }
+.gal-next { inset-inline-end: 6px; }
+@media (min-width: 900px) {
+  .gal-stage { grid-template-columns: 56px minmax(0, 1fr) 56px; column-gap: 16px; }
+  .gal-nav { position: static; }
+}
+.gal-box-cap { display: grid; gap: 4px; max-width: 72ch; margin-inline: auto; padding: 14px 4px 4px; text-align: center; }
+.gal-box-k { margin: 0; font-size: .8125rem; color: #D99C6C; }
+.gal-box-title { margin: 0; font-family: var(--f-display, Georgia, serif); font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 600; line-height: 1.45; color: #EFE9E0; text-wrap: balance; }
+:root[lang="en"] .gal-box-title, .gal-box[lang="en"] .gal-box-title { font-weight: 500; line-height: 1.25; }
+.gal-box-text { margin: 0; font-size: .9375rem; line-height: 1.75; color: rgba(239, 233, 224, .86); max-height: 7.2em; overflow-y: auto; }
+.gal-box-meta { margin: 0; font-size: .8125rem; color: rgba(239, 233, 224, .62); }
+.gal-box-meta[hidden] { display: none; }
+@media (max-height: 560px) { .gal-box-text { max-height: 3.6em; } }
 html.gal-locked { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .gal-thumb img { transition: none; } .gal-thumb:hover img { transform: none; } }

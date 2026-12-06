@@ -3,7 +3,7 @@
 // place inside the capsule during cataract surgery; lens designs look alike and differ in how they share focus.
 // The cataract operation itself is shown in detail by the cataract simulator; here it is summarised in two stages.
 import { EYE, lensAntZ, irisOnLensZ, corneaAntZ, corneaPostZ } from '../anatomy/geometry.js';
-import { CAMERAS, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
 
 const TYPES = [
   { id: 'monofocal', label: { ar: 'أحادية البؤرة', en: 'Monofocal' } },
@@ -27,7 +27,15 @@ const def = {
     { ar: 'فهم أن العدسة المزروعة توضع داخل المحفظة نفسها أثناء عملية الماء الأبيض.', en: 'Understand that the implant is placed inside that same capsule during cataract surgery.' },
     { ar: 'فهم أن أنواع العدسات متشابهة الشكل وتختلف في طريقة توزيع التركيز.', en: 'Understand that lens types look alike and differ in how they share focus.' }
   ],
-  cameras: { full: CAMERAS.full, front: CAMERAS.front, anterior: CAMERAS.anterior, section: CAMERAS.section, anteriorSection: CAMERAS.anteriorSection, lens: CAMERAS.lens, optics: { pos: [42, 17, -3], target: [0, 0, -8.5], fit: [14, 10.5], label: { ar: 'مسار الضوء', en: 'Light path' } } },
+  cameras: {
+    full: CAMERAS.full, front: CAMERAS.front, anterior: CAMERAS.anterior, section: CAMERAS.section, anteriorSection: CAMERAS.anteriorSection,
+    // the folded implant on its way in: the anterior segment plus the injector's tip at the corneal edge
+    insert: shot({ dir: DIR.detail, kind: 'detail', subject: [...halfOf(SUBJECT.anteriorSegment), [6.4, 0, 1.05]] }),
+    // the implant in the bag: anterior segment, both haptic ends inside the capsule, cornea and iris for orientation
+    lens: shot({ dir: DIR.detail, kind: 'detail', subject: halfOf(SUBJECT.anteriorSegment) }),
+    // light path through the implant to the retina: the whole globe in section with the incoming light in front
+    optics: shot({ dir: DIR.sectionOblique, subject: [...halfOf(SUBJECT.globe), [0, 0, 8]], label: { ar: 'مسار الضوء', en: 'Light path' } })
+  },
   options: [{ id: 'type', label: { ar: 'نوع العدسة', en: 'Lens type' }, choices: TYPES, default: 'monofocal' }],
   toggles: [
     { id: 'compare', label: { ar: 'إظهار العدسة الطبيعية للمقارنة', en: 'Show the natural lens to compare' }, default: false },
@@ -41,7 +49,7 @@ const def = {
       { ar: 'في الماء الأبيض تفقد العدسة صفاءها تدريجياً. العدسة المزروعة تأخذ مكانها عند إزالتها.', en: 'In a cataract the lens gradually loses its clarity. A lens implant takes its place when it is removed.' }, { section: false }),
     stage('removed', 7, 'anteriorSection', { ar: 'تُزال العدسة المعتمة وتبقى المحفظة', en: 'The cloudy lens is removed; its capsule stays' },
       { ar: 'خلال عملية الماء الأبيض تُفتح فتحة دائرية في مقدمة المحفظة وتُزال العدسة المعتمة، ويُترك كيس المحفظة في مكانه ليحمل العدسة الجديدة.', en: 'During cataract surgery a round opening is made in the front of the capsule and the cloudy lens is removed, leaving the capsular bag in place to hold the new lens.' }, { section: true }),
-    stage('insert', 8, 'anteriorSection', { ar: 'العدسة المطوية تدخل المحفظة', en: 'The folded lens enters the capsule' },
+    stage('insert', 8, 'insert', { ar: 'العدسة المطوية تدخل المحفظة', en: 'The folded lens enters the capsule' },
       { ar: 'تُدخل العدسة الصناعية مطوية عبر فتحة صغيرة، ثم تنفرد داخل كيس المحفظة.', en: 'The artificial lens is passed in folded through a small opening, then unfolds inside the capsular bag.' }, { section: true }),
     stage('position', 6, 'lens', { ar: 'العدسة في مكانها', en: 'The lens in place' },
       { ar: 'يستقر الجزء البصري في المنتصف خلف البؤبؤ، وتثبّت الأذرع المرنة العدسة داخل المحفظة. العدسة دائمة ولا تحتاج عناية يومية.', en: 'The optic settles in the centre behind the pupil and the flexible arms hold the lens inside the capsule. The lens is permanent and needs no daily care.' }, { section: true }),

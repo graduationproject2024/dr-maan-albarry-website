@@ -335,6 +335,13 @@
 .vsim-bench[data-sticky] .vsim-bench-side :is(input, button), .vsim-bench[data-sticky] .vsim-field-presets input {
   scroll-margin-block-start: calc(var(--vsim-stage-h, 0px) - 24px);
 }
+/* Focus from a tap or click (not :focus-visible): the control is already on screen, under the finger, so focusing it must
+   not scroll. Without this, a chip in the top 64 px moved the page once the header had slid away on reading down (the
+   root keeps header + 16 px of scroll-padding): 20 px on Chrome for Android, ~300 px where Chrome centres it (Android
+   Emulator 360 px, 2026-12-05). Keyboard focus (:focus-visible) keeps the margins above, so it never lands under a bar. */
+.vsim .vsim-bench :is(input, button):focus:not(:focus-visible) {
+  scroll-margin-block: calc(-1 * (var(--header-h, 64px) + 16px)) 0px;
+}
 /* Short landscape screens: the workbench sits flush under the header with 1 px to spare above the booking bar, so the
    top correction is larger there. A tap on the first control row must not nudge the page and push the last row under the bar. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -510,4 +517,45 @@
   .vsim-seg-presets .vsim-seg-btn { padding-inline: 3px; }
   .vsim-seg-presets .vsim-pl-short { display: inline; }
   .vsim-seg-presets .vsim-pl-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Guided tour near → far (2026-11-30): a round button beside the enlarge button, over the picture. */
+.vsim-tour {
+  position: absolute; z-index: 4; bottom: 10px; right: 62px; height: 44px; min-width: 44px; padding: 0 12px 0 10px;
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; cursor: pointer; font: inherit;
+  font-size: 0.8125rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: rgba(9, 18, 26, 0.72);
+}
+.vsim-tour:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
+.vsim-tour[data-status="playing"] { background: rgba(9, 18, 26, 0.86); border-color: rgba(255, 255, 255, 0.7); }
+.vsim--fallback .vsim-tour, .vsim--expanded .vsim-tour { display: none; }
+.vsim-bench .vsim-caption { max-width: calc(100% - 152px); }
+.vsim[data-viewer="short"] .vsim-tour { bottom: 6px; right: 56px; padding: 0; width: 44px; justify-content: center; }
+.vsim[data-viewer="short"] .vsim-tour-label { display: none; }
+@media (max-width: 480px) { .vsim-tour { padding: 0; width: 44px; justify-content: center; } .vsim-tour-label { display: none; } .vsim-bench .vsim-caption { max-width: calc(100% - 126px); } }
+
+/* Four focusing designs in the simple row (2026-11-30): on a narrow row the labels step down one size so that
+   "Monofocal" and "Trifocal" are never broken inside the word. */
+.vsim-field-lens { container-type: inline-size; }
+@container (max-width: 25em) {
+  .vsim-seg-lensA .vsim-seg-btn { padding-inline: 2px; }
+  .vsim-seg-lensA .vsim-seg-main { font-size: 0.8rem; }
+  .vsim-seg-lensA .vsim-seg-sub { font-size: 0.7rem; }
+}
+/* the narrowest rows (a phone held sideways at 568 px): one size smaller again, so no word is broken in the middle */
+@container (max-width: 17em) {
+  .vsim-seg-lensA .vsim-seg-btn { padding-inline: 1px; }
+  .vsim-seg-lensA .vsim-seg-main { font-size: 0.72rem; font-weight: 600; letter-spacing: -0.015em; }
+  .vsim-seg-lensA .vsim-seg-sub { font-size: 0.66rem; }
+}
+
+/* Portrait phones (2026-12-03): the near phone and the laptop fill the lower part of the picture, so the tour and
+   enlarge buttons stack on the left edge under the lens tag (over the street facades, which are not a viewing target)
+   instead of covering the phone in the lower right corner. ui.js placeWhole() sets --vsim-stack-top (under the tag, at
+   the top when the tag gives way, under "Whole scene" when that takes the top-left corner; --vsim-stack-dx/-dy turn the
+   column into a row on a short picture) and keeps them apart. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: var(--vsim-stack-dx, 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; }
+  .vsim-bench .vsim-tour, .vsim-bench .vsim-expand { transition: top 0.2s ease; }
+  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-tour, .vsim[data-reduced-motion="true"] .vsim-bench .vsim-expand { transition: none; }
 }

@@ -3,6 +3,7 @@
 // phone layout and accessibility — plus procedure-specific checks of what each model must show.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { ANCHORS, FOCUS, KEY, LIMITS, KEY_OFFSET, judge } from './surgical-camera-anchors.mjs';
 
 const SLUGS = ['lens-implants', 'icl', 'laser-vision-correction', 'keratoconus-cxl', 'corneal-transplant', 'intravitreal-injections'];
 
@@ -287,9 +288,10 @@ test('GPU context lost and restored: a notice while lost, then the viewer recove
   expect(errors.filter((e) => !/CONTEXT_LOST|context lost/i.test(e))).toEqual([]);
 });
 
-// ---------------- Cameras (2026-11 camera pass, 08_SURGICAL_SIMULATOR_CAMERA_QA.md) ----------------
-// Every stage camera is a preset with a subject box (`fit`); the distance is fitted to the canvas and the overlaid
-// controls. These checks run with reduced motion so each camera move lands at once.
+// ---------------- Cameras (08_SURGICAL_SIMULATOR_CAMERA_QA.md; re-authored 2026-11-30, 34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md) ----------------
+// Every stage camera is a shot with a subject: points on the anatomy, implant or instrument the stage is about. The
+// distance is fitted to the canvas, the field of view and the overlaid controls. These checks run with reduced motion
+// so each camera move lands at once.
 const VARIANTS = { 'laser-vision-correction': ['lasik', 'prk', 'smile'], 'keratoconus-cxl': ['keratoconus', 'cxl'], 'corneal-transplant': ['pk', 'dalk', 'ek'] };
 const camOf = (page) => page.evaluate(() => window.__procedureSim.getState().camera);
 const settled = (page) => expect.poll(async () => (await camOf(page)).moving, { timeout: 5000 }).toBe(false);
@@ -313,7 +315,7 @@ for (const slug of SLUGS) {
         const a = await camOf(page);
         const prog = (await S(page)).progress;
         expect(a.preset, `${v} ${i}`).toBe(a.stagePreset);
-        expect(a.fit, `${v} ${i}: every stage camera frames a subject`).toBeTruthy();
+        expect(a.subject && a.subject.length, `${v} ${i}: every stage camera frames a subject`).toBeGreaterThan(3);
         // path 2: from the end, after the visitor turned and zoomed the view, then a seek into the same stage
         await page.evaluate(() => window.__procedureSim.seek(1));
         await page.locator('.ssim-canvas-host canvas').focus();
@@ -378,8 +380,18 @@ test('camera: zoom and orbit limits hold (no flip over the poles, no zooming int
 /**
  * Framing check for every procedure / technique / stage at one viewport and language. Independent of the engine's own
  * numbers: the free area it reports must not overlap the real DOM boxes of the tool rail, the stage chip, the details
- * button or the hint; the target must project to the middle of it; the four corners of the stage's subject box must
- * project inside it.
+ * button or the hint; the target must project to the middle of it; every point of the stage's subject (the 3D points
+ * on the anatomy / implant / instrument, projected with the live camera) must lie inside it, and the subject must fill
+ * a readable share of it (no lost-in-space or over-zoomed shot: at least 55 % of the free width or height).
+ * Every phase is checked: the start, the middle and the end of each stage.
+ *
+ * Independent composition check (2026-12-03; tests/surgical-camera-anchors.mjs): the subject list is the camera's own
+ * claim, so a badly chosen subject would pass the checks above. Anatomical anchor points taken from the reference
+ * geometry (corneal apex, limbus, lens equator, posterior pole, globe top / bottom, pars-plana entry), chosen by what
+ * each stage camera is about (FOCUS, kept in the test, not in the engine), are projected through the model's world
+ * matrix with the live camera: they must all be inside the free area, the centre of their box within 12 % of the free
+ * width / height of its middle, and the box must fill at least a third of it (the rejected framing of 2026-11-30 put
+ * the cornea 14-19 % off-centre against the left edge, in a frame filled by the inside of the globe).
  */
 async function checkFraming(page, { width, height, lang = 'en' }) {
   for (const slug of SLUGS) {
@@ -387,52 +399,74 @@ async function checkFraming(page, { width, height, lang = 'en' }) {
     for (const v of VARIANTS[slug] || [null]) {
       if (v) await page.evaluate((id) => window.__procedureSim.setVariant(id), v);
       const n = (await S(page)).stageCount;
+      const ends = await page.evaluate((m) => { const c = window.__procedureSim, e = []; for (let k = 0; k < m; k++) { c.setStage(k); e.push(c.getState().progress); } return e; }, n);
       for (let i = 0; i < n; i++) {
-        const res = await page.evaluate((k) => {
-          const c = window.__procedureSim; c.setStage(k);
-          const st = c.getState().camera, { camera } = c._three;
-          camera.updateMatrixWorld();
-          const V = camera.position.constructor;
-          const right = new V().setFromMatrixColumn(camera.matrixWorld, 0), up = new V().setFromMatrixColumn(camera.matrixWorld, 1);
-          const [hw, hh] = Array.isArray(st.fit) ? st.fit : [st.fit, st.fit];
-          const [W, H] = st.view, s = st.safe;
-          const px = (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; };
-          const t = new V(...st.target);
-          const pts = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => px(t.clone().addScaledVector(right, a * hw).addScaledVector(up, b * hh)));
-          const box = document.querySelector('.ssim-canvas-host').getBoundingClientRect();
-          const ctrls = ['.ssim-viewtools', '.ssim-chip', '.ssim-details', '.ssim-hint'].map((sel) => {
-            const el = document.querySelector(sel); const r = el && !el.hidden ? el.getBoundingClientRect() : null;
-            return r && r.width && r.height ? { sel, l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top } : null;
-          }).filter(Boolean);
-          return { pts, s, W, H, ctrls, moving: st.moving, cw: box.width, ch: box.height };
-        }, i);
-        const tag = `${lang} ${width}x${height} ${slug} ${v} ${i}`;
-        expect(res.moving, tag).toBe(false);
-        expect(Math.abs(res.W - res.cw), `${tag} view size`).toBeLessThan(1.5);
-        expect(Math.abs(res.H - res.ch), `${tag} view size`).toBeLessThan(1.5);
-        const free = { l: res.s.l, r: res.W - res.s.r, t: res.s.t, b: res.H - res.s.b };
-        expect(free.r - free.l, `${tag} free width`).toBeGreaterThan(res.W * 0.4);
-        expect(free.b - free.t, `${tag} free height`).toBeGreaterThan(res.H * 0.4);
-        for (const c of res.ctrls) {
-          const ox = Math.min(free.r, c.r) - Math.max(free.l, c.l), oy = Math.min(free.b, c.b) - Math.max(free.t, c.t);
-          expect(ox <= 1 || oy <= 1, `${tag}: free area overlaps ${c.sel}`).toBe(true);
-        }
-        const [cx, cy] = res.pts[0];
-        expect(Math.abs(cx - (free.l + free.r) / 2), `${tag} target x`).toBeLessThan(2);
-        expect(Math.abs(cy - (free.t + free.b) / 2), `${tag} target y`).toBeLessThan(2);
-        for (const [x, y] of res.pts.slice(1)) {
-          expect(x, `${tag} subject x`).toBeGreaterThanOrEqual(free.l - 2);
-          expect(x, `${tag} subject x`).toBeLessThanOrEqual(free.r + 2);
-          expect(y, `${tag} subject y`).toBeGreaterThanOrEqual(free.t - 2);
-          expect(y, `${tag} subject y`).toBeLessThanOrEqual(free.b + 2);
+        for (const f of [0.03, 0.5, 1]) {
+          const a = i ? ends[i - 1] : 0;
+          const at = f === 1 ? null : a + (ends[i] - a) * f;
+          const res = await page.evaluate(([k, t, focusOf, anchors, keys]) => {
+            const c = window.__procedureSim;
+            if (t === null) c.setStage(k); else c.seek(t);
+            const st = c.getState().camera, { camera } = c._three;
+            camera.updateMatrixWorld();
+            const V = camera.position.constructor;
+            const [W, H] = st.view;
+            const px = (p) => { const q = new V(...p).project(camera); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H, q.z]; };
+            const pts = [px(st.target), ...st.subject.map(px)];
+            const box = document.querySelector('.ssim-canvas-host').getBoundingClientRect();
+            const ctrls = ['.ssim-viewtools', '.ssim-chip', '.ssim-details', '.ssim-hint'].map((sel) => {
+              const el = document.querySelector(sel); const r = el && !el.hidden ? el.getBoundingClientRect() : null;
+              return r && r.width && r.height ? { sel, l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top } : null;
+            }).filter(Boolean);
+            // independent anchors (model coordinates -> world through the model root, then the live camera)
+            const root = c._three.model.root; root.updateMatrixWorld();
+            const pw = (p) => { const q = new V(...p).applyMatrix4(root.matrixWorld).project(camera); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H, q.z]; };
+            const focus = focusOf[st.preset] || null;
+            const anchorPts = focus ? anchors[focus].map(pw) : [], keyPts = focus ? (keys[focus] || []).map(pw) : [];
+            return { pts, s: st.safe, W, H, ctrls, moving: st.moving, cw: box.width, ch: box.height, preset: st.preset, stage: c.getState().stageIndex, focus, anchorPts, keyPts };
+          }, [i, at, FOCUS[slug], ANCHORS, KEY]);
+          const tag = `${lang} ${width}x${height} ${slug} ${v} stage ${i} at ${f} (${res.preset})`;
+          expect(res.stage, tag).toBe(i);
+          expect(res.moving, tag).toBe(false);
+          expect(Math.abs(res.W - res.cw), `${tag} view size`).toBeLessThan(1.5);
+          expect(Math.abs(res.H - res.ch), `${tag} view size`).toBeLessThan(1.5);
+          const free = { l: res.s.l, r: res.W - res.s.r, t: res.s.t, b: res.H - res.s.b };
+          expect(free.r - free.l, `${tag} free width`).toBeGreaterThan(res.W * 0.4);
+          expect(free.b - free.t, `${tag} free height`).toBeGreaterThan(res.H * 0.4);
+          for (const c of res.ctrls) {
+            const ox = Math.min(free.r, c.r) - Math.max(free.l, c.l), oy = Math.min(free.b, c.b) - Math.max(free.t, c.t);
+            expect(ox <= 1 || oy <= 1, `${tag}: free area overlaps ${c.sel}`).toBe(true);
+          }
+          const [cx, cy] = res.pts[0];
+          expect(Math.abs(cx - (free.l + free.r) / 2), `${tag} target x`).toBeLessThan(2);
+          expect(Math.abs(cy - (free.t + free.b) / 2), `${tag} target y`).toBeLessThan(2);
+          const sub = res.pts.slice(1);
+          for (const [x, y, z] of sub) {
+            expect(z, `${tag} subject in front of the camera`).toBeLessThan(1);
+            expect(x, `${tag} subject x`).toBeGreaterThanOrEqual(free.l - 1);
+            expect(x, `${tag} subject x`).toBeLessThanOrEqual(free.r + 1);
+            expect(y, `${tag} subject y`).toBeGreaterThanOrEqual(free.t - 1);
+            expect(y, `${tag} subject y`).toBeLessThanOrEqual(free.b + 1);
+          }
+          const sw = Math.max(...sub.map((q) => q[0])) - Math.min(...sub.map((q) => q[0]));
+          const sh = Math.max(...sub.map((q) => q[1])) - Math.min(...sub.map((q) => q[1]));
+          expect(Math.max(sw / (free.r - free.l), sh / (free.b - free.t)), `${tag}: the subject fills the free area`).toBeGreaterThan(0.55);
+          // independent anatomical anchors: the stage's educational focus is inside, centred and readable
+          expect(res.focus, `${tag}: the stage camera has an anatomical focus in tests/surgical-camera-anchors.mjs`).toBeTruthy();
+          const j = judge(res.anchorPts, free, res.keyPts);
+          expect(j.inside, `${tag}: every ${res.focus} anchor inside the free area`).toBe(true);
+          expect(j.offX, `${tag}: ${res.focus} centred horizontally`).toBeLessThanOrEqual(LIMITS.offset);
+          expect(j.offY, `${tag}: ${res.focus} centred vertically`).toBeLessThanOrEqual(LIMITS.offset);
+          expect(j.fill, `${tag}: ${res.focus} readable`).toBeGreaterThanOrEqual(LIMITS.fill);
+          expect(j.keyOk, `${tag}: ${res.focus} key anchors within ${KEY_OFFSET * 100} % of the middle`).toBe(true);
         }
       }
     }
   }
 }
-for (const [w, h, lang] of [[390, 844, 'en'], [844, 390, 'en'], [1440, 900, 'en'], [390, 844, 'ar'], [844, 390, 'ar']]) {
+for (const [w, h, lang] of [[390, 844, 'en'], [844, 390, 'en'], [1366, 900, 'en'], [1440, 900, 'en'], [390, 844, 'ar'], [844, 390, 'ar'], [1366, 900, 'ar']]) {
   test(`camera ${lang} ${w}x${h}: every stage keeps its target and its whole subject box clear of the controls`, async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await checkFraming(page, { width: w, height: h, lang });
   });
@@ -497,8 +531,9 @@ test('camera: seek while playing keeps the visitor\'s view inside the stage and 
 for (const [w, h] of [[390, 844], [1440, 900]]) {
   test(`camera ${w}x${h}: Before / After show two different moments from one fitted camera`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const slug of ['lens-implants', 'icl', 'corneal-transplant']) {
+    for (const [slug, variant] of [['lens-implants'], ['icl'], ['corneal-transplant'], ['corneal-transplant', 'ek'], ['keratoconus-cxl', 'cxl'], ['laser-vision-correction', 'smile'], ['intravitreal-injections']]) {
       await open(page, slug, { width: w, height: h });
+      if (variant) await page.evaluate((id) => window.__procedureSim.setVariant(id), variant);
       await page.evaluate(() => window.__procedureSim.compare('before'));
       const a = await camOf(page), sa = await S(page);
       await page.evaluate(() => window.__procedureSim.compare('after'));
@@ -508,7 +543,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
       expect(sb.progress - sa.progress, 'two different moments').toBeGreaterThan(0.9);
       if (sa.probe) expect(JSON.stringify(sa.probe)).not.toBe(JSON.stringify(sb.probe));
       near(b, a, `${slug} before vs after`);
-      expect(a.fit).toBeTruthy();
+      expect(a.subject && a.subject.length).toBeGreaterThan(3);
+      expect(sb.section, `${slug}: both moments are shown with the same cross-section state`).toBe(sa.section);
     }
   });
 }
@@ -545,4 +581,153 @@ test('ICL: no plate/iris intersection while playing through the insertion and tu
   expect(sampled.length).toBeGreaterThan(100);
   expect(sampled.filter((r) => r.id === 'position').length).toBeGreaterThan(40);
   for (const r of sampled) expect(r.o, r.id).toBeLessThan(0);
+});
+
+// ---------------- Camera re-authoring 2026-11-30 (34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md) ----------------
+test('camera: fitSubject is exact — at the fitted distance every point is inside the padded free area and one touches its edge (pure)', async () => {
+  const { fitSubject, cameraBasis } = await import('../src/surgical-sim/core/orbit.js');
+  const { CAMERAS } = await import('../src/surgical-sim/procedures/common.js');
+  const views = [{ w: 801, h: 500, safe: { l: 8, r: 72, t: 94, b: 31 } }, { w: 366, h: 448, safe: { l: 8, r: 58, t: 90, b: 8 } }, { w: 520, h: 250, safe: { l: 200, r: 110, t: 8, b: 8 } }];
+  for (const [key, cam] of Object.entries(CAMERAS)) {
+    const d = [cam.pos[0] - cam.target[0], cam.pos[1] - cam.target[1], cam.pos[2] - cam.target[2]], len = Math.hypot(...d);
+    const theta = Math.atan2(d[0], d[2]), phi = Math.acos(d[1] / len);
+    for (const v of views) {
+      const r = fitSubject(cam.subject, cam.target, theta, phi, 32, v, cam.pad);
+      const { z, right, up } = cameraBasis(theta, phi);
+      const f = (v.h / 2) / Math.tan((32 * Math.PI) / 360);
+      const sw = ((v.w - v.safe.l - v.safe.r) / 2) * (1 - cam.pad), sh = ((v.h - v.safe.t - v.safe.b) / 2) * (1 - cam.pad);
+      let worst = 0;
+      for (const p of cam.subject) {
+        const o = p.map((c, k) => c - cam.target[k]);
+        const dot = (a) => o[0] * a[0] + o[1] * a[1] + o[2] * a[2];
+        const depth = r - dot(z);
+        expect(depth, key).toBeGreaterThan(0);
+        worst = Math.max(worst, Math.abs(dot(right)) * f / depth / sw, Math.abs(dot(up)) * f / depth / sh);
+      }
+      expect(worst, `${key}: inside`).toBeLessThanOrEqual(1 + 1e-9);
+      expect(worst, `${key}: tight`).toBeGreaterThan(0.999);
+    }
+  }
+});
+
+test('camera: every stage camera centres its anatomical focus, not just its own subject (pure, three free areas)', async () => {
+  const { fitSubject, cameraBasis, sphericalOf, PHI_MARGIN } = await import('../src/surgical-sim/core/orbit.js');
+  const mods = { 'lens-implants': 'iol', icl: 'icl', 'laser-vision-correction': 'laser', 'keratoconus-cxl': 'keratoconus-cxl', 'corneal-transplant': 'corneal-transplant', 'intravitreal-injections': 'intravitreal' };
+  // the free areas measured in the viewer at 1366x900, 390x844 and 844x390 (camera-shots.mjs log)
+  const views = [{ w: 801, h: 500, safe: { l: 8, r: 72, t: 94, b: 31 } }, { w: 324, h: 405, safe: { l: 8, r: 60, t: 94, b: 8 } }, { w: 410, h: 250, safe: { l: 8, r: 110, t: 94, b: 8 } }];
+  let checked = 0;
+  for (const [slug, m] of Object.entries(mods)) {
+    const def = (await import(`../src/surgical-sim/procedures/${m}.js`)).default;
+    for (const variant of def.variants ? def.variants.map((x) => x.id) : [null]) for (const st of def.stages(variant)) {
+      const cam = def.cameras[st.camera], focus = FOCUS[slug][st.camera];
+      expect(focus, `${slug} ${variant} ${st.id}: ${st.camera} has an anatomical focus`).toBeTruthy();
+      const s = sphericalOf(cam.pos, cam.target); s.phi = Math.max(PHI_MARGIN, Math.min(Math.PI - PHI_MARGIN, s.phi));
+      const { z, right, up } = cameraBasis(s.theta, s.phi);
+      for (const v of views) {
+        const r = fitSubject(cam.subject, cam.target, s.theta, s.phi, 32, v, cam.pad);
+        const f = (v.h / 2) / Math.tan((32 * Math.PI) / 360);
+        const free = { l: v.safe.l, r: v.w - v.safe.r, t: v.safe.t, b: v.h - v.safe.b };
+        const cx = (free.l + free.r) / 2, cy = (free.t + free.b) / 2;
+        const proj = (p) => { const o = p.map((c, k) => c - cam.target[k]); const d = (a) => o[0] * a[0] + o[1] * a[1] + o[2] * a[2]; const dep = r - d(z); return [cx + d(right) * f / dep, cy - d(up) * f / dep, dep > 0 ? 0 : 2]; };
+        const j = judge(ANCHORS[focus].map(proj), free, (KEY[focus] || []).map(proj));
+        const tag = `${slug} ${variant} ${st.id} (${st.camera}, ${focus}) ${v.w}x${v.h}`;
+        expect(j.inside, `${tag}: inside`).toBe(true);
+        expect(j.offX, `${tag}: centred x`).toBeLessThanOrEqual(LIMITS.offset);
+        expect(j.offY, `${tag}: centred y`).toBeLessThanOrEqual(LIMITS.offset);
+        expect(j.fill, `${tag}: readable`).toBeGreaterThanOrEqual(LIMITS.fill);
+        expect(j.keyOk, `${tag}: key anchors`).toBe(true);
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(150);
+});
+
+test('camera: anatomical names are hidden while the camera flies and placed once it settles (no pop-in mid-flight)', async ({ page }) => {
+  await open(page, 'lens-implants');
+  await page.evaluate(() => window.__procedureSim.showDetails(true));
+  await expect.poll(async () => page.locator('.ssim-label:not([hidden])').count()).toBeGreaterThan(0);
+  // sample every frame of the flight to the next stage
+  const seen = await page.evaluate(() => new Promise((resolve) => {
+    const c = window.__procedureSim, out = [];
+    c.setStage(4);
+    const tick = () => {
+      const st = c.getState().camera;
+      out.push({ moving: st.moving, shown: document.querySelectorAll('.ssim-label:not([hidden])').length });
+      if (st.moving || out.length < 3) requestAnimationFrame(tick); else resolve(out);
+    };
+    requestAnimationFrame(tick);
+  }));
+  const flying = seen.filter((s) => s.moving);
+  expect(flying.length, 'the stage change was a camera flight').toBeGreaterThan(5);
+  for (const s of flying) expect(s.shown, 'no label during the flight').toBe(0);
+  await expect.poll(async () => page.locator('.ssim-label:not([hidden])').count()).toBeGreaterThan(0);
+  // hidden again with Hide details
+  await page.evaluate(() => window.__procedureSim.showDetails(false));
+  await expect.poll(async () => page.locator('.ssim-label:not([hidden])').count()).toBe(0);
+});
+
+for (const lang of ['en', 'ar']) {
+  test(`camera ${lang} 844x390: every view tool lies inside the viewer and is not covered; the framing does not change with the stage title`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'icl', { width: 844, height: 390, lang });
+    const tools = await page.evaluate(() => {
+      const vp = document.querySelector('.ssim-viewport').getBoundingClientRect();
+      return [...document.querySelectorAll('.ssim-tool')].filter((b) => b.offsetParent).map((b) => {
+        const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { act: b.dataset.act, inside: r.left >= vp.left - 0.5 && r.right <= vp.right + 0.5 && r.top >= vp.top - 0.5 && r.bottom <= vp.bottom + 0.5, own: !!hit && b.contains(hit), w: r.width, h: r.height };
+      });
+    });
+    expect(tools.map((t) => t.act)).toContain('resetView');
+    for (const t of tools) {
+      expect(t.inside, `${t.act} inside the viewer`).toBe(true);
+      expect(t.own, `${t.act} not covered`).toBe(true);
+      expect(Math.min(t.w, t.h), `${t.act} target size`).toBeGreaterThanOrEqual(44);
+    }
+    // stages 1, 2 and 5 share one camera; their titles differ in length, the framing must not
+    const cams = [];
+    for (const k of [0, 1, 4]) { await page.evaluate((i) => window.__procedureSim.setStage(i), k); cams.push(await camOf(page)); }
+    expect(cams[0].preset).toBe(cams[2].preset);
+    near(cams[2], cams[0], 'same camera in stages 1 and 5');
+    expect(cams[2].safe).toEqual(cams[0].safe);
+  });
+}
+
+test('camera: turning a phone from upright to sideways and back re-frames the stage subject inside the free area, ending on the camera a fresh page gets', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'laser-vision-correction', { width: 390, height: 844 });
+  await page.evaluate(() => window.__procedureSim.setStage('lift'));
+  const inside = () => page.evaluate(() => {
+    const c = window.__procedureSim, st = c.getState().camera, { camera } = c._three;
+    camera.updateMatrixWorld();
+    const V = camera.position.constructor, [W, H] = st.view, s = st.safe;
+    return st.subject.every((p) => { const q = new V(...p).project(camera); const x = (q.x + 1) / 2 * W, y = (1 - q.y) / 2 * H; return x >= s.l - 1 && x <= W - s.r + 1 && y >= s.t - 1 && y <= H - s.b + 1; });
+  });
+  expect(await inside()).toBe(true);
+  const upright = await camOf(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(async () => (await camOf(page)).view[1] < 300 && !(await camOf(page)).moving, { timeout: 8000 }).toBe(true);
+  await expect.poll(inside, { timeout: 8000 }).toBe(true);
+  const sideways = await camOf(page);
+  expect(sideways.userMoved).toBe(false);
+  expect(sideways.preset).toBe(upright.preset);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => { const c = await camOf(page); return c.view.join('x') === upright.view.join('x') && Math.abs(c.r - upright.r) < 0.01; }, { timeout: 8000 }).toBe(true);
+  expect(await inside()).toBe(true);
+});
+
+test('camera: Before / After never change the camera between the two moments and keep CXL\'s cone in view (side profile, cut)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'keratoconus-cxl');
+  await page.evaluate(() => window.__procedureSim.setVariant('cxl'));
+  await page.evaluate(() => window.__procedureSim.compare('before'));
+  const a = await camOf(page), sa = await S(page);
+  await page.evaluate(() => window.__procedureSim.compare('after'));
+  const b = await camOf(page), sb = await S(page);
+  expect(a.preset).toBe('side'); expect(b.preset).toBe('side');
+  expect(sa.section).toBe(true); expect(sb.section).toBe(true);
+  near(b, a, 'cxl before vs after');
+  // the cone is still there after cross-linking (the model never flattens it)
+  expect(sb.probe.bulgeAmp).toBeGreaterThan(0.5);
+  expect(sb.probe.bulgeAmp).toBeCloseTo(sa.probe.bulgeAmp, 4);
 });

@@ -1,4 +1,4 @@
-﻿// Vision simulator — GPU pipeline.
+// Vision simulator — GPU pipeline.
 //  1. each depth layer (distance / intermediate / near) is rendered once into its own linear-light target;
 //  2. for each lens shown, every focus term of the optics model is applied to the layer as an ANISOTROPIC
 //     separable Gaussian (major/minor axes = astigmatic meridians, σ = blur-disk diameter / 4) and the terms
@@ -12,6 +12,7 @@ import { focalPx, sigmaPx } from './optics/model.js';
 import { VIEWING } from './optics/params.js';
 
 const LAYERS = ['distance', 'intermediate', 'near'];
+const MSAA = 4; // samples for the source layers (three.js clamps to the device maximum)
 const SLOTS = ['A', 'B'];
 
 const VS = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -124,6 +125,12 @@ export function createPipeline({ canvas, debug = false }) {
     shaderError = log || 'shader compile / link failed';
   };
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the composite shader does its own sRGB transfer
+  // Soft sun / table-lamp shadows. The scenes are static, so each layer's shadow maps are drawn once when its scene is
+  // first rendered (or after a context loss) and never again for a framing, lens or optics change.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowed = new WeakSet();
   const floatOK = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   const TYPE = floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType;
 
@@ -181,7 +188,9 @@ export function createPipeline({ canvas, debug = false }) {
   let W = 2, H = 2;
   const rtOpts = (mips) => ({ type: TYPE, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: mips, minFilter: mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   const src = {}; const acc = { A: {}, B: {} }; let tmp = null; let rtCount = 0;
-  const depthRT = () => new THREE.WebGLRenderTarget(W, H, { ...rtOpts(true), depthBuffer: true });
+  // The sharp source layers are multisampled (anti-aliased edges, no stair-stepping on the road sign or the screens);
+  // the blur and composite passes are not. Display quality only: blur angles and weights are untouched.
+  const depthRT = () => new THREE.WebGLRenderTarget(W, H, { ...rtOpts(true), depthBuffer: true, samples: MSAA });
   const keys = { A: {}, B: {} };
   let srcVersion = 0, srcRendered = -1;
   // Closer view (framing): the camera shows a sub-rectangle of the full picture, `zoom` times larger. Every angular
@@ -307,7 +316,7 @@ export function createPipeline({ canvas, debug = false }) {
    * the full picture; zoom 1 = the whole picture). The camera's view offset must already match it.
    */
   function render({ views, scenes, camera, split = 0.5, taps = 12, sourceVersion = 0, frame = null, mix = 1 }) {
-    const stats = { passes: 0, reblurred: 0 };
+    const stats = { passes: 0, reblurred: 0, sourced: false };
     const nz = frame && frame.zoom > 1 ? frame.zoom : 1, nx = nz > 1 ? frame.x : 0, ny = nz > 1 ? frame.y : 0;
     if (nz !== zoom || nx !== frameX || ny !== frameY) { zoom = nz; frameX = nx; frameY = ny; srcRendered = -1; }
     if (sourceVersion !== srcRendered) {
@@ -316,9 +325,12 @@ export function createPipeline({ canvas, debug = false }) {
         const bg = scenes.scenes[L].background;
         if (bg && bg.isColor) renderer.setClearColor(bg, 1); else renderer.setClearColor(0x000000, 0);
         renderer.clear(true, true, false);
-        renderer.render(scenes.scenes[L], camera);
+        const sc = scenes.scenes[L];
+        if (!shadowed.has(sc)) { renderer.shadowMap.needsUpdate = true; shadowed.add(sc); }
+        renderer.render(sc, camera);
       }
       srcRendered = sourceVersion;
+      stats.sourced = true;
       for (const s of SLOTS) keys[s] = {};
     }
     const lightsPx = scenes.lights.map((l) => {
@@ -409,7 +421,37 @@ export function createPipeline({ canvas, debug = false }) {
       const w = Math.max(64, Math.round(bw * f)), h = Math.max(64, Math.round(bh * f));
       return allocate(w, h);
     },
-    invalidateSources() { srcVersion++; srcRendered = -1; outFresh = false; },
+    /**
+     * Compile every layer's shaders without blocking the page (resolves even if the extension is missing). With
+     * `pause` (PF-01) each layer's shaders are handed to the driver in a task of their own; the driver compiles them in
+     * parallel all the same.
+     */
+    async compile(scenes, camera, pause = null) {
+      if (!scenes || typeof renderer.compileAsync !== 'function') return;
+      const waits = [];
+      for (const L of LAYERS) {
+        if (pause && waits.length) await pause();
+        waits.push(renderer.compileAsync(scenes.scenes[L], camera));
+      }
+      await Promise.all(waits).then(() => {}, () => {});
+    },
+    /**
+     * Draw one source layer (and its shadow maps) once ahead of the first frame, so the first frame's work — first use
+     * of each shader, texture uploads, the static shadow maps — is spread over separate tasks, one layer each (PF-01).
+     * The first frame still draws every layer itself; the shadow maps are static, so they are not drawn twice.
+     */
+    prime(scenes, camera, L) {
+      const sc = scenes && scenes.scenes[L];
+      if (!sc || !src[L]) return;
+      renderer.setRenderTarget(src[L]);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear(true, true, false);
+      if (!shadowed.has(sc)) { renderer.shadowMap.needsUpdate = true; shadowed.add(sc); }
+      renderer.render(sc, camera);
+      renderer.setRenderTarget(null);
+      srcRendered = -1;
+    },
+    invalidateSources() { srcVersion++; srcRendered = -1; outFresh = false; shadowed = new WeakSet(); },
     render,
     dispose() {
       freeTargets();

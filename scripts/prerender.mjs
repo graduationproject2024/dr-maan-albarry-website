@@ -25,6 +25,7 @@ import { pageMeta, breadcrumbFor, sectionPage } from '../site-routes.js';
 import { FEATURE_HOST_SELECTOR } from '../section-registry.js';
 import { buildProcedureJsonLd, buildSectionJsonLd, PROCEDURES, PORTRAIT, portraitSrcset } from '../doctor-data.js';
 import { CONTENT } from '../src/procedures/content.js';
+import { professionalListItems } from '../src/professional/structured-data.js';
 
 const dist = path.resolve('dist');
 const indexPath = path.join(dist, 'index.html');
@@ -65,6 +66,10 @@ async function render(page) {
   const html = await tab.evaluate((hosts) => {
     const app = document.querySelector('#app').cloneNode(true);
     app.querySelectorAll('canvas, script').forEach(n => n.remove());
+    // page tools that enhance prerendered markup (photo viewer, research filters) start again on load: drop what they added
+    app.querySelectorAll('[data-runtime]').forEach(n => n.remove());
+    app.querySelectorAll('.is-enhanced').forEach(n => n.classList.remove('is-enhanced'));
+    app.querySelectorAll('[data-runtime-attrs]').forEach(n => { n.getAttribute('data-runtime-attrs').split(' ').forEach(a => n.removeAttribute(a)); n.removeAttribute('data-runtime-attrs'); });
     // no simulator can mount without JS: drop the reserved height so no-JS readers get no blank gap (BUG-10)
     app.querySelectorAll(hosts).forEach(n => { n.innerHTML = ''; n.removeAttribute('data-reserve'); });
     app.querySelectorAll('.feature').forEach(n => { n.classList.remove('is-mounted', 'is-loading', 'is-failed'); n.querySelectorAll('.feature-status').forEach(s => s.remove()); });
@@ -100,6 +105,21 @@ function documentFor(page, appHtml) {
   // Home: the doctor's portrait is the largest element of the first screen (the LCP element), so it is fetched ahead of the fonts.
   if (!slug && key === 'home') doc = doc.replace('<!-- @font-preload -->', () => `<link rel="preload" as="image" href="./${PORTRAIT.src}"${portraitSrcset() ? ` imagesrcset="${portraitSrcset().replace(/(^|, )/g, '$1./')}" imagesizes="${PORTRAIT.sizes}"` : ''} type="${PORTRAIT.type}" fetchpriority="high">
   <!-- @font-preload -->`);
+  // Content pages (gallery, videos): the first card image is the LCP element and is marked fetchpriority="high" in the markup
+  // (never loading="lazy"), so it is preloaded from the head with the same srcset/sizes the phone will pick.
+  if (!slug && (key === 'gallery' || key === 'videos')) {
+    // Only the card grid counts: a high-priority image added later to a header or hero must not take the preload.
+    const grid = (appHtml.match(/<ul class="(?:gal-grid|vid-grid)">[\s\S]*?<\/ul>/) || [''])[0];
+    const first = (grid.match(/<img[^>]*fetchpriority="high"[^>]*>/) || [])[0];
+    if (!first && /<img/.test(grid)) throw new Error(`prerender: ${key} (${lang}) has card images but none marked fetchpriority="high" to preload`);
+    if (first) {
+      const attr = (n) => (first.match(new RegExp(`[ ]${n}="([^"]*)"`)) || [])[1];
+      const src = attr('src');
+      const set = attr('srcset');
+      if (src) doc = doc.replace('<!-- @font-preload -->', () => `<link rel="preload" as="image" href="${src}"${set ? ` imagesrcset="${set}" imagesizes="${attr('sizes') || '100vw'}"` : ''} fetchpriority="high">
+  <!-- @font-preload -->`);
+    }
+  }
   if (lang === 'en') {
     doc = doc.replace(/<meta property="og:locale" content="ar_SA">\s*<meta property="og:locale:alternate" content="en_US">/,
       '<meta property="og:locale" content="en_US">\n  <meta property="og:locale:alternate" content="ar_SA">');
@@ -121,7 +141,7 @@ function documentFor(page, appHtml) {
   if (slug) graph = buildProcedureJsonLd(slug, lang, url, SITE_URL, CONTENT[slug][lang].faq, trail);
   else if (key !== 'home') {
     const procedureUrls = PROCEDURES.map(p => ({ name: p.name[lang], url: pageUrl(lang, p.slug) }));
-    graph = buildSectionJsonLd(sectionPage(key).schema, lang, url, SITE_URL, meta, trail, { procedureUrls });
+    graph = buildSectionJsonLd(sectionPage(key).schema, lang, url, SITE_URL, meta, trail, { procedureUrls, items: professionalListItems(key, lang, SITE_URL) });
   }
   if (graph) {
     const ld = JSON.stringify(graph, null, 2).replace(/</g, '\\u003c');
@@ -174,7 +194,7 @@ try {
  *  not executed, so it needs none). The pages carry no inline event handlers (main.js uses data-act), so nothing else
  *  needs 'unsafe-inline' for scripts. Styles keep 'unsafe-inline' (style attributes in the markup). */
 function withScriptHashes(doc) {
-  const hashes = [...doc.matchAll(/<script(?![^>]*src=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)]
+  const hashes = [...doc.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script[^>]*>/gi)]
     .map(([, body]) => `'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
   const out = doc.replace(/(script-src 'self') 'unsafe-inline'/, (m, a) => `${a} ${[...new Set(hashes)].join(' ')}`);
   if (out === doc || /script-src[^;]*'unsafe-inline'/.test(out)) throw new Error('prerender: could not set the script-src hashes');

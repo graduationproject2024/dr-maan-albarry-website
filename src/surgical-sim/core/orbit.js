@@ -8,6 +8,16 @@
 // "safe" area left free by the overlaid controls (fitDistance), so the same preset frames the same subject on a
 // 1440x900 desktop, a 390x844 phone held upright and an 844x390 phone on its side. The preset position gives the
 // viewing direction only. Zoom limits are relative to that fitted distance; the elevation is kept off the poles.
+//
+// Subject framing (2026-11-30 camera re-authoring, 34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md): a preset may instead
+// declare `subject` — points (mm, model coordinates) on the anatomy, implant or instrument the stage is about. The
+// distance is then the smallest one at which every point projects inside the free area, less a safe margin (`pad`),
+// for the preset's viewing direction, the canvas aspect and the field of view (fitSubject, exact for a perspective
+// camera). This frames the real 3D extent of the subject — not a flat box through the target — so a subject seen
+// obliquely is never cut, and the same preset gives the same composition at every canvas size. The target projects to
+// the middle of the free area (engine.js shifts the projection centre there), so the subject is centred in it.
+// (2026-12-03: the "composeTarget" slide of the look-at point towards the globe centre was removed — it pinned corneal
+// subjects to the edge of the frame; 08_SURGICAL_SIMULATOR_CAMERA_QA.md.)
 import * as THREE from 'three';
 
 /** Zoom range relative to the preset's fitted distance, and the absolute bounds (mm). */
@@ -27,6 +37,40 @@ export function fitDistance(fit, fovDeg, view) {
   return Math.max((hw * f) / sw, (hh * f) / sh);
 }
 
+/** Unit vectors of a camera at spherical (theta, phi) around a target, looking at it with world-up +Y. */
+export function cameraBasis(theta, phi) {
+  const sp = Math.sin(phi);
+  const z = [sp * Math.sin(theta), Math.cos(phi), sp * Math.cos(theta)]; // target -> camera
+  let rx = z[2], rz = -z[0]; // right = up x z with up = (0, 1, 0)
+  const n = Math.hypot(rx, rz) || 1; rx /= n; rz /= n;
+  const right = [rx, 0, rz];
+  const up = [z[1] * rz, z[2] * rx - z[0] * rz, -z[1] * rx]; // z x right
+  return { z, right, up };
+}
+
+/**
+ * Smallest distance (mm) at which every subject point projects inside the free area of a view, shrunk by `pad`
+ * (a fraction of each half extent kept clear around the subject). The target projects to the middle of the free area
+ * (the engine shifts the projection centre there). Exact for a perspective camera: for a point at offset v from the
+ * target, its screen offset is (v . right) * f / (r - v . z), so r >= v . z + |v . right| * f / halfWidth (and the same
+ * vertically).
+ */
+export function fitSubject(points, target, theta, phi, fovDeg, view, pad = 0.08) {
+  const { z, right, up } = cameraBasis(theta, phi);
+  const f = (view.h / 2) / Math.tan((fovDeg * Math.PI) / 360);
+  const sw = (Math.max(60, view.w - view.safe.l - view.safe.r) / 2) * (1 - pad);
+  const sh = (Math.max(60, view.h - view.safe.t - view.safe.b) / 2) * (1 - pad);
+  let r = 0;
+  for (const p of points) {
+    const v = [p[0] - target[0], p[1] - target[1], p[2] - target[2]];
+    const dz = v[0] * z[0] + v[1] * z[1] + v[2] * z[2];
+    const dx = Math.abs(v[0] * right[0] + v[1] * right[1] + v[2] * right[2]);
+    const dy = Math.abs(v[0] * up[0] + v[1] * up[1] + v[2] * up[2]);
+    r = Math.max(r, dz + (dx * f) / sw, dz + (dy * f) / sh, dz + 0.5);
+  }
+  return r;
+}
+
 export function sphericalOf(pos, target) {
   const d = [pos[0] - target[0], pos[1] - target[1], pos[2] - target[2]];
   const r = Math.hypot(d[0], d[1], d[2]) || 1;
@@ -41,13 +85,24 @@ const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createOrbit(camera, el, { onChange, reducedMotion = () => false, track, view = null }) {
   const state = { target: [0, 0, 0], s: { r: 40, theta: 0, phi: Math.PI / 2 }, tween: null, explore: false, preset: null, base: 40, userMoved: false };
-  const limits = () => ({ minR: Math.max(ZOOM.absMin, state.base * ZOOM.min), maxR: Math.min(ZOOM.absMax, state.base * ZOOM.max) });
+  const zoomOf = () => (state.preset && state.preset.zoom) || [ZOOM.min, ZOOM.max];
+  const limits = () => ({ minR: Math.max(ZOOM.absMin, state.base * zoomOf()[0]), maxR: Math.min(ZOOM.absMax, state.base * zoomOf()[1]) });
   const clampR = (r) => { const l = limits(); return Math.max(l.minR, Math.min(l.maxR, r)); };
-  /** The spherical position a preset resolves to in the current view (deterministic: depends only on preset + view). */
+  /**
+   * The spherical position (and look-at point) a preset resolves to in the current view (deterministic: depends only on
+   * preset + view). The returned object carries the target as a non-enumerable field so { ...s } stays spherical.
+   */
   function resolve(preset) {
     const s = sphericalOf(preset.pos, preset.target);
-    if (preset.fit && view) { const v = view(); if (v && v.w > 0 && v.h > 0) s.r = fitDistance(preset.fit, camera.fov, v); }
     s.phi = Math.max(PHI_MARGIN, Math.min(Math.PI - PHI_MARGIN, s.phi));
+    const target = preset.target.slice();
+    const v = view && view();
+    if (v && v.w > 0 && v.h > 0) {
+      if (preset.subject) {
+        s.r = fitSubject(preset.subject, preset.target, s.theta, s.phi, camera.fov, v, preset.pad);
+      } else if (preset.fit) s.r = fitDistance(preset.fit, camera.fov, v);
+    }
+    Object.defineProperty(s, 'target', { value: target, enumerable: false });
     return s;
   }
   const pointers = new Map();
@@ -58,12 +113,17 @@ export function createOrbit(camera, el, { onChange, reducedMotion = () => false,
     camera.position.set(p[0], p[1], p[2]);
     camera.up.set(0, 1, 0);
     camera.lookAt(new THREE.Vector3(...state.target));
+    // depth range follows the distance: close-ups of thin corneal layers keep their depth precision, whole-eye views
+    // keep everything behind the eye
+    const near = Math.max(0.05, state.s.r * 0.04), far = state.s.r + 90;
+    if (Math.abs(camera.near - near) > 1e-4 || Math.abs(camera.far - far) > 1e-3) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
     onChange && onChange();
   }
   function stopTween() { state.tween = null; }
 
   function goTo(preset, instant = false) {
-    const to = { target: preset.target.slice(), s: resolve(preset) };
+    const res = resolve(preset);
+    const to = { target: res.target, s: { r: res.r, theta: res.theta, phi: res.phi } };
     state.preset = preset; state.base = to.s.r; state.userMoved = false;
     if (instant || reducedMotion()) { state.target = to.target; state.s = to.s; state.tween = null; apply(); return; }
     const from = { target: state.target.slice(), s: { ...state.s } };
@@ -73,10 +133,10 @@ export function createOrbit(camera, el, { onChange, reducedMotion = () => false,
   /** After a resize: a camera still on its preset is re-fitted to the new view (a visitor's own view is kept). */
   function refit() {
     if (!state.preset) return;
-    const r = resolve(state.preset).r;
+    const res = resolve(state.preset), r = res.r;
     state.base = r; // zoom limits follow the new fit even when the visitor has moved the view
     if (state.userMoved) { state.s.r = clampR(state.s.r); apply(); return; }
-    if (state.tween) state.tween.to.s.r = r; else { state.s.r = r; apply(); }
+    if (state.tween) { state.tween.to.s.r = r; state.tween.to.target = res.target; } else { state.s.r = r; state.target = res.target; apply(); }
   }
   /** Advance a running transition; returns true while the camera is moving. */
   function tick(dt) {

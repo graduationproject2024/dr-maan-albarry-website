@@ -12,7 +12,7 @@
 | # | id | Title (en) | What the scene shows |
 |---|---|---|---|
 | 1 | back | The back of the eye | Posterior composition: vitreous, retina, macula, optic disc, vessels |
-| 2 | exam | Examination and retinal imaging | Macula close-up, with a generic "affected area (illustrative)" at the macula. No disease is named. |
+| 2 | exam | Examination and retinal imaging | Retina and macula view (whole eye, back wall facing the viewer; renamed 2026-12-03 from "Macula close-up"), with a generic "affected area (illustrative)" at the macula. No disease is named. |
 | 3 | numbing | Numbing drops and careful cleaning | Drops fall on the eye surface |
 | 4 | injection | A quick injection into the white of the eye | A fine needle enters the sclera behind the limbus, aimed at the centre of the vitreous and away from the lens |
 | 5 | spread | The medicine in the vitreous | Soft translucent puffs drift towards the back of the eye. Driven by the timeline only. |

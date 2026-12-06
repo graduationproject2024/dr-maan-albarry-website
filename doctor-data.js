@@ -497,7 +497,8 @@ function hospitalNode() {
  *   schema    the section's page type (section-registry.js seo.schema)
  *   meta      { title, description } of the page
  *   trail     breadcrumb trail (site-routes.js breadcrumbFor)
- *   extra     { procedureUrls: [{ name, url }] } for the procedure library
+ *   extra     { procedureUrls: [{ name, url }] } for the procedure library; { items: [ListItem] } for a page with its own
+ *             list (gallery, research, videos: src/professional/structured-data.js). An empty list adds no mainEntity.
  */
 export function buildSectionJsonLd(schema, lang, pageUrl, siteUrl, meta, trail, extra = {}) {
   const d = DOCTOR;
@@ -509,8 +510,8 @@ export function buildSectionJsonLd(schema, lang, pageUrl, siteUrl, meta, trail, 
     const physician = buildJsonLd()['@graph'].find(n => n['@type'] === 'Physician');
     graph.push({ '@type': 'ProfilePage', ...base, mainEntity: physician });
   } else if (schema === 'CollectionPage') {
-    graph.push({ '@type': 'CollectionPage', ...base, about: physicianRef,
-      mainEntity: { '@type': 'ItemList', itemListElement: (extra.procedureUrls || []).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: p.url })) } });
+    const items = extra.items || (extra.procedureUrls || []).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: p.url }));
+    graph.push({ '@type': 'CollectionPage', ...base, about: physicianRef, ...(items.length ? { mainEntity: { '@type': 'ItemList', itemListElement: items } } : {}) });
   } else if (schema === 'ContactPage') {
     graph.push({ '@type': 'ContactPage', ...base, about: { '@id': `${pageUrl}#clinic` } });
     graph.push({

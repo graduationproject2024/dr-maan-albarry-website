@@ -1,12 +1,17 @@
 # Release status reconciliation
 
+Updated 2026-12-06. Source of truth for releases: `release-status.json` (edited by a person; CI only reads it).
+
 | State | Value |
 |---|---|
-| Live (main) | `4e55b40`, deploy run 45242684926 |
-| Closure branch | `feat/phase-2-final-closure`, draft PR #6, 41+ commits ahead |
-| Locally tested | full suite 950/951 on GPU (flake fixed); GPU layer and CPU layer defined |
-| Pushed | yes |
-| Merged / deployed | no — needs the owner |
-| Owner-approved design | yes (2026-11-09) |
-| Clinically reviewed | no — 39 items pending (`npm run release:check`) |
-`release-status.json` now lists each deploy with the owner's own chat instruction and marks PR #6 not authorized.
+| Live (main) | `e87ca05` (PR #7, deploy run 46173704851, 2026-11-28). Before it: PR #6 `edb9882`, run 46168320729. Both on the owner's chat instructions recorded in `release-status.json` |
+| Pre-Phase-3 branch | `feat/pre-phase-3-closure`, 47+ commits on top of `e87ca05` |
+| Pushed | **yes**, 2026-12-06, on the owner's chat instruction "Yes, push it" |
+| PR | #8 (`feat/pre-phase-3-closure` → `main`): CI `verify` and `security.yml` scanners run on it |
+| Merged / deployed | **no**: needs the owner's written instruction |
+| Locally tested | GPU and CPU layers on the release candidate: doc 19, run 3 |
+| Android | emulator, both AVDs, this branch (18). Physical phones and iPhone Safari: not for this branch |
+| Owner-approved design | yes (2026-11-09); owner visual acceptance of this pass: pending (`visualQa`) |
+| Clinically reviewed | no: `medicalReview` pending. The owner's 2026-11-17 statement covers the information live then, not the later changes (14, 33 W-1…W-6) |
+
+Superseded: the 2026-11-25 version of this doc described PR #6 before its merge (live `4e55b40`).

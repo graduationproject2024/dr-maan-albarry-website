@@ -12,14 +12,18 @@ import './styles.css';
 import { computeView, clamp, normalizeRefraction, scenarioFor } from './optics/model.js';
 import { DISTANCES, LENS_IDS, LIGHTING_IDS, SCENARIOS, SCENARIO_IDS, isLensId, isToric, withToric, TORIC_BASES } from './optics/params.js';
 import { createUI } from './ui.js';
+import { PRESET_KEYS, PRESET_DISTANCES } from './presets.js';
 import { STRINGS, formatDistance } from './i18n.js';
 import { withTimeout, recoverStaleBuild } from '../chunk-recovery.js';
+import { loadSceneFonts } from './scene/fonts.js';
 
 export * as optics from './optics/index.js';
 
 // Global debug counters (exposed on window only in debug mode) used by tests to prove clean teardown.
 export const counters = { mounts: 0, destroys: 0, live: 0, listeners: 0, observers: 0, rafLoops: 0, renderers: 0, renderTargets: 0 };
 const instances = new WeakMap();
+/** Longest wait for the lettering fonts before the first picture (they are local files; normally a few ms). */
+const FONT_WAIT_MS = 1500;
 const QUALITY = [{ scale: 1, taps: 12 }, { scale: 0.75, taps: 10 }, { scale: 0.55, taps: 8 }];
 /**
  * Failure states that a retry cannot fix on this device (no WebGL 2, a shader the GPU driver rejects): they keep the
@@ -31,6 +35,15 @@ const LOAD_TIMEOUT_MS = 20000;   // picture code that has not arrived by then: s
 const RESTORE_TIMEOUT_MS = 10000; // a lost WebGL context not restored by then: static comparison + retry
 /** Short cross-fade between two views (lens, distance, lighting). Off with reduced motion. */
 const FADE_MS = 220;
+/**
+ * Guided tour near → far (2026-11-30): 40 cm → 50 cm → 65 cm → far. The camera glides to each object (presentation
+ * only: the optics of every layer come from the model, exactly as when the visitor picks that distance), then rests.
+ * Reduced motion: no glide, a longer rest. While two lenses are compared the camera never moves (whole scene).
+ * The tour advances with drawn frames only, so it pauses by itself when the picture is off screen or the tab hidden.
+ */
+const TOUR = { glideMs: 1400, dwellMs: 2600, reducedDwellMs: 3600 };
+/** Give the page a turn between slices of the first build (PF-01): input and painting are never held for long. */
+const pause = () => (globalThis.scheduler && typeof globalThis.scheduler.yield === 'function' ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
 
 export async function mount(host, options = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('vision-sim mount(host): host must be an element');
@@ -63,6 +76,10 @@ class VisionSimulator {
       refraction: normalizeRefraction(o.refraction),
       split: 0.5,
     };
+    // A toric lens only matters with corneal astigmatism: opened on a toric lens (e.g. a shared link) without eye
+    // settings, the picture assumes the same illustrative 1.5 D as the Toric switch does (setToric), so it shows what
+    // the toric correction removes. Explicit eye settings are kept as given.
+    if (isToric(this.state.lens) && this.state.refraction.cylD === 0 && !o.refraction) this.state.refraction = normalizeRefraction({ cylD: -1.5, axisDeg: 180 });
     if (SCENARIO_IDS.includes(o.scenario)) Object.assign(this.state, { distanceM: SCENARIOS[o.scenario].distanceM, lighting: SCENARIOS[o.scenario].lighting });
     this.status = 'idle';
     this.disposers = [];
@@ -98,6 +115,7 @@ class VisionSimulator {
       setSplit: (x) => self.setSplit(x),
       setScenario: (id) => self.setScenario(id),
       reset: () => self.reset(),
+      tour: (action) => self.tourAction(action),
       on: (ev, cb) => self.on(ev, cb),
     };
   }
@@ -154,6 +172,7 @@ class VisionSimulator {
         expand: (on) => this.onExpand(on),
         more: () => this.emit('change', { what: 'more', state: this.getState() }),
         reset: () => this.reset(true),
+        tour: () => this.tourAction('toggle'),
         retry: () => this.retryPipeline(),
       },
     });
@@ -171,6 +190,8 @@ class VisionSimulator {
   async startPipeline() {
     this.status = 'loading';
     this.ui.showLoading(true);
+    // the lettering's faces download alongside the 3D code (they used to be requested only after it had arrived)
+    loadSceneFonts(this.lang);
     let pipelineMod, scenesMod;
     try {
       [pipelineMod, scenesMod] = await withTimeout(Promise.all([import('./pipeline.js'), import('./scenes.js')]), this.loadTimeoutMs);
@@ -184,17 +205,47 @@ class VisionSimulator {
     }
     if (this.destroyed) return;
     this.scenesMod = scenesMod;
+    if (!this.canvasCacheHeld && scenesMod.retainCanvasCache) { scenesMod.retainCanvasCache(); this.canvasCacheHeld = true; }
     if (!pipelineMod.hasWebGL2()) { this.enterFallback('no-webgl'); return; }
+    // The lettering (road sign, laptop page, phone chat) is drawn into canvases: wait (briefly) for its web fonts, so
+    // the first picture is drawn with them and does not depend on when they happened to arrive.
+    await this.sceneFontsReady(FONT_WAIT_MS);
+    if (this.destroyed) return;
     try {
       const canvas = document.createElement('canvas');
       canvas.className = 'vsim-canvas';
       canvas.setAttribute('aria-hidden', 'true');
-      this.ui.attachCanvas(canvas);
-      this.pipe = pipelineMod.createPipeline({ canvas, debug: this.debug });
+      const pipe = this.pipe = pipelineMod.createPipeline({ canvas, debug: this.debug });
       counters.renderers++;
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-      this.quality = coarse || this.ui.ref.viewport.clientWidth < 520 ? 1 : 0;
+      const small = coarse || this.ui.ref.viewport.clientWidth < 520;
+      this.quality = small ? 1 : 0;
+      // Scene detail is chosen once per simulator from the device class (phones: 'lite', see scenes.js), so a given
+      // device always draws the same picture; a desktop keeps the full detail.
+      if (!this.detail) this.detail = small ? 'lite' : 'full';
+      // PF-01 (2026-12-03): the slow parts of the scene build (procedural pictures, street layout, environment map) are
+      // made in short slices first, so the page stays responsive; the build below then finds them ready.
+      if (!this.texCache) this.texCache = new Map();
+      const alive = () => !this.destroyed && this.pipe === pipe;
+      await scenesMod.prepareScenes({ lighting: this.state.lighting, lang: this.lang, renderer: pipe.renderer, cache: this.texCache, detail: this.detail, pause, alive });
+      if (this.destroyed) return;
+      if (this.pipe !== pipe) { if (this.status !== 'fallback') this.enterFallback('init-error', true); return; }
       this.resize(true);
+      // Compile the scene shaders in parallel (KHR_parallel_shader_compile) while the loading note shows, instead of
+      // freezing the page on the first frame. Every lighting condition uses the same shaders (scenes.js), so later
+      // lighting or language changes compile nothing new.
+      await this.pipe.compile(this.scenes, this.camera, pause);
+      if (this.destroyed) return;
+      if (!this.pipe) { this.enterFallback('init-error', true); return; }
+      // first use of each layer's shaders, textures and shadow maps: one layer per task
+      for (const L of ['distance', 'intermediate', 'near']) {
+        await pause();
+        if (this.destroyed) return;
+        if (!this.pipe) { if (this.status !== 'fallback') this.enterFallback('init-error', true); return; }
+        if (this.scenes) this.pipe.prime(this.scenes, this.camera, L);
+      }
+      // the canvas joins the page with its first picture (it used to wait, empty, under the loading note)
+      this.ui.attachCanvas(canvas);
       this.renderNow();
       // a shader the driver refuses to compile / link draws nothing: never leave a blank picture
       if (this.pipe.shaderError) throw Object.assign(new Error('shader-error'), { shader: true });
@@ -213,6 +264,14 @@ class VisionSimulator {
     this.startLoop();
     if (this.debug) this.exposeDebug();
     this.emit('ready', this.getState());
+    // A choice made while the picture was still being prepared (the controls work from the start, and since PF-01 the
+    // page answers taps during the first build) is announced once more, after the host has had the chance to listen,
+    // so a host that saves the choice (main.js: URL and storage) never misses it.
+    if (this.loadingChange && this.loadingChange.size) {
+      const kinds = [...this.loadingChange]; // every kind of change, in the order first made (lens, distance, …)
+      this.loadingChange = null;
+      this.timeout(() => { for (const what of kinds) if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
+    }
   }
 
   watchViewport() {
@@ -234,9 +293,25 @@ class VisionSimulator {
     }
     this.inView = true;
     this.listen(document, 'visibilitychange', () => this.updateVisibility());
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => { if (!this.destroyed && this.pipe) { this.rebuildScenes(); this.dirty = true; } });
-    }
+  }
+
+  /** Resolves when the scene fonts of the current language have loaded, or after `ms` (whichever comes first). */
+  sceneFontsReady(ms) {
+    const mod = this.scenesMod;
+    if (!mod || !mod.loadSceneFonts || mod.fontsComplete(mod.fontsKey(this.lang))) return Promise.resolve();
+    return Promise.race([mod.loadSceneFonts(this.lang), new Promise((r) => this.timeout(r, ms))]);
+  }
+  /** Scenes drawn while a lettering font was still loading are drawn again, once, when it has arrived. */
+  watchSceneFonts() {
+    const mod = this.scenesMod, lang = this.lang;
+    if (!mod || !mod.loadSceneFonts || !this.scenes || mod.fontsComplete(this.scenes.fontKey || '')) return;
+    if (this.fontWait === lang) return;
+    this.fontWait = lang;
+    mod.loadSceneFonts(lang).then(() => {
+      if (this.fontWait === lang) this.fontWait = null;
+      if (this.destroyed || !this.pipe || !this.scenes || this.lang !== lang) return;
+      if (mod.fontsKey(lang) !== this.scenes.fontKey) this.rebuildScenes();
+    });
   }
 
   async retryPipeline() {
@@ -329,7 +404,10 @@ class VisionSimulator {
     for (const id of this.timers) clearTimeout(id);
     this.timers.clear();
     for (const off of this.disposers.splice(0).reverse()) { try { off(); } catch { /* ignore */ } }
+    this.disposeRetired();
     if (this.scenes) { this.scenes.dispose(); this.scenes = null; }
+    this.dropTextureCache();
+    if (this.canvasCacheHeld && this.scenesMod) { this.scenesMod.releaseCanvasCache(); this.canvasCacheHeld = false; }
     if (this.pipe) {
       counters.renderTargets -= this.lastRT || 0; this.lastRT = 0;
       const r = this.pipe.renderer;
@@ -350,6 +428,7 @@ class VisionSimulator {
     this.fallbackReason = reason;
     this.stopLoop();
     this.ui.showLoading(false);
+    this.disposeRetired();
     if (this.scenes) { this.scenes.dispose(); this.scenes = null; }
     if (this.pipe) {
       counters.renderTargets -= this.lastRT || 0; this.lastRT = 0;
@@ -357,6 +436,7 @@ class VisionSimulator {
       this.pipe = null; counters.renderers--;
       this.ui.detachCanvas();
     }
+    this.dropTextureCache();
     this.status = 'fallback';
     this.ui.showNote(null);
     this.ui.showFallback(true, retry);
@@ -366,6 +446,7 @@ class VisionSimulator {
 
   // ---------- rendering ----------
   startLoop() {
+    this.tourLast = null; // time off screen does not count towards the tour
     if (this.raf !== null || this.destroyed || !this.pipe || !this.visible || this.status !== 'ready') return;
     this.raf = requestAnimationFrame(this.frame);
     counters.rafLoops++;
@@ -379,9 +460,13 @@ class VisionSimulator {
   frame(now) {
     this.raf = requestAnimationFrame(this.frame);
     if (this.resizePending) this.resize();
+    if (this.tour && this.tour.status === 'playing') this.tickTour(now);
     if (!this.dirty) { this.perf.last = 0; return; }
     const reblurred = this.renderNow();
-    // adaptive quality: sustained slow re-blur frames lower the internal resolution / tap count
+    // adaptive quality: sustained slow re-blur frames lower the internal resolution / tap count. Frames that also drew
+    // the scene layers (a new lighting, language or framing) are one-off costs and are not counted, so the quality —
+    // and therefore the picture — does not depend on how quickly the visitor happened to tap.
+    if (this.lastSourced) { this.perf.last = 0; return; }
     if (reblurred && this.perf.last) {
       const s = this.perf.samples;
       s.push(now - this.perf.last);
@@ -407,10 +492,12 @@ class VisionSimulator {
       this.enterFallback('shader-error');
       return false;
     }
+    this.disposeRetired();
     counters.renderTargets += this.pipe.renderTargets - (this.lastRT || 0);
     this.lastRT = this.pipe.renderTargets;
     this.frames++;
     if (stats.reblurred) this.reblurs += stats.reblurred;
+    this.lastSourced = stats.sourced;
     return stats.reblurred > 0;
   }
   resize(force = false) {
@@ -431,12 +518,24 @@ class VisionSimulator {
     this.applyFraming();
     this.placeTarget();
   }
+  disposeRetired() {
+    if (!this.retired) return;
+    for (const sc of this.retired.splice(0)) { try { sc.dispose(); } catch { /* ignore */ } }
+  }
+  dropTextureCache() {
+    if (this.texCache && this.scenesMod) this.scenesMod.disposeCache(this.texCache);
+    this.texCache = null;
+  }
   rebuildScenes() {
     if (!this.scenesMod || !this.pipe) return;
     const vp = this.ui.ref.viewport;
     const aspect = Math.max(1, vp.clientWidth) / Math.max(1, vp.clientHeight);
-    if (this.scenes) this.scenes.dispose();
-    this.scenes = this.scenesMod.buildScenes({ lighting: this.state.lighting, lang: this.lang, aspect });
+    // The old scenes are freed only after the new ones have been drawn: their shaders are then still in use and are
+    // shared by the new materials instead of being deleted and compiled again (a lighting change stays quick).
+    if (this.scenes) (this.retired ||= []).push(this.scenes);
+    if (!this.texCache) this.texCache = new Map();
+    this.scenes = this.scenesMod.buildScenes({ lighting: this.state.lighting, lang: this.lang, aspect, renderer: this.pipe.renderer, cache: this.texCache, detail: this.detail || 'full' });
+    this.watchSceneFonts();
     this.sceneK = Math.min(1, aspect / 1.6);
     if (!this.camera) this.camera = this.scenesMod.createCamera(aspect);
     this.sourceVersion++;
@@ -469,6 +568,7 @@ class VisionSimulator {
   applyFraming() {
     if (!this.camera) return;
     let next = { zoom: 1, x: 0, y: 0 };
+    if (this.camera.view) this.camera.clearViewOffset();
     if (this.closeUp && this.mode === 'full' && !this.reviewMode && this.scenes && this.lastView) {
       if (this.camera.view) { this.camera.clearViewOffset(); }
       const box = this.targetBox(0); // in the whole picture, percent
@@ -486,6 +586,8 @@ class VisionSimulator {
           zoom: Math.round(zoom * 1000) / 1000, x: Math.round(x * 1e4) / 1e4, y: Math.round(y * 1e4) / 1e4 };
       }
     }
+    this.framingTarget = next;
+    if (this.glide) next = this.glide.now; // the guided tour is gliding towards the target
     const cur = this.framing;
     const same = cur.zoom === next.zoom && cur.x === next.x && cur.y === next.y;
     if (next.zoom > 1) this.camera.setViewOffset(1, 1 / this.camera.aspect, next.x, next.y / this.camera.aspect, 1 / next.zoom, 1 / next.zoom / this.camera.aspect);
@@ -507,16 +609,15 @@ class VisionSimulator {
     if (this.destroyed || this.mode !== 'full') return;
     const next = !!on;
     if (next === this.closeUp) return;
+    if (!next) this.stopTour();
     this.closeUp = next;
     this.changed('closeUp', fromUI);
   }
   targetBox(pad = 1.5) {
     if (!this.scenes || !this.camera || !this.lastView) return null;
-    const { near, intermediate, distance } = this.scenes.scenes;
     const band = this.lastView.A.subject;
-    // first child of each object group: the phone case, the laptop lid, the road-sign panel (scenes.js)
-    const group = band === 'near' ? near.children[0] : band === 'intermediate' ? intermediate.children.at(-1) : distance.children.at(-1);
-    const mesh = group && group.children[0];
+    // the object each distance looks at: phone, laptop lid, road-sign panel (scenes.js `targets`)
+    const mesh = this.scenes.targets && this.scenes.targets[band];
     const size = mesh && mesh.geometry && mesh.geometry.parameters;
     if (!size || !size.width) return null;
     this.camera.updateMatrixWorld();
@@ -538,12 +639,21 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
+    if (this.status === 'loading' || this.status === 'idle') (this.loadingChange ||= new Set()).add(what);
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;
     this.emit('change', { what, state: this.getState() });
     if (this.review) this.review.onViewChange();
-    if (announce) this.announce(announce === 'debounce');
+    if (announce === 'tour') this.announceTour();
+    else if (announce) this.announce(announce === 'debounce');
+  }
+  /** One short polite message per tour step ("Tour: Screen, 50 cm"); the step dwells for seconds, so it never floods. */
+  announceTour() {
+    if (!this.ui || !this.tour || this.tour.step < 0) return;
+    this.clearTimer(this.announceTimer);
+    const s = STRINGS[this.lang], key = PRESET_KEYS[this.tour.step];
+    this.ui.announce(s.tourStep(s.presets[key], s.presetDist[key]));
   }
   announce(debounce) {
     this.clearTimer(this.announceTimer);
@@ -576,12 +686,14 @@ class VisionSimulator {
   }
   setCompare(on, lensB, fromUI = false) {
     if (this.destroyed) return;
+    if (on) this.stopTour(); // no camera motion while two lenses are compared
     this.state.compare = !!on;
     if (isLensId(lensB)) this.state.lensB = lensB;
     this.changed('compare', fromUI || true);
   }
   setDistance(m, src) {
     if (this.destroyed) return;
+    this.stopTour(); // the visitor takes over
     const d = clamp(Number(m), DISTANCES.sliderMin, DISTANCES.sliderMax, this.state.distanceM);
     if (Math.abs(d - this.state.distanceM) < 1e-9 && src !== 'preset') return;
     if (src === 'preset') this.closeUp = true; // choosing a distance looks at that object
@@ -599,6 +711,7 @@ class VisionSimulator {
   /** Everyday situation: one distance + one lighting level (see SCENARIOS). Unknown ids are ignored. */
   setScenario(id, fromUI = false) {
     if (this.destroyed || !SCENARIO_IDS.includes(id)) return;
+    this.stopTour();
     const sc = SCENARIOS[id];
     if (!fromUI && scenarioFor(this.state.distanceM, this.state.lighting) === id) return;
     const rebuild = sc.lighting !== this.state.lighting;
@@ -611,6 +724,7 @@ class VisionSimulator {
   /** Back to the starting view: monofocal, far, daylight, no comparison, no eye settings. */
   reset(fromUI = false) {
     if (this.destroyed) return;
+    this.stopTour();
     const rebuild = this.state.lighting !== 'day';
     this.closeUp = false;
     Object.assign(this.state, { lens: 'monofocal', lensB: 'trifocal', compare: false, distanceM: DISTANCES.distance, lighting: 'day', refraction: normalizeRefraction(), split: 0.5 });
@@ -628,6 +742,69 @@ class VisionSimulator {
     this.ui.update(this.state, this.lastView.A, this.lastView.B);
     this.dirty = true;
     if (this.review) this.review.onViewChange();
+  }
+
+  // ---------- guided tour ----------
+  /** 'toggle' (the button), 'start', 'pause', 'resume', 'stop', 'skip' (end the current step now — tests). */
+  tourAction(action = 'toggle') {
+    if (this.destroyed || this.mode !== 'full' || this.status !== 'ready') return;
+    const st = this.tour ? this.tour.status : 'idle';
+    if (action === 'toggle') action = st === 'playing' ? 'pause' : st === 'paused' ? 'resume' : 'start';
+    if (action === 'start') { this.tour = { status: 'playing', step: -1, t: 0 }; this.tourNext(); }
+    else if (action === 'pause' && st === 'playing') this.setTourStatus('paused');
+    else if (action === 'resume' && st === 'paused') { this.tourLast = null; this.setTourStatus('playing'); }
+    else if (action === 'stop') this.stopTour();
+    else if (action === 'skip' && (st === 'playing' || st === 'paused')) this.tourNext();
+  }
+  setTourStatus(status) {
+    if (!this.tour) this.tour = { status, step: -1, t: 0 };
+    this.tour.status = status;
+    if (this.ui) this.ui.setTour(status);
+    this.emit('change', { what: 'tour', state: this.getState() });
+  }
+  /** End the tour where it is (the visitor took over); the button offers a new tour. */
+  stopTour() {
+    if (!this.tour) return;
+    const wasGliding = !!this.glide;
+    this.glide = null;
+    this.tour = null;
+    if (this.ui) this.ui.setTour('idle');
+    if (wasGliding) this.applyFraming();
+  }
+  tourNext() {
+    const step = this.tour.step + 1;
+    if (step >= PRESET_KEYS.length) {
+      if (this.glide) { this.glide = null; this.applyFraming(); }
+      this.setTourStatus('done');
+      return;
+    }
+    this.tour.step = step; this.tour.t = 0;
+    const from = { ...this.framing };
+    const comparing = this.state.compare;
+    this.glide = !this.reduced && !comparing ? { from, now: { ...from }, to: null } : null;
+    this.closeUp = !comparing;
+    this.state.distanceM = PRESET_DISTANCES[PRESET_KEYS[step]];
+    this.changed('distance', 'tour');
+    if (this.glide) this.glide.to = { ...this.framingTarget };
+    this.setTourStatus(this.tour.status === 'paused' ? 'paused' : 'playing');
+  }
+  tickTour(now) {
+    const dt = this.tourLast == null ? 0 : Math.min(100, Math.max(0, now - this.tourLast));
+    this.tourLast = now;
+    const T = this.tour;
+    T.t += dt;
+    const glideMs = this.reduced ? 0 : TOUR.glideMs;
+    if (this.glide && this.glide.to) {
+      const k = Math.min(1, T.t / glideMs);
+      const e = k * k * (3 - 2 * k);
+      const { from, to } = this.glide;
+      const z = Math.exp(Math.log(from.zoom) + (Math.log(to.zoom) - Math.log(from.zoom)) * e);
+      this.glide.now = { zoom: z, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+      if (k >= 1) this.glide = null;
+      this.applyFraming();
+      if (this.ui) this.ui.setTarget(this.targetBox());
+    }
+    if (T.t >= glideMs + (this.reduced ? TOUR.reducedDwellMs : TOUR.dwellMs)) this.tourNext();
   }
 
   // ---------- i18n / theme ----------
@@ -667,11 +844,11 @@ class VisionSimulator {
   onContextRestored() {
     if (this.status !== 'error' || !this.pipe) return;
     this.clearTimer(this.lossTimer);
-    // three.js re-creates its GL state lazily; re-upload our textures and re-render every layer
-    for (const sc of Object.values(this.scenes ? this.scenes.scenes : {})) {
-      sc.traverse((o) => { const m = o.material; if (m) { m.needsUpdate = true; if (m.map) m.map.needsUpdate = true; } });
-    }
+    // three.js re-creates its GL state lazily. The environment map was rendered on the GPU (lost with the context), so
+    // the scenes are rebuilt (canvas pictures are cached, this is quick); every layer and shadow map is drawn again.
     this.pipe.invalidateSources();
+    this.dropTextureCache(); // the environment maps lived on the lost context
+    this.rebuildScenes();
     this.sourceVersion++;
     this.status = 'ready';
     this.ui.showNote(null);
@@ -706,6 +883,7 @@ class VisionSimulator {
       expanded: !!(this.ui && this.ui.expanded),
       closeUp: this.closeUp,
       frame: { ...this.framing },
+      tour: { status: this.tour ? this.tour.status : 'idle', step: this.tour ? this.tour.step : -1, preset: this.tour && this.tour.step >= 0 ? PRESET_KEYS[this.tour.step] : null, gliding: !!this.glide },
       pupilMm: v.A.pupilMm,
       refraction: { ...this.state.refraction },
       lang: this.lang,

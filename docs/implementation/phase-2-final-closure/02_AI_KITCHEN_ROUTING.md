@@ -4,4 +4,4 @@ Configured: `.claude/agents/` (12 agents; Haiku search/edits, Sonnet implement/t
 
 Project agents load at session start, so the first wave ran as `general-purpose` with `model: opus`; later waves used the named agents. Actual use is logged in 28.
 
-Limits met: the Opus 5-hour and weekly usage limits stopped agents four times; each resumed from its saved transcript, nothing restarted from scratch. Worktrees under `.claude/worktrees` failed on Windows path length; short-path worktrees (`C:\w\*`) with a junction to `node_modules` were used instead.
+Limits met: the Opus 5-hour and weekly usage limits stopped agents four times; each resumed from its saved transcript, nothing restarted from scratch. Worktrees under `.claude/worktrees` failed on Windows path length; short-path worktrees (outside the repository folder) with a junction to `node_modules` were used instead.

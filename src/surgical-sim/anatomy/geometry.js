@@ -125,7 +125,13 @@ export const irisOnLensZ = (pupilR) => lensAntZ(Math.min(pupilR, EYE.lensEqR - 0
 // is drawn at 0.5 mm, inside the commonly reported acceptable range.
 export const ICL = { length: 12.6, width: 6.6, opticR: 2.9, vault: 0.5, plateT: 0.1, sulcusR: 5.6, footZ: -0.55 };
 ICL.apexZ = EYE.lensAntApexZ + ICL.vault;
-/** Height of the ICL mid-surface at a point of its plane (x along the long axis). */
+/**
+ * Height of the ICL mid-surface at a point of its plane (x along the long axis).
+ * Follow-up checked 2026-11-30 (34_PER_STAGE_CAMERA_ACCEPTANCE_MATRIX.md): this shared shape is used only by
+ * lib.buildICL, which no procedure renders (procedures/icl.js builds its own plate, tested clear of the iris and the
+ * natural lens). Placed under an iris resting on the natural lens, this plate's top would reach up to 0.83 mm into the
+ * iris; re-base it on the icl.js plate (plateMid / irisOnIclZ) before any module uses buildICL.
+ */
 export function iclZ(x, y) {
   const u = Math.min(1, Math.abs(x) / (ICL.length / 2));
   const w = Math.min(1, Math.abs(y) / (ICL.width / 2));

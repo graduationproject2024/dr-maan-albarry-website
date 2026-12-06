@@ -1,0 +1,545 @@
+// The professional journey (owner brief 2026-11-30): photo gallery, research and video library.
+// Manifests and their safety rules, the photo viewer (keyboard, focus, swipe, Back), the gallery filter, research search
+// (Arabic and English), filters, sort and empty state, the video cards, navigation, SEO, accessibility and small screens.
+// Runs against the production build (playwright.config.js).
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galleryCategoriesInUse, GALLERY_HIGHLIGHTS } from '../src/professional/gallery.js';
+import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch } from '../src/professional/research.js';
+import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL } from '../src/professional/videos.js';
+import { SECTIONS, UNPUBLISHED, validateSections, headerNav, drawerNav, footerNav } from '../section-registry.js';
+import { createRouting, pathFor, breadcrumbFor, pageMeta } from '../site-routes.js';
+
+const KEYS = ['gallery', 'research', 'videos'];
+const LANGS = ['ar', 'en'];
+const url = (lang, key) => `/${pathFor(lang, null, key)}`;
+const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(String(x))); return e; };
+const PHOTO_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '18', '19', '20'].map((n) => `photo-${n}`);
+const HELD_PHOTOS = [16, 17].map((n) => `photo-${n}`); // private: never published (content decisions, 2026-11-30)
+const VERIFIED = ['R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
+const PENDING = ['R01', 'R02', 'R10', 'R11', 'R14', 'R16'];
+const VIDEO_IDS = ['dan-NlZ-yj8', 'X2RHuF1aGqk', 'vCjOnks3wkU', 'nobeI7h9b9o', 'PhPSxuRjOQs'];
+
+/** Width and height of a WebP file (VP8, VP8L and VP8X headers). */
+function webpSize(file) {
+  const b = fs.readFileSync(file);
+  const kind = b.toString('ascii', 12, 16);
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  throw new Error(`${file}: not a WebP`);
+}
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+
+test.describe('manifests', () => {
+  test('gallery: the 18 approved photos, each publishable, with real files, sizes and bilingual text', () => {
+    expect(GALLERY.map((p) => p.id)).toEqual(PHOTO_IDS);
+    expect(publishedPhotos().map((p) => p.id)).toEqual(PHOTO_IDS);
+    for (const p of GALLERY) {
+      expect(isPublishablePhoto(p), p.id).toBe(true);
+      for (const k of ['id', 'category', 'image', 'srcset', 'width', 'height', 'alt', 'caption', 'title', 'year', 'event', 'location', 'publicationStatus']) expect(p, `${p.id}.${k}`).toHaveProperty(k);
+      for (const k of ['alt', 'caption', 'title']) { expect(p[k].ar.trim().length, `${p.id} ${k} ar`).toBeGreaterThan(3); expect(p[k].en.trim().length, `${p.id} ${k} en`).toBeGreaterThan(3); }
+      expect(['conferences', 'meetings']).toContain(p.category);
+      if (p.year !== null) expect(p.year).toBeGreaterThanOrEqual(2019);
+      // every file of the srcset exists, and its stated width is its real width; width/height = the largest file
+      const files = p.srcset.split(', ').map((s) => s.split(' '));
+      expect(files.length).toBeGreaterThanOrEqual(2);
+      for (const [f, w] of files) {
+        const real = webpSize(path.join('public', f));
+        expect(real[0], f).toBe(Number(w.replace('w', '')));
+      }
+      const [w, h] = webpSize(path.join('public', p.image));
+      expect([w, h], p.image).toEqual([p.width, p.height]);
+      expect(fs.existsSync(path.join('public', p.thumb)), p.thumb).toBe(true);
+    }
+    // no filter for an empty category: the operating room has no approved photo
+    expect(galleryCategoriesInUse().map((c) => c.id)).toEqual(['conferences', 'meetings']);
+    expect(GALLERY_CATEGORIES.map((c) => c.id)).toContain('operating-room');
+    for (const id of GALLERY_HIGHLIGHTS) expect(PHOTO_IDS).toContain(id);
+  });
+
+  test('the two private photos exist nowhere: not in the source images, the manifest or anything built', () => {
+    const re = new RegExp(HELD_PHOTOS.join('|'));
+    for (const f of walk('public')) expect(re.test(f), f).toBe(false);
+    expect(re.test(JSON.stringify(GALLERY))).toBe(false);
+    const built = walk('dist');
+    expect(built.length).toBeGreaterThan(50);
+    for (const f of built) {
+      expect(re.test(f), f).toBe(false);
+      if (/\.(html|js|css|json|txt|xml|webmanifest|svg)$/.test(f)) expect(re.test(fs.readFileSync(f, 'utf8')), f).toBe(false);
+    }
+  });
+
+  test('research: 19 records, 13 verified with a safe link, 6 held without any link or DOI', () => {
+    expect(RESEARCH.map((r) => r.id)).toEqual(Array.from({ length: 19 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`));
+    expect(verifiedResearch().map((r) => r.id)).toEqual(VERIFIED);
+    for (const r of RESEARCH) {
+      expect(r.year).toBeGreaterThanOrEqual(2013);
+      expect(r.year).toBeLessThanOrEqual(2025);
+      expect(r.topic.ar.length).toBeGreaterThan(10);
+      expect(r.topic.en.length).toBeGreaterThan(10);
+    }
+    for (const id of PENDING) {
+      const r = RESEARCH.find((x) => x.id === id);
+      expect(r.verified, id).toBeNull();
+      expect(researchUrl(r), id).toBeNull();
+    }
+    for (const r of verifiedResearch()) {
+      const v = r.verified;
+      expect(v.title.length).toBeGreaterThan(10);
+      expect(v.journal.length).toBeGreaterThan(3);
+      expect(v.authors.some((a) => /barry/i.test(a)), `${r.id} lists Dr. Maan`).toBe(true);
+      expect(researchUrl(r)).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|doi\.org\/10\.)/);
+      if (v.pmid) expect(researchUrl(r)).toBe(`https://pubmed.ncbi.nlm.nih.gov/${v.pmid}/`);
+      else expect(researchUrl(r)).toBe(`https://doi.org/${v.doi}`);
+    }
+    // an unsafe or unverified link is never returned
+    expect(researchUrl({ verified: { url: 'javascript:alert(1)' } })).toBeNull();
+    expect(researchUrl({ verified: { url: 'https://example.com/paper' } })).toBeNull();
+    // the supplied year places a record; where the publication year differs, it is kept as published
+    expect(RESEARCH.find((r) => r.id === 'R15').verified.year).toBe(2018);
+    expect(RESEARCH.find((r) => r.id === 'R18').verified.year).toBe(2016);
+    expect(researchNewestFirst().map((r) => r.year)).toEqual([...RESEARCH].map((r) => r.year).sort((a, b) => b - a));
+  });
+
+  test('research search folds Arabic letter forms, diacritics, digits and case', () => {
+    expect(foldSearch('الأَبحاث ٢٠١٧ OPHTHALMOLOGY Díez')).toBe('الابحاث 2017 ophthalmology diez');
+    const ids = (q) => RESEARCH.filter((r) => researchMatches(r, q)).map((r) => r.id);
+    expect(ids('واردنبرغ')).toEqual(['R03', 'R08', 'R14']);
+    expect(ids('Waardenburg')).toEqual(['R03', 'R08', 'R14']);
+    expect(ids('القَرنيّة المخروطية')).toEqual(expect.arrayContaining(['R06', 'R18']));
+    expect(ids('Cureus')).toEqual(['R05']);
+    expect(ids('٢٠١٣')).toEqual(['R19']);
+    expect(ids('')).toHaveLength(19);
+  });
+
+  test('videos: five validated IDs, canonical watch URLs built only from the ID', () => {
+    expect(VIDEOS.map((v) => v.youtubeId)).toEqual(VIDEO_IDS);
+    expect(publishedVideos().map((v) => v.url)).toEqual(VIDEO_IDS.map((id) => `https://www.youtube.com/watch?v=${id}`));
+    for (const v of VIDEOS) {
+      expect(v.youtubeId).toMatch(YOUTUBE_ID);
+      expect(v.title.ar && v.title.en && v.summary.ar && v.summary.en).toBeTruthy();
+      if (v.thumb) { expect(webpSize(path.join('public', v.thumb))).toEqual([480, 270]); expect(v.thumb).toContain(v.youtubeId); }
+    }
+    expect(VIDEOS.find((v) => v.id === 'V03').thumb).toBeNull(); // the YouTube preview shows a patient
+    for (const bad of ['', 'abc', 'dan-NlZ-yj8&list=x', 'dan-NlZ-yj8x', '"><script>', 'javascript:1', null, 42]) expect(() => youtubeUrl(bad)).toThrow();
+    expect(YOUTUBE_CHANNEL).toBe('https://www.youtube.com/@drmaanalbarry3195');
+    // held claims stay out of the public text
+    const text = JSON.stringify(VIDEOS);
+    expect(text).not.toMatch(/2014|ESCRS|الأولى من نوعها|best surgical/i);
+  });
+
+  test('registry: the three sections are published; a gallery without approved photos would leave every list', () => {
+    expect(validateSections()).toEqual([]);
+    const real = createRouting();
+    for (const k of KEYS) expect(real.SECTION_KEYS).toContain(k);
+    const list = SECTIONS.map((s) => (s.id === 'gallery' ? { ...s, visibility: UNPUBLISHED } : s));
+    const r = createRouting(list);
+    expect(r.PAGES).toHaveLength(real.PAGES.length - 2);
+    expect(r.PAGES.some((p) => p.page === 'gallery')).toBe(false);
+    expect(r.parseRoute('gallery/')).toMatchObject({ page: 'home', known: false }); // an unknown address, like any other
+    expect(r.pathFor('en', null, 'gallery')).toBe('en/'); // a link to it resolves to the home page, never a dead link
+    expect(headerNav(list).map((s) => s.id)).not.toContain('gallery');
+    expect(drawerNav(list).map((s) => s.id)).not.toContain('gallery');
+    expect(footerNav(list).map((s) => s.id)).not.toContain('gallery');
+  });
+});
+
+test.describe('photo gallery', () => {
+  test('prerendered without JavaScript: all photos, alt text, reserved sizes, first image high priority and the rest lazy, a link to each full photo', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    for (const lang of LANGS) {
+      await page.goto(url(lang, 'gallery'));
+      await expect(page.locator('main h1')).toHaveText(lang === 'ar' ? 'محطات من مسيرتي العلمية والمهنية' : 'Milestones from My Scientific and Professional Journey');
+      await expect(page.locator('.gal-item')).toHaveCount(18);
+      await expect(page.locator('.gal-filter')).toBeHidden(); // its buttons need JavaScript
+      await expect(page.locator('.gal-box')).toHaveCount(0); // the viewer is never prerendered
+      const imgs = await page.$$eval('.gal-item img', (xs) => xs.map((i) => ({ alt: i.alt, w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading, prio: i.getAttribute('fetchpriority'), srcset: i.srcset, sizes: i.sizes })));
+      for (const [n, i] of imgs.entries()) { if (n === 0) expect(i.lazy).not.toBe('lazy'); else expect(i.lazy).toBe('lazy'); expect(i.prio).toBe(n === 0 ? 'high' : null); expect(i.alt.length).toBeGreaterThan(10); expect(+i.w).toBeGreaterThan(0); expect(+i.h).toBeGreaterThan(0); expect(i.srcset).toMatch(/ 480w, /); expect(i.sizes).toBeTruthy(); }
+      const hrefs = await page.$$eval('.gal-thumb', (xs) => xs.map((a) => a.getAttribute('href')));
+      expect(hrefs).toEqual(publishedPhotos().map((p) => p.image));
+      await expect(page.locator('.gal-item').first().locator('.gal-title')).toHaveText(GALLERY[0].title[lang]);
+    }
+    await ctx.close();
+  });
+
+  test('filter: All and the two categories that have photos, with counts; the grid follows', async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(url('en', 'gallery'));
+    await page.locator('.gal.is-enhanced').waitFor();
+    const chips = page.locator('.gal-chip');
+    await expect(chips).toHaveCount(3);
+    await expect(page.locator('.gal-chip[data-cat="operating-room"]')).toHaveCount(0);
+    const meetings = GALLERY.filter((p) => p.category === 'meetings').length;
+    await expect(page.locator('.gal-chip[data-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.gal-chip[data-cat="meetings"]').click();
+    await expect(page.locator('.gal-chip[data-cat="meetings"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.gal-item')).toHaveCount(meetings);
+    await expect(page.locator('.gal-status')).toHaveText(`${meetings} photos`);
+    await expect(page.locator('.gal-chip[data-cat="meetings"]')).toBeFocused();
+    // the viewer walks the filtered set only
+    await page.locator('.gal-thumb').first().click();
+    await expect(page.locator('.gal-pos')).toContainText(`1 / ${meetings}`);
+    await page.keyboard.press('Escape');
+    await page.locator('.gal-chip[data-cat="all"]').click();
+    await expect(page.locator('.gal-item')).toHaveCount(18);
+    expect(errors).toEqual([]);
+  });
+
+  for (const lang of LANGS) {
+    test(`viewer (${lang}): dialog, caption, n / total, arrow keys, Home/End, focus kept inside and restored`, async ({ page }) => {
+      const errors = errorsOf(page);
+      await page.goto(url(lang, 'gallery'));
+      await page.locator('.gal.is-enhanced').waitFor();
+      const startUrl = page.url();
+      const opener = page.locator('.gal-thumb').nth(1);
+      await opener.click();
+      const box = page.locator('.gal-box');
+      await expect(box).toBeVisible();
+      await expect(box).toHaveJSProperty('open', true);
+      await expect(page.locator('.gal-x')).toBeFocused();
+      await expect(box).toHaveAttribute('aria-labelledby', /-title$/);
+      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await expect(page.locator('.gal-box-title')).toHaveText(GALLERY[1].title[lang]);
+      await expect(page.locator('.gal-box-text')).toHaveText(GALLERY[1].caption[lang]);
+      await expect(page.locator('.gal-box-img')).toHaveAttribute('alt', GALLERY[1].alt[lang]);
+      // the image is whole, inside the viewport, and does not cover the caption
+      const geo = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const c = document.querySelector('.gal-box-cap').getBoundingClientRect(); return { iBottom: i.bottom, cTop: c.top, iTop: i.top, vh: innerHeight }; });
+      expect(geo.iBottom).toBeLessThanOrEqual(geo.cTop + 1);
+      expect(geo.iTop).toBeGreaterThanOrEqual(0);
+      // "next" is ArrowRight in English and ArrowLeft in Arabic
+      await page.keyboard.press(lang === 'ar' ? 'ArrowLeft' : 'ArrowRight');
+      await expect(page.locator('.gal-pos')).toContainText('3 / 18');
+      await page.keyboard.press(lang === 'ar' ? 'ArrowRight' : 'ArrowLeft');
+      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await page.keyboard.press('End');
+      await expect(page.locator('.gal-pos')).toContainText('18 / 18');
+      await page.locator('.gal-next').click();
+      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await page.keyboard.press('Home');
+      // Tab and Shift+Tab never leave the viewer
+      for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+        await page.keyboard.press(key);
+        expect(await page.evaluate(() => Boolean(document.activeElement && document.activeElement.closest('.gal-box')))).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect(box).toBeHidden();
+      await expect(opener).toBeFocused();
+      expect(page.url()).toBe(startUrl);
+      await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+      expect(await page.evaluate(() => document.documentElement.classList.contains('dialog-open'))).toBe(false);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('the browser Back button closes the viewer and stays on the page; closing returns the history entry', async ({ page }) => {
+    await page.goto(url('ar', 'gallery'));
+    await page.locator('.gal.is-enhanced').waitFor();
+    const before = await page.evaluate(() => history.length);
+    await page.locator('.gal-thumb').nth(4).click();
+    await expect(page.locator('.gal-box')).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(page.locator('.gal-box')).toBeHidden();
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+    expect(new URL(page.url()).pathname).toMatch(/\/gallery\/$/);
+    await expect(page.locator('.gal-thumb').nth(4)).toBeFocused();
+    // closed with the button: the viewer's own history entry is removed again, so Back then leaves the page as usual
+    await page.locator('.gal-thumb').nth(2).click();
+    await page.locator('.gal-x').click();
+    await expect(page.locator('.gal-box')).toBeHidden();
+    await page.waitForFunction(() => !(history.state && history.state.galViewer));
+    expect(await page.evaluate(() => history.length)).toBeGreaterThanOrEqual(before);
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+  });
+
+  test('swipe changes photo (mirrored in Arabic); a short drag settles back', async ({ page }) => {
+    for (const [lang, forwardDx] of [['en', -160], ['ar', 160]]) {
+      await page.goto(url(lang, 'gallery'));
+      await page.locator('.gal.is-enhanced').waitFor();
+      await page.locator('.gal-thumb').nth(0).click();
+      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      const f = await page.locator('.gal-box-fig').boundingBox();
+      const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
+      const drag = async (dx) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx / 2, cy, { steps: 4 }); await page.mouse.move(cx + dx, cy, { steps: 4 }); await page.mouse.up(); };
+      await drag(forwardDx);
+      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await drag(-forwardDx);
+      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await drag(forwardDx / 8); // 20 px: not a swipe
+      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await page.keyboard.press('Escape');
+    }
+  });
+});
+
+test.describe('research', () => {
+  const ready = async (page, lang) => { await page.goto(url(lang, 'research')); await page.locator('#research-root.is-enhanced').waitFor(); };
+  const shownIds = (page) => page.$$eval('.rs-item:not([hidden])', (xs) => xs.filter((x) => !x.closest('[hidden]')).map((x) => x.id));
+
+  test('timeline newest first, honest counts, links only for verified records', async ({ page }) => {
+    await ready(page, 'en');
+    expect(await page.$$eval('.rs-year', (xs) => xs.map((x) => +x.dataset.year))).toEqual([2025, 2023, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2013]);
+    expect(await shownIds(page)).toEqual(researchNewestFirst().map((r) => r.id));
+    await expect(page.locator('.rs-stats dd').nth(0)).toHaveText('19');
+    await expect(page.locator('.rs-stats dd').nth(1)).toHaveText('13');
+    const links = await page.$$eval('.rs-link', (xs) => xs.map((a) => ({ id: a.closest('.rs-item').id, href: a.href, target: a.target, rel: a.rel })));
+    expect(links.map((l) => l.id).sort()).toEqual([...VERIFIED].sort());
+    for (const l of links) {
+      expect(l.href).toBe(researchUrl(RESEARCH.find((r) => r.id === l.id)));
+      expect(l.target).toBe('_blank');
+      expect(l.rel).toContain('noopener');
+      expect(l.rel).toContain('noreferrer');
+    }
+    for (const id of PENDING) {
+      const item = page.locator(`#${id}`);
+      await expect(item.locator('a')).toHaveCount(0);
+      await expect(item.locator('.rs-pending')).toContainText('publication record being confirmed');
+      expect(await item.innerText()).not.toMatch(/doi|10\.\d{4}/i);
+    }
+    // the exact publication title, its journal and the verified year (R15 was supplied as 2017, published 2018)
+    const r15 = RESEARCH.find((r) => r.id === 'R15');
+    await expect(page.locator('#R15 .rs-pub-title')).toHaveText(r15.verified.title);
+    await expect(page.locator('#R15 .rs-pub-meta')).toContainText('2018');
+    await expect(page.locator('#R15').locator('xpath=ancestor::li[contains(@class,"rs-year")]')).toHaveAttribute('data-year', '2017');
+  });
+
+  test('search in Arabic and English, year and field filters, sort, live count, empty state', async ({ page }) => {
+    const errors = errorsOf(page);
+    await ready(page, 'ar');
+    const q = page.locator('#rs-q');
+    await q.fill('واردنبرغ');
+    expect(await shownIds(page)).toEqual(['R03', 'R08', 'R14']);
+    await expect(page.locator('.rs-count')).toHaveText('يُعرض 3 من 19');
+    await expect(page.locator('.rs-bar .rs-reset')).toBeVisible();
+    await q.fill('Waardenburg');
+    expect(await shownIds(page)).toEqual(['R03', 'R08', 'R14']);
+    await q.fill('كاهوك');
+    expect(await shownIds(page)).toEqual(['R05']);
+    await q.fill('');
+    await page.locator('#rs-year').selectOption('2017');
+    expect(await shownIds(page)).toEqual(['R12', 'R13', 'R14', 'R15']);
+    await expect(page.locator('.rs-year:not([hidden])')).toHaveCount(1);
+    await page.locator('#rs-cat').selectOption('genetics');
+    expect(await shownIds(page)).toEqual(['R14', 'R15']);
+    await page.locator('#rs-year').selectOption('');
+    expect(await shownIds(page)).toEqual(['R03', 'R08', 'R14', 'R15', 'R18']);
+    await page.locator('#rs-sort').selectOption('old');
+    expect(await shownIds(page)).toEqual(['R18', 'R14', 'R15', 'R08', 'R03']);
+    await page.locator('#rs-sort').selectOption('new');
+    // empty state: announced, with a way back
+    await q.fill('zzzz');
+    await expect(page.locator('.rs-empty')).toBeVisible();
+    await expect(page.locator('.rs-count')).toHaveText('لا توجد نتائج');
+    await expect(page.locator('.rs-count')).toHaveAttribute('role', 'status');
+    await expect(page.locator('.rs-years')).toBeHidden();
+    await page.locator('.rs-empty [data-rs-reset]').click();
+    expect(await shownIds(page)).toHaveLength(19);
+    await expect(q).toBeFocused();
+    await expect(page.locator('#rs-cat')).toHaveValue('');
+    expect(errors).toEqual([]);
+  });
+
+  test('English search matches topics, titles and journals; the search survives a language switch cleanly', async ({ page }) => {
+    await ready(page, 'en');
+    await page.locator('#rs-q').fill('retinitis');
+    expect(await shownIds(page)).toEqual(['R15']);
+    await page.locator('#rs-q').fill('BMC Ophthalmology');
+    expect(await shownIds(page)).toEqual(['R17']);
+    await expect(page.locator('.rs-count')).toHaveText('Showing 1 of 19');
+    await page.locator('.lang-switch').first().click();
+    await page.locator('#research-root.is-enhanced').waitFor();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    expect(await shownIds(page)).toHaveLength(19);
+  });
+
+  test('ScholarlyArticle structured data only for the 13 verified records', async ({ request }) => {
+    for (const lang of LANGS) {
+      const html = await (await request.get(url(lang, 'research'))).text();
+      const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+      const page = graph.find((n) => n['@type'] === 'CollectionPage');
+      const items = page.mainEntity.itemListElement.map((i) => i.item);
+      expect(items.every((i) => i['@type'] === 'ScholarlyArticle')).toBe(true);
+      expect(items.map((i) => i.headline).sort()).toEqual(verifiedResearch().map((r) => r.verified.title).sort());
+      for (const i of items) expect(i.url).toMatch(/^https:\/\/(pubmed|doi)/);
+    }
+  });
+});
+
+test.describe('video library', () => {
+  test('each card is one real link to the canonical YouTube URL, new tab, safe rel, labelled as opening YouTube', async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(url('en', 'videos'));
+    const cards = page.locator('a.vcard');
+    await expect(cards).toHaveCount(5);
+    const meta = await cards.evaluateAll((xs) => xs.map((a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel })));
+    expect(meta.map((m) => m.href)).toEqual(VIDEO_IDS.map((id) => `https://www.youtube.com/watch?v=${id}`));
+    for (const m of meta) { expect(m.target).toBe('_blank'); expect(m.rel).toContain('noopener'); expect(m.rel).toContain('noreferrer'); }
+    for (const v of VIDEOS) await expect(page.getByRole('link', { name: new RegExp(`${v.title.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*YouTube.*new tab`) })).toHaveCount(1);
+    // the whole card is the target: its image, title and footer all belong to the link
+    for (const sel of ['.vcard-media', '.vcard-title', '.vcard-foot']) {
+      const hit = await page.locator(`a.vcard >> nth=1`).locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return at && at.closest('a.vcard') && at.closest('a.vcard').getAttribute('href'); });
+      expect(hit, sel).toBe(`https://www.youtube.com/watch?v=${VIDEO_IDS[1]}`);
+    }
+    // V03: the labelled fallback instead of an image of a patient
+    await expect(page.locator('a.vcard[data-video="V03"] img')).toHaveCount(0);
+    await expect(page.locator('a.vcard[data-video="V03"] .vcard-fallback')).toContainText('privacy');
+    // surgical footage notice, on the page and on every card
+    await expect(page.locator('.vid-notice')).toContainText('surgical footage');
+    await expect(page.locator('.vcard-flag')).toHaveCount(5);
+    // nothing from YouTube is embedded or loaded
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(await page.$$eval('script[src], img[src], link[href]', (xs) => xs.map((x) => x.src || x.href).filter((u) => /youtube|ytimg|google/.test(u)))).toEqual([]);
+    await expect(page.locator('.vid-more a')).toHaveAttribute('href', YOUTUBE_CHANNEL);
+    expect(errors).toEqual([]);
+  });
+
+  test('clicking a card opens YouTube in a new tab without an opener', async ({ page, context }) => {
+    await context.route('https://www.youtube.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    await page.goto(url('ar', 'videos'));
+    const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('a.vcard').first().locator('.vcard-title').click()]);
+    await popup.waitForLoadState();
+    expect(popup.url()).toBe(`https://www.youtube.com/watch?v=${VIDEO_IDS[0]}`);
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'videos');
+  });
+});
+
+test.describe('home page teasers', () => {
+  test('one compact band in chapter 04: three photos, the three newest topics, video titles without images', async ({ page }) => {
+    for (const lang of LANGS) {
+      await page.goto(lang === 'en' ? '/en/' : '/');
+      const j = page.locator('#profile .journey');
+      await expect(j).toHaveCount(1);
+      await expect(j.locator('.jr-photo img')).toHaveCount(3);
+      expect(await j.locator('.jr-research .jr-year').allInnerTexts()).toEqual(['2025', '2023', '2021']);
+      await expect(j.locator('.jr-videos img')).toHaveCount(0);
+      const vids = await j.locator('.jr-videos a.jr-video').evaluateAll((xs) => xs.map((a) => [a.getAttribute('href'), a.target, a.rel]));
+      expect(vids).toHaveLength(3);
+      for (const [href, target, rel] of vids) { expect(href).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/); expect(target).toBe('_blank'); expect(rel).toContain('noopener'); }
+      for (const k of KEYS) await expect(j.locator(`a.jr-all[href$="${pathFor(lang, null, k)}"]`)).toHaveCount(1);
+    }
+  });
+});
+
+test.describe('navigation, breadcrumbs, sitemap and hreflang', () => {
+  test('sitemap, canonical, hreflang, titles and breadcrumbs for the six new pages', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    const home = await (await request.get('/')).text();
+    const canonAr = home.match(/<link rel="canonical" href="([^"]+)">/)[1];
+    const abs = (l, k) => new URL(pathFor(l, null, k), canonAr).href;
+    const llms = await (await request.get('/llms.txt')).text();
+    for (const k of KEYS) {
+      expect(llms).toContain(`/${k}/`);
+      for (const lang of LANGS) {
+        expect(sitemap).toContain(`<loc>${abs(lang, k)}</loc>`);
+        const html = await (await request.get(url(lang, k))).text();
+        expect(html).toContain(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"`);
+        expect(html).toContain(`<link rel="canonical" href="${abs(lang, k)}">`);
+        expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${abs('ar', k)}">`);
+        expect(html).toContain(`<link rel="alternate" hreflang="en" href="${abs('en', k)}">`);
+        expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${abs('ar', k)}">`);
+        const title = html.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, '&');
+        expect(title).toBe(pageMeta(lang, null, k).title);
+        const crumbs = [...html.matchAll(/<nav class="crumbs"[\s\S]*?<\/nav>/g)][0][0];
+        for (const c of breadcrumbFor(lang, null, k)) expect(crumbs).toContain(c.name);
+      }
+    }
+  });
+
+  test('desktop header: one "Journey" disclosure with the three pages; Escape and an outside click close it', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto('/en/');
+    const group = page.locator('#site-header .nav-group');
+    const summary = group.locator('summary');
+    await expect(summary).toBeVisible();
+    await expect(group.locator('.nav-menu')).toBeHidden();
+    await summary.click();
+    await expect(group.locator('.nav-menu a')).toHaveText(['Photo Gallery', 'Research', 'Video Library']);
+    await page.keyboard.press('Escape');
+    await expect(group.locator('.nav-menu')).toBeHidden();
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(group.locator('.nav-menu')).toBeVisible();
+    await page.locator('main h1').click();
+    await expect(group.locator('.nav-menu')).toBeHidden();
+    await summary.click();
+    await group.locator('.nav-menu a[data-section="research"]').click();
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'research');
+    await expect(page.locator('#site-header .nav-group')).toHaveClass(/is-active/);
+    await expect(page.locator('#site-header .nav-links a[data-section="research"]')).toHaveAttribute('aria-current', 'page');
+    // seven header items still fit beside the wordmark at the narrowest desktop width
+    for (const w of [1180, 1280, 1366]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      for (const lang of ['/en/', '/']) {
+        await page.goto(lang);
+        const fit = await page.evaluate(() => { const t = document.querySelector('.wordmark-text'); const b = document.querySelector('.btn-header-book'); return { word: t.scrollWidth - t.clientWidth, book: b.getBoundingClientRect().height, sw: document.documentElement.scrollWidth - innerWidth }; });
+        expect(fit.word, `${w} ${lang} wordmark clipped`).toBeLessThanOrEqual(4);
+        expect(fit.book, `${w} ${lang} booking button wraps`).toBeLessThanOrEqual(46);
+        expect(fit.sw).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  test('phone menu lists the three pages under About', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('.mobile-menu-btn').click();
+    const subs = page.locator('#mobile-nav .drawer-links a.drawer-sub');
+    await expect(subs).toHaveCount(3);
+    expect(await subs.evaluateAll((xs) => xs.map((a) => a.dataset.section))).toEqual(KEYS);
+    await subs.nth(2).click();
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'videos');
+  });
+});
+
+test.describe('accessibility and small screens', () => {
+  for (const theme of ['light', 'dark']) {
+    for (const k of KEYS) {
+      test(`axe ${theme} ${k} (AR and EN)`, async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.addInitScript((t) => { try { localStorage.setItem('theme', t); } catch { /* ignore */ } }, theme);
+        for (const lang of LANGS) {
+          await page.goto(url(lang, k));
+          await page.locator(`main[data-page="${k}"]`).waitFor();
+          if (k === 'gallery') await page.locator('.gal.is-enhanced').waitFor();
+          if (k === 'research') await page.locator('#research-root.is-enhanced').waitFor();
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+          const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+          expect(r.violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), `${lang} ${k} ${theme}`).toEqual([]);
+          if (k === 'gallery') { // and the open viewer
+            await page.locator('.gal-thumb').first().click();
+            await page.locator('.gal-box[open]').waitFor();
+            await page.waitForTimeout(400);
+            const v = await new AxeBuilder({ page }).include('.gal-box').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+            expect(v.violations.map((x) => x.id), `${lang} viewer ${theme}`).toEqual([]);
+            await page.keyboard.press('Escape');
+          }
+        }
+      });
+    }
+  }
+
+  test('no horizontal scrolling at 320 px (pages, home teasers and the open viewer)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const lang of LANGS) {
+      for (const p of ['', ...KEYS.map((k) => pathFor('ar', null, k))]) {
+        await page.goto(`/${lang === 'en' ? 'en/' : ''}${p}`);
+        await page.locator('main h1').waitFor();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} /${p}`).toBeLessThanOrEqual(320);
+      }
+      await page.goto(url(lang, 'gallery'));
+      await page.locator('.gal.is-enhanced').waitFor();
+      await page.locator('.gal-thumb').nth(8).click(); // a portrait photo
+      await page.locator('.gal-box[open]').waitFor();
+      const r = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const x = document.querySelector('.gal-x').getBoundingClientRect(); return { right: i.right, left: i.left, xRight: x.right }; });
+      expect(r.left).toBeGreaterThanOrEqual(0);
+      expect(r.right).toBeLessThanOrEqual(320);
+      expect(r.xRight).toBeLessThanOrEqual(320);
+      await page.keyboard.press('Escape');
+    }
+  });
+});
