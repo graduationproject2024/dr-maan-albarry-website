@@ -108,3 +108,7 @@ CPU layer, first pass: 621 passed, 1 failed, 20 skipped. The failure:
 - Status: FS-10 stays **open (P3, test only)**: not reproduced; the root cause is not proven.
 
 **Run 3 result: GPU layer green; CPU layer green on the rerun, with one intermittent test-only failure (FS-10) in the first pass.**
+
+## Release GPU run for PR #8 (2026-12-06)
+
+Code `c83eac3` (CodeQL fixes on top of `d9d42cc`). GPU layer: **437 passed, 0 failed, 4 skipped** (22.9 min). The later commit `05629d3` only widens the CSP-hash regex in `scripts/prerender.mjs` and its test; a check of the built pages with the new pattern found all 37 listing exactly their inline-script hashes. PR #8 checks at `05629d3`: verify gate (type check, build, gate tests), CodeQL, Semgrep, Gitleaks, OSV, ZAP all passed.
