@@ -1,6 +1,6 @@
 # Execution checkpoint — Phase 2 final closure
 
-First written 2026-11-24 (latest update 2026-12-06 at the end). Branch `feat/phase-2-final-closure` (from main `4e55b40`), draft PR #6.
+First written 2026-11-24 for branch `feat/phase-2-final-closure` (from main `4e55b40`), draft PR #6, since merged and live (`e87ca05`). The current branch is `feat/pre-phase-3-closure`; latest updates at the end.
 
 ## Done
 - Baseline: main `4e55b40` deployed by run 45242684926 (success). Last full regression 45169661762 (on PR-#3 code): 52 failed, 3 flaky, 788 passed, 24 skipped — mostly 3D timeouts on Linux SwiftShader, job near its 2 h cap (BUG-C01).

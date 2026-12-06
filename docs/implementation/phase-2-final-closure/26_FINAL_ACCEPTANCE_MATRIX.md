@@ -1,6 +1,6 @@
 # Final acceptance matrix (brief §48)
 
-Updated 2026-12-06 for the release candidate `d9d42cc` on `feat/pre-phase-3-closure` (later commits are documents only). Live: `e87ca05`.
+Updated 2026-12-06 for the release candidate `d9d42cc` on `feat/pre-phase-3-closure` (later commits are documents or test diagnostics only). Live: `e87ca05`.
 "Not live" means: built and tested on the branch, waiting for the owner's push / merge / deploy instruction (24).
 The 2026-11-28 version of this table described PR #6 and is superseded.
 

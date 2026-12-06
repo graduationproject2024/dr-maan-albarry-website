@@ -41,7 +41,7 @@ Sequence: comment `STATUS: DONE — VERIFIED` (id 6b116d823c67ed4436fe8400), the
 
 No card closed. Each card below got a dated evidence comment saying what was done on the branch, the evidence document and what is still open. No photos, captions, patient details or local paths were posted.
 
-| Card | Comment says | Why it stays open |
+| Card | Comment says | Why it stays open (for #27: why it stays complete) |
 |---|---|---|
 | #26 Lens Lab (REOPENED) | scene rebuilt, PF-01, CL-15; 33, 18, 19 | owner realism acceptance, W-1…W-6, real phone, deploy |
 | #10 procedure animations (REOPENED) | cameras v3 64/64; 34, 18, 19 | CAM-1…CAM-4, owner composition acceptance, deploy |
@@ -52,6 +52,6 @@ No card closed. Each card below got a dated evidence comment saying what was don
 | #2 security | npm audit 0, CSP, CL-16, Opus audit | GitHub scanners after push; headers (#3) |
 | #32 clinical profile | new sections; About vs Research finding | photos, claims, physician review, deploy |
 | #22 physician review | W-1…W-6, CAM-1…CAM-4 added | Dr. Maan |
-| #27 stability (FS-10) | subpath test result of 19 run 3 | see that comment |
+| #27 stability (FS-10) | subpath test result of 19 run 3 | not reopened: #27 keeps its complete flag (its fixes are live); FS-10 is a test-only P3 tracked in 05 |
 
-#10 and #26 still carry Trello's complete flag from before the owner reopened them; the API cannot clear it, so the titles say "REOPENED 2026-11-30 … NOT live". Read-back: 22.
+Complete-flag history (card activity, read 2026-12-06): #10 was marked complete on 2026-11-28 with a "STATUS: DONE — VERIFIED" comment (PR #6 live); #26 on 2026-11-21 with a "CLOSING AS DONE (VERIFIED, engineering)" comment. The owner reopened both on 2026-11-30. They still carry the flag; the Trello tool in this session has no action to clear it, so the titles say "REOPENED 2026-11-30 … NOT live". Read-back: 22.

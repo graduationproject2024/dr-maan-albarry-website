@@ -10,7 +10,7 @@ Each line: the gate's own checklist, what is met, what is not, and where the evi
 - No misleading completion claims: the acceptance audit's findings were corrected (36 §"Audit findings"). Cards #10 and #26 carry a Trello complete flag that the API cannot clear; their titles say REOPENED.
 
 ## Gate B — Interactive experiences: PASS on the branch, with owner acceptance open
-- Lens Lab functional and visually reconstructed; moving scene and rendered optical changes shown in pixels (33). Five lens categories verified (33, tests).
+- Lens Lab functional and visually reconstructed; rendered optical changes shown in pixels (33). The scene itself is static: only the camera moves (guided tour), and realism is better than baseline but stylised, so "credible moving scene" is PARTIAL pending the owner. Five lens categories verified (33, tests).
 - Cataract reference preserved (not modified); every non-cataract stage reframed and checked on contact sheets: 64/64 PASS (34).
 - Light Journey improved and continuous playback verified (07, GPU layer).
 - Every simulator functional; anatomy details hidden by default; Before/After verified (08, 10, 34; GPU layer; Android 37/37 per AVD).
@@ -25,7 +25,7 @@ Each line: the gate's own checklist, what is met, what is not, and where the evi
 - P0: 0. P1: 0 (05). Actionable legacy engineering defects: 0; open P2/P3 performance items PF-01, PF-02 are documented with owner decisions (05, 17).
 
 ## Gate D — Quality: PARTIAL
-- Security: `npm audit` 0, CSP hash test, independent Opus security audit; GitHub scanners (CodeQL, Semgrep, Gitleaks, OSV, ZAP) last ran on PR #6 and must re-run after the push (15, 23).
+- Security: `npm audit` 0, CSP hash test, independent Opus security audit (2026-12-03, recorded in 35); GitHub scanners (CodeQL, Semgrep, Gitleaks, OSV, ZAP) last ran on PR #6 and must re-run after the push (15, 23).
 - Accessibility: axe 0 violations on 36 pages × 2 themes and the simulators (16). No real screen-reader session.
 - Performance measured (17).
 - Android: emulator only (18). iPhone Safari: not for this branch (needs a deploy).

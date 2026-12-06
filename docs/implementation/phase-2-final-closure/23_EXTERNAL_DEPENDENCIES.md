@@ -12,7 +12,7 @@ Updated 2026-12-06 for branch `feat/pre-phase-3-closure` (live: `e87ca05`). Each
 | Lens Lab realism level | owner asked for a realistic scene; result is better but stylised (33) | two realism passes, screen capture, independent comparison | Owner | no | accept, or name what must look more real |
 | Camera composition limits (34) | reviewer rates some rows less balanced than cataract | every stage centred, 64/64 pass | Owner | no | accept or point at rows |
 | 390-px home height budget raised (AR 10,900, EN 11,690) | the new teaser band | measured (35) | Owner | no | accept or ask to trim |
-| Photo #13 event name, #18 month, #19 society name | captions kept neutral where unsure (30) | public text avoids the uncertain parts | Owner | no | send the correct wording |
+| Photo #13 event name, #18 month, #19 society name | captions kept neutral where unsure (30; #19 society name: 35) | public text avoids the uncertain parts | Owner | no | send the correct wording |
 | Photos #16 / #17 | show a patient; private until specific consent | kept out of repo, build, tests, Trello | Owner / patient | no | written consent, or leave private |
 | 39 unnumbered photos | no captions (30) | none published | Owner | no | send captions for any to publish |
 | Research R02 (author name), R08/R14 (same work?), R10/R11 (journal), R01/R16 (not found) (31) | no invented citations | shown without links | Owner / Dr. Maan | no | send DOI / PMID or confirm |
@@ -24,4 +24,6 @@ Updated 2026-12-06 for branch `feat/pre-phase-3-closure` (live: `e87ca05`). Each
 | Domain + header-capable host | security headers, canonical URLs (15) | in-page CSP with script hashes | Owner (purchase) | no | buy / point a domain |
 | Cards #7, #8, #9 | empty cards, no requirements | — | Owner | no | define or cancel |
 | PF-02 home JS split (+16 KiB) | performance item, deferred (17) | measured | Owner (priority) | no | decide whether to do it now |
+| Type checking of the application JavaScript | `tsc` checks only two unused template `.ts` files; the app JS is not type-checked (25 Gate C) | claim withdrawn | Owner (priority) | no | decide whether to enable `checkJs` and fix what it finds |
+| Local machine paths in older tracked docs and Git history | older evidence docs name local folders (35); history keeps them even if the files change | removed from the closure docs (02, 17, 29); older docs left as written | Owner | no | accept, or ask for a docs cleanup (a history rewrite needs its own decision) |
 | A stray local folder and old local worktrees (named in the chat, not here) | machine tidy-up, outside the repo | listed, not deleted | Owner | no | delete by hand or say "clean up" |

@@ -1,6 +1,6 @@
 # Photo asset mapping and publication status (2026-11-30)
 
-**Source:** the owner's local folder `صور د.معن` and the owner's caption list (20 numbered captions). Images are mapped by their file number (`1.jpeg` … `20.jpeg`), not by alphabetical order. A private intake register outside Git holds the file names, SHA-256 hashes, sizes and raw captions.
+**Source:** the owner's photo folder and the owner's caption list (20 numbered captions). Images are mapped by their file number (`1.jpeg` … `20.jpeg`), not by alphabetical order. A private intake register outside Git holds the file names, SHA-256 hashes, sizes and raw captions.
 
 **Folder contents:**
 - 59 images: 20 numbered and 39 unnumbered WhatsApp exports.

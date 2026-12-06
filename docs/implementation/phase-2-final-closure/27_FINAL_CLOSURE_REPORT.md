@@ -3,7 +3,7 @@
 Updated 2026-12-06. Supersedes the 2026-11-28 report on PR #6. Verdicts (§50) and the GO / NO-GO decision: 36.
 
 ## A. Repository
-- Working branch `feat/pre-phase-3-closure`, local only; HEAD = documents on top of release candidate `d9d42cc`.
+- Working branch `feat/pre-phase-3-closure`, local only; HEAD = documents on top of release candidate `d9d42cc` (later commits: documents and the test-diagnostics commit `cf01259`).
 - Relevant commits: content sections merge `530e19e` (+ `d1cc20e`, `cf5ea00`); cameras v3; Lens Lab rebuild; PF-01 `1b3ebdb`, `87b3efb`; PF-02 `48e4e18`, `d9b75e0`; CL-14 `49fde33`; CL-16 `dcd671a`; CL-15 `a2d7109`, `d9d42cc`; Android harness `eeaf6d9`.
 - Production: `e87ca05`. CI: not run on this branch (not pushed). Deployment: not authorized (24).
 
@@ -14,11 +14,12 @@ Updated 2026-12-06. Supersedes the 2026-11-28 report on PR #6. Verdicts (§50) a
 - Remaining actionable legacy engineering requirements: **0**. Remaining items are external (23).
 
 ## C. Defects (05)
+The table counts the CL- and PF- items of this pass. Earlier-register items rechecked in 05 are resolved: BUG-C01 (P2, CI layer split), BUG-05 (P2, font shift), BUG-SIM-14 (P3, ICL tuck).
 | Severity | Found | Fixed | Retested | Remaining | Externally blocked |
 |---|---|---|---|---|---|
 | P0 | 0 | 0 | — | 0 | 0 |
 | P1 | 5 (CL-01, 02, 04, 08, 14) | 5 | 5 | 0 | 0 |
-| P2 | 8 (CL-03, 05, 06, 07, 09, 10, 16; PF-01) | 8 | 8 | 0 | PF-01 real-phone timing check |
+| P2 | 8 (CL-03, 05, 06, 07, 09, 10, 16; PF-01) | 8 (PF-01 fixed in code) | 8 | PF-01 open until timed on a real phone | PF-01 real-phone timing check |
 | P3 | 5 (CL-11, 12, 13, 15; PF-02) | 4 + PF-02 improved | 5 | PF-02 (gallery LCP 2.6 s vs 2.5 s; JS split deferred) | owner priority |
 Test-only, open: FS-10 (subpath test under full-suite load), once in run 3; see 19.
 
@@ -29,7 +30,7 @@ Test-only, open: FS-10 (subpath test under full-suite load), once in run 3; see 
 
 ## E. AI Kitchen (02, 28)
 - Models: Opus (main session, `frontend-specialist`, `medical-3d-specialist`, `security-auditor`, `reviewer`, `acceptance-auditor`), Sonnet (`implementer`, `test-runner`, `cross-model-reviewer`, research agent). Haiku: configured, not used.
-- Independent reviews: every Opus implementation reviewed by Sonnet, the Sonnet PF-02 work by Opus, final acceptance by an Opus auditor.
+- Independent reviews: the Opus feature work (content sections, cameras, Lens Lab, PF-01, CL-14, CL-15) reviewed by Sonnet; the Sonnet PF-02 work by Opus; final acceptance by an Opus auditor, plus a re-check of these documents. Not independently reviewed: the main session's fixes after the Opus security audit, the CL-16 CSP fix (`dcd671a`, covered by `csp-hashes.spec.js`) and the Android harness fix `eeaf6d9` (28).
 - Escalation: camera rows accepted by a reviewer were rejected on the contact sheets and re-authored (same model, stronger brief).
 - Token / cost measurements: not available to the session. Fable: never configured, required or invoked.
 

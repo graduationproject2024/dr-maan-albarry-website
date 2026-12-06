@@ -10,8 +10,8 @@ Date: 2026-12-06. Brief: the owner's pre-Phase-3 master brief of 2026-11-30 (kep
 
 | Item | Value |
 |---|---|
-| Branch | `feat/pre-phase-3-closure` (48 commits on top of live `e87ca05`) |
-| Release candidate (code) | `d9d42cc`; later commits are documents only |
+| Branch | `feat/pre-phase-3-closure` (50+ commits on top of live `e87ca05`) |
+| Release candidate (code) | `d9d42cc`; later commits are documents or test diagnostics only (`cf01259`) |
 | Live / production | `e87ca05` (PR #7, deploy run 46173704851, 2026-11-28) |
 | Pushed / PR | no / none: waits for the owner |
 | CI on this branch | none yet (needs the push); local GPU + CPU layers instead (19) |
@@ -22,7 +22,7 @@ Date: 2026-12-06. Brief: the owner's pre-Phase-3 master brief of 2026-11-30 (kep
 | Gate | Result | What is missing |
 |---|---|---|
 | A Historical completion | PASS (engineering) | external items only (23) |
-| B Interactive experiences | PASS on branch | owner acceptance: Lens Lab realism, camera composition; physical phones |
+| B Interactive experiences | PASS on branch, except a moving scene (PARTIAL: static scene, camera tour) | owner acceptance: Lens Lab realism, camera composition; physical phones |
 | C Engineering | PASS with one test-only flake (FS-10, 19 run 3) | type check covers only two template files (claim withdrawn; owner decision on `checkJs`) |
 | D Quality | PARTIAL | GitHub scanners after the push; physical Android; iPhone Safari after deploy; screen reader |
 | E Content | PASS with external items | owner answers in 23 |
@@ -62,7 +62,7 @@ Lens Lab visible state changes (33): every lens category × distance × lighting
 | All surgical simulators verified | YES | 08, 34, 19 GPU layer, 18 (37/37 per AVD) |
 | Cataract reference preserved | YES | 34 (`src/cataract-sim/**` not modified) |
 | All non-cataract stages camera-corrected and visually reviewed | YES | 34 (64/64, contact sheets, independent review) |
-| Lens Lab realistic moving scene and meaningful optical interaction verified | YES | 33 |
+| Lens Lab realistic moving scene and meaningful optical interaction verified | PARTIAL: optical interaction YES; the scene is static (only the camera moves, guided tour) and stylised; realism waits on the owner | 33 |
 | Photo gallery implemented | YES | 13, 35 |
 | Photo records accounted for | 20 / 20 | 30 |
 | Authorized gallery images integrated and published | 18 (blocked: #16, #17) | 30 |
@@ -84,7 +84,7 @@ Lens Lab visible state changes (33): every lens category × distance × lighting
 | Three-model AI Kitchen operating | PARTIAL (Opus and Sonnet used with independent reviews; Haiku configured but not used) | 02, 28 |
 | Fable dependency present | NO | 02, 28 |
 | Actionable legacy engineering requirements remaining | 0 | 04, 05 |
-| External acceptance blockers remaining | 20 items in 23 (owner, physician, clinic, devices) | 23 |
+| External acceptance blockers remaining | 23 items in 23 (owner, physician, clinic, devices) | 23 |
 | Phase 3 architecture ready | NO: no Phase 3 architecture work was started, by design (the brief forbids Phase 3 work before the gates) | — |
 | Phase 3 entry gates passed | CONDITIONAL | 25 |
 | Production deployment authorized | NO | 24 |
@@ -97,11 +97,12 @@ Independent Opus `acceptance-auditor`, read-only, on `d9d42cc`: **NO-GO** until 
 |---|---|
 | Final GPU + CPU run on the candidate not recorded | Run 3 recorded in 19 |
 | Stale or contradicting docs: 05, 15, 16, 18, 20, 21, 23–27, 29 | Rewritten or corrected (commits `8f665c6` and the handover commit); local machine paths removed from the closure docs |
-| Trello: no evidence comments for this pass; #26 / #10 complete flag contradicts reopening | Titles say REOPENED; evidence comments on 10 cards; full read-back (21, 22) |
+| Trello: no evidence comments for this pass; #26 / #10 complete flag contradicts reopening | Titles say REOPENED; evidence comments on 10 cards, each read back; board state read back (21, 22) |
 | Doc 28 incomplete | Completed (reviews, Android, CL-15, audit, Haiku not used, no Fable) |
 | "Type check PASS" is hollow: `tsc` covers only `src/main.ts` and `src/counter.ts` | Claim withdrawn (25 Gate C); `checkJs` listed as an owner priority decision (23) |
 | About page lists 6 papers, 4 not among the 19 research topics; "dropless" paper may be R02 | Recorded for the owner (23); not changed without the owner |
 | Owner authorization for push, merge, deploy absent | Stated as missing; nothing pushed |
+| Re-check of these documents (same auditor role, 2026-12-06): 13 defects (commit count, "documents only", blocker count, missing 23 rows, Lens Lab "moving scene" overstated, P2 remaining, #27 / #10 flag history, comment read-back on 2 of 10 cards, review coverage overstated, wrong citations, an old branch line, a folder name) | All 13 corrected; the other 8 card comments read back; verdict unchanged: CONDITIONAL |
 
 ## 7. Owner decisions needed (detail and smallest action in 23)
 
@@ -110,7 +111,7 @@ Independent Opus `acceptance-auditor`, read-only, on `d9d42cc`: **NO-GO** until 
 3. Lens Lab realism level: accept, or name what must look more real; check on your phone.
 4. Camera composition limits (34): accept or point at rows.
 5. 390-px home height budget raised by the new teaser band (AR 10,900, EN 11,690 px): accept or trim.
-6. Photo #13 event, #18 month, #19 society wording.
+6. Photo #13 event, #18 month (30), #19 society name (35).
 7. Photos #16 / #17: written patient consent, or keep private.
 8. Captions for any of the 39 unnumbered photos to publish.
 9. Research: R02 author name, R08 / R14 same work, R10 / R11 journal, R01 / R16 citation.
