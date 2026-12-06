@@ -55,8 +55,14 @@ async function osTap(selector) {
   // (2026-12-05, 360 px AVD): Near sat with its top 21 px under the fixed header, the tap focused it and the browser
   // rightly brought it out from under the header (a 20 px move), which a reader would have done before tapping.
   const free = (e) => { const b = e.getBoundingClientRect(); const x = b.left + b.width / 2; const hit = (y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h) || (e.control && h === e.control)); }; return hit(b.top + b.height / 2) && hit(b.top + 2) && hit(b.bottom - 2); };
-  await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); if (!isFree(e)) e.scrollIntoView({ block: 'nearest' }); }, free.toString());
-  await sleep(600);
+  // Not in plain view: the browser's 'nearest' first; if an edge is still under the stuck picture or the booking bar,
+  // the middle of the screen, as a reader scrolls before tapping. The last tapped control is blurred first, so its
+  // pointer-focus scroll margins do not apply to this scroll.
+  for (const block of ['nearest', 'center']) {
+    const moved = await loc.evaluate((e, [f, b]) => { const isFree = new Function('e', `return (${f})(e)`); if (isFree(e)) return false; document.activeElement?.blur?.(); e.scrollIntoView({ block: b }); return true; }, [free.toString(), block]);
+    if (!moved) break;
+    await sleep(600);
+  }
   const r = await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { x: b.left + b.width / 2, y: b.top + b.height / 2, dpr: devicePixelRatio, scrollY: Math.round(scrollY), free: isFree(e), coveredBy: h ? (h.id || h.className || h.tagName).toString().slice(0, 40) : null }; }, free.toString());
   if (!r.free) throw new Error(`"${selector}" is covered by ${r.coveredBy} after the browser brought it into view`);
   const { left, top } = webviewTop();

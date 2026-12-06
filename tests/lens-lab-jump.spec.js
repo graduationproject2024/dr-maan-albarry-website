@@ -79,6 +79,7 @@ for (const [lang, url, mid] of [['en', '/en/lens-lab/', /Mid/], ['ar', '/lens-la
     expect(box.y).toBeGreaterThan(0);
     expect(box.y).toBeLessThan(64);
     const y0 = await page.evaluate(() => scrollY);
+    await expect(page.locator('#site-header'), 'the header is away when the finger goes down').toHaveClass(/is-hidden/);
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.locator(`#${await label.getAttribute('for')}`)).toBeChecked();
     await settled(page);
