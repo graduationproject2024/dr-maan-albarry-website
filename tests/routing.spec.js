@@ -143,7 +143,9 @@ test.describe('Served from a subpath (GitHub Pages)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
     expect(errors).toEqual([]);
     // Late lazy-image requests may still be in the handler above: let them finish, so none is cut off when the context closes.
-    await page.unrouteAll({ behavior: 'wait' });
+    // Named step: a full-suite timeout on 2026-12-06 (FS-10) listed no pending action, which points here; the step name
+    // makes the next failure say so.
+    await test.step('wait for subpath requests still in the handler', () => page.unrouteAll({ behavior: 'wait' }));
     // nothing the page needed was lost: an abandoned request is never the page itself
     expect(abandoned.filter(r => r.type === 'document'), `abandoned: ${JSON.stringify(abandoned)}`).toEqual([]);
     if (abandoned.length) test.info().annotations.push({ type: 'abandoned requests', description: JSON.stringify(abandoned) });
