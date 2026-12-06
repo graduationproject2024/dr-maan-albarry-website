@@ -22,8 +22,9 @@ test('every built page lists exactly the hashes of its own inline scripts, witho
     expect(scriptSrc, f).not.toMatch(/'unsafe-inline'|'unsafe-eval'/);
     const listed = new Set(scriptSrc.match(/'sha256-[^']+'/g) || []);
     const needed = new Set();
-    for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
-      if (/\bsrc=/.test(attrs) || /application\/ld\+json/.test(attrs)) continue;
+    // Case-insensitive, and `</script >` allowed: HTML tag names are case-insensitive (CodeQL js/bad-tag-filter).
+    for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+      if (/\bsrc=/i.test(attrs) || /application\/ld\+json/i.test(attrs)) continue;
       needed.add(hashOf(body));
     }
     expect([...listed].sort(), f).toEqual([...needed].sort());
