@@ -16,7 +16,7 @@ Other updates (not closed):
 - #30 checklist: only "Push, PR, merge and deploy" ticked (PR #3 merged, deployed). Real-device QA and Dr. Maan's review of the 9 models stay unticked.
 - Correction comments 2026-11-24: #19, #21, #28, #30, #31, #32.
 
-Kept open, with reason:
+Kept open, with reason (snapshot of 2026-11-25; #28 was closed on 2026-12-03 below, and the current state of every card is in the 2026-12-06 read-back in 22):
 | Card | Why open |
 |---|---|
 | #2 security | scanners run and findings fixed (15_SECURITY_RESULTS.md); response headers need a host that can set them (#3) |

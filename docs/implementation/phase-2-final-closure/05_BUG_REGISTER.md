@@ -20,8 +20,9 @@
 | FS-10 | P3 | register | Breadcrumb under load | NOT REPRODUCIBLE (92 repeats) |
 | BUG-05 | P2 | register | Font layout shift | RESOLVED (+ CL-06) |
 | CL-14 | P1 | full run 2026-12-05 | Desktop: Back from home to a long page landed ~4,500 px high (Lenis clamped to the previous page's height; BUG-FS-01 class) | FIXED `49fde33` (doc 19) |
+| CL-16 | P2 | review 2026-12-03 | Prerender's CSP script-hash regex had a literal backspace, so every page also listed a hash for its external scripts (an empty-body hash); live since `69701dc` | FIXED `dcd671a` + `tests/csp-hashes.spec.js` |
 | CL-15 | P3 | Android Emulator 360 px, 2026-12-05 | Lens Lab: with the header slid away, a tap on a chip in the top 64 px moved the page (20 px on Chrome for Android, ~300 px in desktop Chromium): the root's scroll-padding stays when the header hides, and focusing the tapped radio scrolled it clear | FIXED (pointer focus no longer scrolls; keyboard focus margins unchanged) + `lens-lab-jump.spec.js` AR/EN |
-Open engineering defects: 0 known.
+Open engineering defects (updated 2026-12-06): **0 P0, 0 P1.** Open P2/P3 performance items, both measured and documented below: PF-01 (Lens Lab first picture on a throttled phone, fixed in code, real-phone timing open) and PF-02 (gallery LCP 2.6 s vs 2.5 s goal; +16 KiB home JS, split deferred).
 
 ## Recurrence check, 2026-12-03 (HEAD `01d96e2`, vs live `e87ca05`; details in `17_PERFORMANCE_RESULTS.md`)
 | ID | Result |

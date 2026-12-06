@@ -49,7 +49,7 @@ working. Its cost is paid only when the view changes; an unchanged view still co
 - `scene/street.js` — distance layer: a city street seen from a café terrace. Mixed-use buildings with framed windows,
   sills, balconies, split air-conditioning units and roof water tanks; shopfronts with lettered fascias (Arabic /
   English), glazing with interiors and striped awnings; interlocking pavers, kerbs, road markings, a zebra crossing with
-  a signal; date palms; street lamps; parked and moving sedans with bevelled bodies, glasshouses and wheels; the overhead
+  a signal; date palms; street lamps; parked sedans (nothing in the scene moves; only the camera moves, in the guided tour) with bevelled bodies, glasshouses and wheels; the overhead
   direction sign on a box truss (the far reading target, same size and place); a hazy skyline. Night and dim light: lit
   windows (each lamp a different warm tint), lit shopfronts, lamp light on the street, car lamps. The static layout is
   seeded, independent of lighting and language, merged into a few geometries per material and cached.

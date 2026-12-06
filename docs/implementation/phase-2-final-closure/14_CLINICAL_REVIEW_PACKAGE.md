@@ -33,6 +33,24 @@ Items below are new or changed medical representations, or long-open questions. 
 | R-09 | `ssim-ivt` | Injection site drawn; "affected area" wording |
 | C-* | Cataract 3D simulator stages, vision simulator 51 presets, anatomical plates | Review tools: `cataract-sim-preview.html?review=1`, `vision-sim-preview.html?review=1` (harness build). Card #22. |
 
+## A2. New in the pre-Phase-3 pass (2026-11-30 → 2026-12-06)
+Presentation and wording only; no anatomy, stage order, timing or clinical claim was changed. Details and pictures: 33 §4 (W-items) and 34 "Physician-review items" (cameras).
+
+| ID | Item | Where to look | Question |
+|---|---|---|---|
+| W-1 | Lens Lab laptop screen: post-operative instructions replaced by a neutral web page | 33 §4, `evidence/lens-lab-v2/` | OK to drop aftercare text from a picture that is not about aftercare? |
+| W-2 | Lens Lab phone screen: appointment reminder replaced by a neutral conversation | same | OK? |
+| W-3 | Guided tour labels ("Guided tour: near to far", Pause / Resume / Replay), AR + EN | same | Wording OK? |
+| W-4 | `?lens=toric` link now assumes the illustrative 1.5 D astigmatism already used by the Toric switch | same | OK? |
+| W-5 | Enhanced monofocal shown in the simple lens row beside monofocal, EDOF and trifocal (five categories visible) | same | OK? |
+| W-6 | Tour progress spoken to screen readers ("Tour: Near, 40 cm") | same | Wording OK? |
+| CAM-1 | CXL Before / After shown from the side, in section, cone beside the dashed normal-dome outline | 34 | Framing OK? |
+| CAM-2 | Intravitreal "exam" / "after": whole eye in section, back wall facing the viewer; view button "Retina and macula" | 34 | OK? |
+| CAM-3 | Section stages seen ~50° off the visual axis (thin layers seen slightly obliquely; visitor can turn and zoom) | 34 | Acceptable for teaching the layers? |
+| CAM-4 | Laser: epithelium drawn to scale is a thin line; draw it thicker, as for Descemet's membrane? (model change) | 34 | Keep to scale or thicken? |
+
+Also open for the owner, not the physician: the Lens Lab realism level (33) and the camera composition limits the reviewer noted (34).
+
 ## C. Content facts awaiting confirmation (card #32)
 EDOF year 2010 (first EDOF CE mark 2014); dropless-surgery paper citation; 25,000+ = operations he performed himself?; name of the association he first presided; evidence for each "first in Madinah / KSA" claim (shown as "since 2010" until then); new dry-eye guidance text.
 

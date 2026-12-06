@@ -30,7 +30,7 @@ Status meanings:
 | R18 | 2015 | verified | DOI 10.1016/j.jtumed.2015.08.004 | 2016 | genetics | Online 2015, issue 2016. |
 | R19 | 2013 | verified | PMID 24092995 | 2013 | retina |  |
 
-**Totals:** 19 supplied, 19 represented on the page, 13 linked to a verified publication record, 6 held (R01, R02, R10, R11, R14, R16).
+**Totals:** 19 supplied, 19 represented on the page, 13 verified and linked; 2 held (R02, R10) and 4 not found (R01, R11, R14, R16), shown without a link. (Corrected 2026-12-06: the totals called all six "held".)
 
 The page shows the exact published title only for the 13 verified records. The other 6 show the owner's topic summary with no link and no DOI.
 The private working matrix (queries, raw text) is kept outside Git.
