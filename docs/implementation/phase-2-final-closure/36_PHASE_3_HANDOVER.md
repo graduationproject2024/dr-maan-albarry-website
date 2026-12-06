@@ -13,8 +13,8 @@ Date: 2026-12-06. Brief: the owner's pre-Phase-3 master brief of 2026-11-30 (kep
 | Branch | `feat/pre-phase-3-closure` (50+ commits on top of live `e87ca05`) |
 | Release candidate (code) | `d9d42cc`; later commits are documents or test diagnostics only (`cf01259`) |
 | Live / production | `e87ca05` (PR #7, deploy run 46173704851, 2026-11-28) |
-| Pushed / PR | no / none: waits for the owner |
-| CI on this branch | none yet (needs the push); local GPU + CPU layers instead (19) |
+| Pushed / PR | yes (2026-12-06, owner: "Yes, push it") / PR #8 |
+| CI on this branch | PR #8: `verify` gate and security scanners (results on the PR); GPU layer local (19) |
 | Deployment | not authorized; none claimed (24, `release-status.json`) |
 
 ## 2. Gates A–H (detail in 25)
@@ -127,7 +127,7 @@ Independent Opus `acceptance-auditor`, read-only, on `d9d42cc`: **NO-GO** until 
 
 ## 8. What unlocks Phase 3
 
-1. Owner says "push it" → PR → CI (`verify.yml`) and `security.yml` green.
+1. Done 2026-12-06: pushed, PR #8. Remaining: CI (`verify.yml`) and `security.yml` green on PR #8.
 2. Owner says "merge it" → deploy run green → GPU layer recorded on the merge commit (CLAUDE.md).
 3. Owner accepts that physician review, physical-phone QA and the decisions above continue in parallel with Phase 3, or completes them first.
 

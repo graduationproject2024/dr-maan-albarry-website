@@ -48,10 +48,10 @@ Each line: the gate's own checklist, what is met, what is not, and where the evi
 - Actual usage, independent reviews and the acceptance audit recorded (28). Haiku agents were configured but not used in this pass (28 says why).
 
 ## Gate H — Release: NOT MET (owner action)
-- Release state accurate (24): live `e87ca05`; branch local, not pushed, no PR.
+- Release state accurate (24): live `e87ca05`; branch pushed 2026-12-06 on the owner's instruction, PR #8 open, not merged.
 - Clinical review: pending (`release-status.json`), stated truthfully.
-- Owner authorization: none yet for push, merge or deploy; none claimed.
+- Owner authorization: push given 2026-12-06 ("Yes, push it"); none yet for merge or deploy; none claimed.
 - Release candidate verified locally (19, 18). No deployment claimed.
 
 ## Verdict
-**CONDITIONAL.** Phase 3 feature development must not start until the owner authorizes the push, the PR's CI and security scanners are green, the owner authorizes merge and deploy, and a GPU run is recorded on the merge commit. Physician review, real-device QA and the owner decisions in 23 can run in parallel with Phase 3 only if the owner accepts that.
+**CONDITIONAL.** Phase 3 feature development must not start until the PR's CI and security scanners are green, the owner authorizes merge and deploy, and a GPU run is recorded on the merge commit. Physician review, real-device QA and the owner decisions in 23 can run in parallel with Phase 3 only if the owner accepts that.

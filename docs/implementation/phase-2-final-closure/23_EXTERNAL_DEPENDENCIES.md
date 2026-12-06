@@ -4,7 +4,7 @@ Updated 2026-12-06 for branch `feat/pre-phase-3-closure` (live: `e87ca05`). Each
 
 | Item | Why needed | What was done | Who | Blocks Phase 3? | Smallest action |
 |---|---|---|---|---|---|
-| Push the branch, open the PR | CI, security scanners and a reviewable PR | branch tested locally (19, 18) | Owner | yes (release baseline) | say "push it" |
+| Push the branch, open the PR | CI, security scanners and a reviewable PR | **done 2026-12-06** (owner: "Yes, push it"): PR #8 | — | — | — |
 | Merge + deploy | publishes this pass | GPU + CPU runs on the candidate (19) | Owner | yes (release baseline) | say "merge it" after the PR is green |
 | Security scanners on this branch (CodeQL, Semgrep, Gitleaks, OSV, ZAP) | last full scan was before PF-01/PF-02/CL-14/CL-15 (15, 35) | `npm audit` clean; CSP hash test; Opus security audit on `78c6764` | Orchestrator after the push | no (parallel) | run `security.yml` on the PR |
 | Real iPhone Safari + physical Android of this build | emulation and emulator are not phones (18) | Android emulator both AVDs: 26/26 + 37/37 each | Owner | no (parallel), required before calling mobile QA complete | test on a phone after deploy, or approve BrowserStack minutes |
