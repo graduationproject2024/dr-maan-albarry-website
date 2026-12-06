@@ -51,7 +51,10 @@ async function osTap(selector) {
   // Bring it on screen the way the browser does (scrollIntoView 'nearest' honours the site's scroll-padding and the
   // scroll margins that keep controls clear of the header, the booking bar and a stuck picture). Only if it is not
   // already free to tap: a finger is not moved for a control that is in plain view.
-  const free = (e) => { const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!h && (h === e || e.contains(h) || (e.control && h === e.control)); };
+  // "Free" means the whole control is in plain view: centre, top edge and bottom edge. Centre only was not enough
+  // (2026-12-05, 360 px AVD): Near sat with its top 21 px under the fixed header, the tap focused it and the browser
+  // rightly brought it out from under the header (a 20 px move), which a reader would have done before tapping.
+  const free = (e) => { const b = e.getBoundingClientRect(); const x = b.left + b.width / 2; const hit = (y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h) || (e.control && h === e.control)); }; return hit(b.top + b.height / 2) && hit(b.top + 2) && hit(b.bottom - 2); };
   await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); if (!isFree(e)) e.scrollIntoView({ block: 'nearest' }); }, free.toString());
   await sleep(600);
   const r = await loc.evaluate((e, f) => { const isFree = new Function('e', `return (${f})(e)`); const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { x: b.left + b.width / 2, y: b.top + b.height / 2, dpr: devicePixelRatio, scrollY: Math.round(scrollY), free: isFree(e), coveredBy: h ? (h.id || h.className || h.tagName).toString().slice(0, 40) : null }; }, free.toString());

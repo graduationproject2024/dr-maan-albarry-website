@@ -335,6 +335,13 @@
 .vsim-bench[data-sticky] .vsim-bench-side :is(input, button), .vsim-bench[data-sticky] .vsim-field-presets input {
   scroll-margin-block-start: calc(var(--vsim-stage-h, 0px) - 24px);
 }
+/* Focus from a tap or click (not :focus-visible): the control is already on screen, under the finger, so focusing it must
+   not scroll. Without this, a chip in the top 64 px moved the page once the header had slid away on reading down (the
+   root keeps header + 16 px of scroll-padding): 20 px on Chrome for Android, ~300 px where Chrome centres it (Android
+   Emulator 360 px, 2026-12-05). Keyboard focus (:focus-visible) keeps the margins above, so it never lands under a bar. */
+.vsim .vsim-bench :is(input, button):focus:not(:focus-visible) {
+  scroll-margin-block: calc(-1 * (var(--header-h, 64px) + 16px)) 0px;
+}
 /* Short landscape screens: the workbench sits flush under the header with 1 px to spare above the booking bar, so the
    top correction is larger there. A tap on the first control row must not nudge the page and push the last row under the bar. */
 @media (orientation: landscape) and (max-height: 520px) {
