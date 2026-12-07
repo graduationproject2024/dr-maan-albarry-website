@@ -84,7 +84,7 @@ export function galleryCollectionStrip(photos, lang, current = '') {
         <div class="gal-cols-head"><h2 class="gal-sub" id="gal-cols-title">${t.collections}</h2><p class="gal-cols-hint">${t.collectionsHint}</p></div>
         <ul class="gal-cols-list">${cols.map((c) => {
           const cover = photos.find((p) => p.id === c.cover);
-          return `<li><button type="button" class="gal-col" data-col="${galEsc(c.id)}" aria-pressed="${current === c.id}"><span class="gal-col-img"><img src="${galEsc(cover.thumb)}" width="${cover.width}" height="${cover.height}" alt="" loading="lazy" decoding="async"></span><span class="gal-col-body"><span class="gal-col-name">${galEsc(pick(c.event, lang))}</span><span class="gal-col-meta">${t.count(c.ids.length)}${c.years.length ? ' · ' : ''}${span(c.years)}</span></span></button></li>`;
+          return `<li><button type="button" class="gal-col" data-col="${galEsc(c.id)}" aria-pressed="${current === c.id}"><span class="gal-col-img"><img src="${galEsc(cover.thumb)}" width="${cover.width}" height="${cover.height}" alt="${galEsc(pick(cover.alt, lang))}" loading="lazy" decoding="async"></span><span class="gal-col-body"><span class="gal-col-name">${galEsc(pick(c.event, lang))}</span><span class="gal-col-meta">${t.count(c.ids.length)}${c.years.length ? ' · ' : ''}${span(c.years)}</span></span></button></li>`;
         }).join('')}</ul>
       </section>`;
 }

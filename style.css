@@ -1273,6 +1273,8 @@ html.dialog-open { overflow: hidden; }
 @media (max-width: 1023px) {
   .booking-bar { display: block; }
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  /* the footer ground runs under the fixed booking bar, so no strip of page colour shows below it (UI v3 audit) */
+  .site-footer { margin-bottom: calc(-70px - env(safe-area-inset-bottom)); padding-bottom: calc(24px + 70px + env(safe-area-inset-bottom)); }
   /* Keyboard focus and in-page jumps must not land under the fixed booking bar (WCAG 2.2, 2.4.11 Focus Not Obscured).
      BUG-P2-09: tabbing on a phone-width page left 6-12 focused links per page fully hidden behind the bar. The height is
      measured (main.js, it grows with larger text); 70 px is the fallback. */
@@ -1491,7 +1493,7 @@ html.lenis, html.lenis body { height: auto; }
 /* the credentials ledger on /about/ keeps its own columns (it shares the .ledger class with the 3-column fact rows) */
 .ledger.qualifications-grid { grid-template-columns: minmax(0, 1fr); border-top: 0; }
 .ledger-val { min-width: 0; }
-.ledger-val .src-tag { white-space: normal; }
+.ledger-val .src-tag { white-space: normal; border-radius: var(--r-2); } /* a two-line source note reads as a label, not a stretched pill (UI v3 audit) */
 @media (min-width: 1280px) { .ledger.qualifications-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--col-gap); } .qualifications-grid .ledger-row { grid-template-columns: minmax(0, 5em) minmax(0, 1fr); } }
 /* desktop pages open close to the header: compact breadcrumbs */
 @media (min-width: 1024px) {
