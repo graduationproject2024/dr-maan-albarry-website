@@ -20,7 +20,7 @@ export const STRINGS = {
     // guided tour, one short line per step (Lens Lab V3, 2026-12-07; descriptive wording, no clinical claim)
     guide: { step: (n, total) => `الخطوة ${n} من ${total}`, near: 'قراءة الهاتف في اليد', screen: 'هاتف أو جهاز لوحي أبعد قليلاً', intermediate: 'شاشة الحاسوب على الطاولة', distance: 'لوحة الطريق البعيدة' },
     // ambient scene motion (Lens Lab V3): the street, the people and the phone conversation move; the optics do not
-    motion: { play: 'تشغيل حركة المشهد', pause: 'إيقاف حركة المشهد مؤقتاً', playingNote: 'حركة المشهد تعمل', pausedNote: 'حركة المشهد متوقفة' },
+    motion: { play: 'تشغيل حركة المشهد', pause: 'إيقاف حركة المشهد مؤقتاً', playingNote: 'حركة المشهد تعمل', pausedNote: 'حركة المشهد متوقفة', slowNote: 'توقفت حركة المشهد ليبقى الجهاز سريع الاستجابة' },
     compareShort: 'مقارنة',
     // 2026-11-28 — pending physician review (N-09): the lens wording describes ~40 cm; beyond it no level is claimed
     neutralLevel: (lens, dist) => `${lens}: تُظهر الصورة الوضوح المحسوب لهذه العدسة على ${dist}؛ اسأل جرّاحك عمّا تتوقعه.`,
@@ -117,7 +117,7 @@ export const STRINGS = {
     // guided tour, one short line per step (Lens Lab V3, 2026-12-07; descriptive wording, no clinical claim)
     guide: { step: (n, total) => `Step ${n} of ${total}`, near: 'Reading the phone in your hand', screen: 'A phone or tablet a little further away', intermediate: 'The laptop screen on the table', distance: 'The road sign far away' },
     // ambient scene motion (Lens Lab V3): the street, the people and the phone conversation move; the optics do not
-    motion: { play: 'Play scene motion', pause: 'Pause scene motion', playingNote: 'Scene motion on', pausedNote: 'Scene motion paused' },
+    motion: { play: 'Play scene motion', pause: 'Pause scene motion', playingNote: 'Scene motion on', pausedNote: 'Scene motion paused', slowNote: 'Scene motion paused to keep this device responsive' },
     compareShort: 'Compare',
     // 2026-11-28 — pending physician review (N-09): the lens wording describes ~40 cm; beyond it no level is claimed
     neutralLevel: (lens, dist) => `${lens}: the picture shows this lens's modelled sharpness at ${dist}; ask your surgeon what to expect.`,

@@ -29,6 +29,10 @@ to it, is the same as before. The moving things are:
 |---|---|---|
 | Cars, pedestrians, palm fronds | far (distance) | none: the road sign does not move; cars stay beyond the junction 31.5 m away, no closer than 30 m to the viewer |
 | Chat typing bubble and arriving message | near (phone) | the reading text block is static; only a strip below it changes |
+
+The phone's reading text is unchanged in content and place. The still screen shows the first four of the five chat
+messages; the fifth arrives only in the moving strip below them (display only: the reading target and its size are
+the same with motion paused or playing).
 | Laptop | intermediate | nothing moves |
 
 Tests that hold this: `tests/lens-lab-motion.spec.js` — "motion never changes the optics, the reading targets or the

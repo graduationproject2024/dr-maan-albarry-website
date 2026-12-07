@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { seeded, roundRect, mtx } from './kit.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PIXELS } from './pixels.js';
-import { JUNCTION, MOVING_CARS, PEOPLE, carAt, personAt, swayAt } from './motion.js';
+import { FAR_Z, JUNCTION, LANES, MOVING_CARS, PEOPLE, carAt, personAt, swayAt } from './motion.js';
 
 export const EYE_HEIGHT = 1.25; // metres above the road (seated on a raised terrace)
 const E = EYE_HEIGHT;
@@ -639,7 +639,8 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
   };
   // Car lamps after dark: the lamps facing the viewer (head lamps of oncoming cars, tail lamps of cars driving away) are
   // halo sources for the optics, exactly like the still lamps; oncoming head lamps also light the road ahead of them.
-  const oncoming = (c) => carAt(MOVING_CARS.indexOf(c), 0).oncoming;
+  const ONCOMING = MOVING_CARS.map((c) => LANES[c.lane].dir > 0);
+  const oncoming = (c) => ONCOMING[MOVING_CARS.indexOf(c)];
   const carLamps = [];
   if (dark) {
     MOVING_CARS.forEach((c, i) => {
@@ -647,7 +648,7 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
         const lt = oncoming(c)
           ? { position: new THREE.Vector3(), color: [1, 0.97, 0.9], intensity: night ? 1.4 : 0.8, coreDeg: 0.22 }
           : { position: new THREE.Vector3(), color: [1, 0.12, 0.08], intensity: night ? 0.5 : 0.3, coreDeg: 0.14 };
-        lights.push(lt); carLamps.push({ i, s, lt });
+        lights.push(lt); carLamps.push({ i, s, lt, full: lt.intensity, on: ONCOMING[i] });
       }
     });
   }
@@ -682,22 +683,30 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
   const set = (k, mm) => fig[k].setMatrixAt(idx[k]++, mm);
   // a limb hanging from joint (x, y, z) of the figure, swung forward by angle a (radians), length l, thickness d;
   // returns the far joint (y, z)
+  // (the far joint goes into the scratch pair `jt`: posing allocates nothing per frame)
+  const jt = [0, 0];
   const limb = (k, x, y, z, a, l, d) => {
     m.copy(B).multiply(J.makeTranslation(x, y, z)).multiply(R.makeRotationX(a)).multiply(S.makeScale(d, l, d)); set(k, m);
-    return [y - l * Math.cos(a), z - l * Math.sin(a)];
+    jt[0] = y - l * Math.cos(a); jt[1] = z - l * Math.sin(a);
+    return jt;
   };
   const blob = (n, x, y, z, sx, sz) => { m.compose(v.set(x, y, z), qf, sc.set(sx, sz, 1)); blobs.setMatrixAt(n, m); };
   // Proportions of a 1.75 m figure, scaled to each stature: hip joints 0.93 m, shoulders 1.43 m, head 0.22 m tall.
   const LEG = [0.44, 0.42];
+  const SIDES = [-1, 1]; // left, right
+  const FIG_KEYS = Object.keys(fig), CAR_KEYS = Object.keys(car);
+  const q = {}, at = {}, th = [0, 0], kn = [0, 0];
   function posePeople(t) {
-    for (const k of Object.keys(fig)) idx[k] = 0;
-    PEOPLE.forEach((p, i) => {
-      const q = personAt(i, t), k = p.height / 1.75;
+    for (let n = 0; n < FIG_KEYS.length; n++) idx[FIG_KEYS[n]] = 0;
+    for (let i = 0; i < PEOPLE.length; i++) {
+      const p = PEOPLE[i];
+      personAt(i, t, q);
+      const k = p.height / 1.75;
       const s = Math.sin(2 * Math.PI * q.phase), c = Math.cos(2 * Math.PI * q.phase), w = q.swing;
-      const th = [0.42 * s * w, -0.42 * s * w]; // thighs (left, right)
-      const kn = [w * (0.08 + 0.55 * Math.max(0, c)), w * (0.08 + 0.55 * Math.max(0, -c))]; // the swinging leg bends at the knee
-      const ext = th.map((a, j) => LEG[0] * Math.cos(a) + LEG[1] * Math.cos(a - kn[j]));
-      const drop = LEG[0] + LEG[1] - Math.max(ext[0], ext[1]); // the standing foot stays on the ground
+      th[0] = 0.42 * s * w; th[1] = -0.42 * s * w; // thighs (left, right)
+      kn[0] = w * (0.08 + 0.55 * Math.max(0, c)); kn[1] = w * (0.08 + 0.55 * Math.max(0, -c)); // the swinging leg bends at the knee
+      const ext0 = LEG[0] * Math.cos(th[0]) + LEG[1] * Math.cos(th[0] - kn[0]), ext1 = LEG[0] * Math.cos(th[1]) + LEG[1] * Math.cos(th[1] - kn[1]);
+      const drop = LEG[0] + LEG[1] - Math.max(ext0, ext1); // the standing foot stays on the ground
       const ground = q.z < JUNCTION.near && q.z > JUNCTION.far ? -E : WALK_Y; // crossing the side street: road level
       B.compose(v.set(q.x + q.sway, ground - drop * k, q.z), qy.setFromAxisAngle(Y, q.heading), sc.set(k, k, k));
       m.copy(B).multiply(J.makeTranslation(0, 1.64, 0)).multiply(S.makeScale(0.078, 0.112, 0.095)); set('round', m); // head
@@ -706,12 +715,14 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
       set('round', m);
       limb('limb', 0, 1.57, 0.005, 0, 0.12, 0.1); // neck
       // arms swing against the legs; the elbow bends a little more on the forward swing
-      for (const [j, sx] of [[0, -1], [1, 1]]) {
-        const fwd = j ? -s : s;
+      for (let j = 0; j < 2; j++) {
+        const sx = SIDES[j], fwd = j ? -s : s;
         const sh = -0.32 * fwd * w;
-        const [ey, ez] = limb('limb', sx * 0.19, 1.43, 0, sh, 0.29, 0.092);
+        limb('limb', sx * 0.19, 1.43, 0, sh, 0.29, 0.092);
+        const ey = jt[0], ez = jt[1];
         const fa = sh + 0.18 + 0.22 * w * Math.max(0, -fwd);
-        const [wy, wz] = limb('limb', sx * 0.195, ey, ez, fa, 0.25, 0.076);
+        limb('limb', sx * 0.195, ey, ez, fa, 0.25, 0.076);
+        const wy = jt[0], wz = jt[1];
         m.copy(B).multiply(J.makeTranslation(sx * 0.195, wy - 0.045 * Math.cos(fa), wz - 0.045 * Math.sin(fa))).multiply(R.makeRotationX(fa)).multiply(S.makeScale(0.038, 0.07, 0.03));
         set('round', m); // hand
       }
@@ -722,12 +733,13 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
         m.copy(B).multiply(J.makeTranslation(0, 0.86, 0)).multiply(S.makeScale(0.19, 0.64, 0.112)); set('torso', m);
       }
       // legs (under a robe only the shoes show) and shoes
-      for (const [j, sx] of [[0, -1], [1, 1]]) {
-        const sa = th[j] - kn[j];
+      for (let j = 0; j < 2; j++) {
+        const sx = SIDES[j], sa = th[j] - kn[j];
         let ay, az;
         if (!p.robe) {
-          const [ky, kz] = limb('limb', sx * 0.088, 0.93, 0, th[j], LEG[0], 0.14);
-          [ay, az] = limb('limb', sx * 0.09, ky, kz, sa, LEG[1], 0.106);
+          limb('limb', sx * 0.088, 0.93, 0, th[j], LEG[0], 0.14);
+          limb('limb', sx * 0.09, jt[0], jt[1], sa, LEG[1], 0.106);
+          ay = jt[0]; az = jt[1];
         } else {
           ay = 0.93 - LEG[0] * Math.cos(th[j]) - LEG[1] * Math.cos(sa);
           az = -LEG[0] * Math.sin(th[j]) - LEG[1] * Math.sin(sa);
@@ -737,17 +749,30 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
         set('foot', m);
       }
       blob(NC + i, q.x + q.sway, ground + 0.012, q.z, 0.75, 0.75);
-    });
-    for (const k of Object.keys(fig)) fig[k].instanceMatrix.needsUpdate = true;
+    }
+    for (let n = 0; n < FIG_KEYS.length; n++) fig[FIG_KEYS[n]].instanceMatrix.needsUpdate = true;
   }
 
   const carM = MOVING_CARS.map(() => new THREE.Matrix4()), qb = new THREE.Quaternion();
+  // Lamp halos are drawn over the picture (no depth test), so a lamp is faded out where the car itself cannot be seen:
+  // in the side street behind the corner buildings (the line from the viewer past the corner, CORNER_FADE m wide) and
+  // over the last ROUTE_FADE m at the far end of a route, where cars appear and disappear in the haze.
+  const CORNER_FADE = 1.2, ROUTE_FADE = 30;
+  const lampVis = (x, z) => {
+    let f = Math.min(1, Math.max(0, (z - FAR_Z) / ROUTE_FADE));
+    if (z > JUNCTION.far && z < JUNCTION.near + 0.5) { // in the side street: hidden beyond the corner building's edge
+      const edge = (x < 0 ? -FACADE.left : FACADE.right) * (-z / -JUNCTION.near);
+      f *= Math.min(1, Math.max(0, (edge - Math.abs(x)) / CORNER_FADE));
+    }
+    return f;
+  };
   function poseCars(t) {
     let beam = 0;
-    MOVING_CARS.forEach((c, i) => {
-      const at = carAt(i, t), [sl, sh, sw] = CAR_BODIES[c.body];
+    for (let i = 0; i < NC; i++) {
+      const c = MOVING_CARS[i], body = CAR_BODIES[c.body], sl = body[0], sh = body[1], sw = body[2];
+      carAt(i, t, at);
       m.compose(v.set(at.x, -E, at.z), qy.setFromAxisAngle(Y, at.yaw), sc.set(sl, sh, sw));
-      for (const k of Object.keys(car)) car[k].setMatrixAt(i, m);
+      for (let n = 0; n < CAR_KEYS.length; n++) car[CAR_KEYS[n]].setMatrixAt(i, m);
       carM[i].copy(m);
       // contact shadow: 2.3 m x 5 m along the car's heading
       blobs.setMatrixAt(i, J.makeTranslation(at.x, -E + 0.012, at.z).multiply(R.makeRotationY(Math.atan2(-at.fx, -at.fz))).multiply(S.makeRotationX(-Math.PI / 2)).multiply(B.makeScale(2.3 * sw, 5.0 * sl, 1)));
@@ -756,24 +781,27 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
         m.compose(v.set(at.x + at.fx * ahead, -E + 0.016, at.z + at.fz * ahead), qb.setFromAxisAngle(Y, Math.atan2(-at.fx, -at.fz)).multiply(qf), sc.set(3.4, 11, 1));
         beams.setMatrixAt(beam++, m);
       }
-    });
-    for (const k of Object.keys(car)) car[k].instanceMatrix.needsUpdate = true;
+    }
+    for (let n = 0; n < CAR_KEYS.length; n++) car[CAR_KEYS[n]].instanceMatrix.needsUpdate = true;
     if (beams) beams.instanceMatrix.needsUpdate = true;
     // lamps facing the viewer: head lamps of oncoming cars, tail lamps of cars driving away (car model coordinates)
-    for (const { i, s, lt } of carLamps) {
-      if (carAt(i, 0).oncoming) lt.position.set(2.36, 0.66, s * 0.62); else lt.position.set(-2.38, 0.78, s * 0.64);
-      lt.position.applyMatrix4(carM[i]);
+    for (let n = 0; n < carLamps.length; n++) {
+      const cl = carLamps[n], lt = cl.lt;
+      if (cl.on) lt.position.set(2.36, 0.66, cl.s * 0.62); else lt.position.set(-2.38, 0.78, cl.s * 0.64);
+      lt.position.applyMatrix4(carM[cl.i]);
+      lt.intensity = cl.full * lampVis(lt.position.x, lt.position.z);
     }
   }
 
+  const SWAYING = [[fronds, L.inst.frond, L.sway.frond], [dead, L.inst.dead, L.sway.dead]].filter((g) => g[0]);
   function poseFronds(t) {
-    for (const [im, base, list] of [[fronds, L.inst.frond, L.sway.frond], [dead, L.inst.dead, L.sway.dead]]) {
-      if (!im) continue;
-      list.forEach((f, n) => {
-        const a = swayAt(f.k, f.j, t);
+    for (let g = 0; g < SWAYING.length; g++) {
+      const im = SWAYING[g][0], base = SWAYING[g][1], list = SWAYING[g][2];
+      for (let n = 0; n < list.length; n++) {
+        const f = list[n], a = swayAt(f.k, f.j, t);
         m.makeTranslation(f.p.x, f.p.y, f.p.z).multiply(R.makeRotationZ(a)).multiply(J.makeTranslation(-f.p.x, -f.p.y, -f.p.z)).multiply(base[n]);
         im.setMatrixAt(n, m);
-      });
+      }
       im.instanceMatrix.needsUpdate = true;
     }
   }

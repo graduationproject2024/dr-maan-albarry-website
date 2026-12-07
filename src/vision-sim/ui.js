@@ -75,7 +75,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       <div class="vsim-divider" data-ref="divider" role="slider" tabindex="0" aria-label="${s.divider}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal" hidden><span class="vsim-divider-line"></span><span class="vsim-divider-knob" aria-hidden="true"></span></div>
       ${viewerOnly ? '' : `<button type="button" class="vsim-whole" data-ref="whole" dir="${root.dir}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${s.wholeScene}</span></button>`}
       ${viewerOnly ? '' : `<button type="button" class="vsim-tour" data-ref="tour" data-status="idle" aria-label="${s.tour.idle}" title="${s.tour.idle}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="tourIcon" d="${TOUR_ICON.idle}" fill="currentColor"/></svg><span class="vsim-tour-label" aria-hidden="true">${s.tourShort}</span></button>`}
-      <button type="button" class="vsim-motion" data-ref="motion" data-status="${motionStatus}" aria-pressed="${motionStatus === 'playing' ? 'true' : 'false'}" aria-label="${s.motion.pause}" title="${s.motion.pause}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" data-ref="motionIcon">${MOTION_ICON[motionStatus]}</svg></button>
+      <button type="button" class="vsim-motion" data-ref="motion" data-status="${motionStatus}" aria-label="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}" title="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" data-ref="motionIcon">${MOTION_ICON[motionStatus]}</svg></button>
       <button type="button" class="vsim-expand" data-ref="expand" aria-pressed="false" aria-label="${s.enlarge}" title="${s.enlarge}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="expandIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <p class="vsim-note" data-ref="note" role="status" hidden></p>
       <p class="vsim-rotate" dir="${root.dir}">${s.rotateHint}</p>
@@ -614,7 +614,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (!ref.motion) return;
     const s = STRINGS[L], label = motionStatus === 'playing' ? s.motion.pause : s.motion.play;
     ref.motion.dataset.status = motionStatus;
-    ref.motion.setAttribute('aria-pressed', motionStatus === 'playing' ? 'true' : 'false');
     ref.motion.setAttribute('aria-label', label);
     ref.motion.title = label;
     ref.motionIcon.innerHTML = MOTION_ICON[motionStatus];

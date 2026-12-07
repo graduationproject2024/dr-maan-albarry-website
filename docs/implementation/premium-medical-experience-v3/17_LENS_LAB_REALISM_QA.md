@@ -25,7 +25,8 @@ the sheets are.
 | Phone | Static chat | A typing indicator, then a new message, on a 24 s cycle |
 
 Checked in the motion sheet: cars are in different places at 0, 4, 8 and 12 s; night frames show moving head and tail
-lamps through the existing halo model; the chat shows the new message at 12 s; both comparison halves show the same
+lamps through the existing halo model (a lamp fades out where its car is hidden behind the corner buildings and over
+the last 30 m at the far end of a route, so no halo shows through a building or pops in the haze); the chat shows the new message at 12 s; both comparison halves show the same
 moment. Paused, two frames 0.3–0.6 s apart are pixel-identical (test).
 
 ## 2. Determinism and control
@@ -33,8 +34,13 @@ moment. Paused, two frames 0.3–0.6 s apart are pixel-identical (test).
 - Same scene time → same picture (test: 5 s → 9.5 s → back to 5 s is pixel-identical; a lighting round trip at the same
   time is identical too).
 - Comparison: each half equals that lens shown alone at the same scene time, pixel for pixel.
-- Play/Pause on the picture; Reset returns the clock to 0 and to the default (playing for visitors).
-- Reduced motion: the scene starts still even if motion is requested; Play remains available.
+- Play/Pause on the picture (its label says what a press does). Reset returns the clock to 0 and keeps the
+  visitor's choice: a paused scene stays paused (WCAG 2.2.2), a playing one goes on playing.
+- Reduced motion: the scene starts still even if motion is requested; Play remains available. Turning "reduce
+  motion" on while the page is open pauses the scene.
+- A device that cannot keep up: the motion frame rate steps down (30, 20, 12 fps) and then pauses, with a spoken
+  note ("Scene motion paused to keep this device responsive"). Single long hitches (over 250 ms) are ignored and the
+  median frame interval decides.
 - Hidden tab and offscreen: no scene time passes; on return the clock continues without a jump (< 1 s after the
   1.2 s hidden test).
 - Automated browsers start paused so tests and evidence stay deterministic; `?motion=1` opts in.
@@ -47,8 +53,9 @@ remaining gaps:
 
 - Clean procedural materials: facades, road and cars lack grime, wear and fine geometry.
 - Pedestrians are simple shapes with no faces or cloth simulation; acceptable at 20 m and beyond, plain up close.
-- Pedestrians crossing the side-street mouth do not wait for turning cars; occasionally a car turns through a walker's
-  path (no collision logic; both are display only).
+- Walkers wait at the kerb of the side street until the cars leave a gap (review 2026-12-08: they used to cross
+  through the cars). Checked every 0.1 s over 300 s: no walker within 1.2 m of a car centre or inside a car's
+  outline (closest 2.2 m over 30 min). Waiting is short (at most about 3 s) and only at the two kerbs.
 - The laptop (intermediate layer) has no live content.
 - Lighting is the existing model (no global illumination); night shadows are static.
 

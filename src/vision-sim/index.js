@@ -54,6 +54,15 @@ const TOUR = { glideMs: 1400, dwellMs: 2600, reducedDwellMs: 3600 };
  */
 const MOTION_SLOW_MS = 55; // average frame interval (ms) over MOTION_WINDOW motion frames that counts as "cannot keep up"
 const MOTION_WINDOW = 24;
+const MOTION_HITCH_MS = 250; // a single frame longer than this is a hitch, not a sign of a slow device
+/** Median of a list of numbers (sorted in a reused scratch array). */
+const medianOf = (list, scratch) => {
+  scratch.length = 0;
+  for (let i = 0; i < list.length; i++) scratch.push(list[i]);
+  scratch.sort((a, b) => a - b);
+  const n = scratch.length;
+  return n % 2 ? scratch[(n - 1) / 2] : (scratch[n / 2 - 1] + scratch[n / 2]) / 2;
+};
 const automated = () => typeof navigator !== 'undefined' && navigator.webdriver === true;
 /** Give the page a turn between slices of the first build (PF-01): input and painting are never held for long. */
 const pause = () => (globalThis.scheduler && typeof globalThis.scheduler.yield === 'function' ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
@@ -80,6 +89,7 @@ class VisionSimulator {
     this.restoreTimeoutMs = Number(o.restoreTimeoutMs) > 0 ? Number(o.restoreTimeoutMs) : RESTORE_TIMEOUT_MS;
     const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.reduced = typeof o.reducedMotion === 'boolean' ? o.reducedMotion : !!(mq && mq.matches);
+    this.reducedQuery = typeof o.reducedMotion === 'boolean' ? null : mq; // followed at run time (init)
     this.state = {
       lens: isLensId(o.lens) ? o.lens : 'monofocal',
       lensB: isLensId(o.lensB) ? o.lensB : 'trifocal',
@@ -168,9 +178,13 @@ class VisionSimulator {
   }
 
   views() {
-    const s = this.state;
+    const s = this.state, c = this.viewCache;
+    // motion frames redraw with an unchanged state: reuse the views (computeView is pure in these inputs)
+    if (c && c.distanceM === s.distanceM && c.lighting === s.lighting && c.refraction === s.refraction && c.lens === s.lens && c.lensB === s.lensB && c.compare === s.compare) return c.v;
     const base = { distanceM: s.distanceM, lighting: s.lighting, refraction: s.refraction };
-    return { A: computeView({ ...base, lens: s.lens }), B: s.compare ? computeView({ ...base, lens: s.lensB }) : null };
+    const v = { A: computeView({ ...base, lens: s.lens }), B: s.compare ? computeView({ ...base, lens: s.lensB }) : null };
+    this.viewCache = { distanceM: s.distanceM, lighting: s.lighting, refraction: s.refraction, lens: s.lens, lensB: s.lensB, compare: s.compare, v };
+    return v;
   }
 
   // ---------- lifecycle ----------
@@ -204,6 +218,14 @@ class VisionSimulator {
     this.refreshUI();
     this.watchBench();
     if (this.debug) window.__visionSimCounters = counters;
+    // a visitor who turns on "reduce motion" while the page is open: the scene stops, cross-fades and glides end
+    if (this.reducedQuery && typeof this.reducedQuery.addEventListener === 'function') {
+      this.listen(this.reducedQuery, 'change', (e) => {
+        this.reduced = !!e.matches;
+        if (this.ui) this.ui.root.dataset.reducedMotion = this.reduced ? 'true' : 'false';
+        if (this.reduced && this.clock.playing) this.motionAction('pause');
+      });
+    }
     if (this.reviewMode) await this.setupReview();
     if (this.destroyed) return;
     await this.startPipeline();
@@ -527,6 +549,7 @@ class VisionSimulator {
     if (stats.reblurred) this.reblurs += stats.reblurred;
     this.lastSourced = stats.sourced;
     this.lastMoved = stats.moved > 0;
+    if (this.debug) this.lastBlurred = stats.blurred;
     return stats.reblurred > 0;
   }
   resize(force = false) {
@@ -758,8 +781,8 @@ class VisionSimulator {
     const rebuild = this.state.lighting !== 'day';
     this.closeUp = false;
     Object.assign(this.state, { lens: 'monofocal', lensB: 'trifocal', compare: false, distanceM: DISTANCES.distance, lighting: 'day', refraction: normalizeRefraction(), split: 0.5 });
-    // the scene clock starts again and motion goes back to its default (playing, or paused with reduced motion)
-    Object.assign(this.clock, { t: 0, playing: this.motionDefault, reason: null, last: null, slow: [] });
+    // the scene clock starts again; playing or paused stays as the visitor left it (a pause is never undone, WCAG 2.2.2)
+    Object.assign(this.clock, { t: 0, last: null });
     if (rebuild) this.rebuildScenes(); else this.poseScene();
     this.showMotion();
     this.changed('reset', fromUI);
@@ -851,12 +874,21 @@ class VisionSimulator {
     const elapsed = now - c.last;
     if (elapsed < 1000 / c.fps - 4) return;
     c.last = now;
-    c.slow.push(elapsed);
-    if (c.slow.length > MOTION_WINDOW) c.slow.shift();
-    if (c.slow.length === MOTION_WINDOW && c.slow.reduce((a, b) => a + b, 0) / MOTION_WINDOW > MOTION_SLOW_MS + 1000 / c.fps) {
+    // one or two long hitches (a tab switch, a garbage collection) are not a slow device: they are left out, and the
+    // window's median, not its mean, decides
+    if (elapsed <= MOTION_HITCH_MS) {
+      c.slow.push(elapsed);
+      if (c.slow.length > MOTION_WINDOW) c.slow.shift();
+    }
+    if (c.slow.length === MOTION_WINDOW && medianOf(c.slow, this.slowScratch || (this.slowScratch = [])) > MOTION_SLOW_MS + 1000 / c.fps) {
       c.slow.length = 0;
       if (c.fps > 12) c.fps = c.fps > 20 ? 20 : 12;
-      else { c.playing = false; c.reason = 'slow'; this.showMotion(); this.emit('change', { what: 'motion', state: this.getState() }); return; }
+      else {
+        c.playing = false; c.reason = 'slow'; this.showMotion();
+        if (this.ui) this.ui.announce(STRINGS[this.lang].motion.slowNote);
+        this.emit('change', { what: 'motion', state: this.getState() });
+        return;
+      }
     }
     c.t += Math.min(elapsed / 1000, MAX_STEP_S);
     this.poseScene();
@@ -865,7 +897,9 @@ class VisionSimulator {
   poseScene() {
     if (!this.scenes || !this.scenes.animate) return;
     const moved = this.scenes.animate(this.clock.t);
-    for (const L of Object.keys(this.layerVersions)) if (moved[L]) { this.layerVersions[L]++; this.dirty = true; }
+    if (moved.distance) { this.layerVersions.distance++; this.dirty = true; }
+    if (moved.intermediate) { this.layerVersions.intermediate++; this.dirty = true; }
+    if (moved.near) { this.layerVersions.near++; this.dirty = true; }
   }
   /** 'play', 'pause', 'toggle' (the button) or 'reset' (back to the start of the scene clock, playing state kept). */
   motionAction(action = 'toggle', fromUI = false) {
@@ -997,6 +1031,8 @@ class VisionSimulator {
       counters,
       get renderer() { return self.pipe && self.pipe.renderer; },
       get frames() { return self.frames; },
+      blurKeys: () => (self.pipe ? self.pipe.blurKeys() : null),
+      get lastBlurred() { return self.lastBlurred || []; },
       renderNow() { self.dirty = true; return self.renderNow(); },
       screenshot: () => self.screenshot(),
       get review() { return self.review ? self.review.data : null; },

@@ -26,31 +26,37 @@ export const LANES = Object.freeze([
   Object.freeze({ dir: -1, x: 2.12, speed: 9.0 }), // drives away; ≈ 32 km/h, an ordinary town street
   Object.freeze({ dir: 1, x: -0.92, speed: 10.0 }), // comes towards the viewer, turns off; ≈ 36 km/h
 ]);
-const FAR_Z = -276, SIDE_X = 16;
+/** Far end of every route (z, metres): cars appear and disappear there, deep in the haze. */
+export const FAR_Z = -276;
+const SIDE_X = 16;
 
-/** A route: straight, quarter turn, straight. Returns { length, at(s) → { x, z, fx, fz } } (f = unit heading). */
+/** A route: straight, quarter turn, straight. Returns { length, at(s, out) → out { x, z, fx, fz } } (f = unit heading). */
 function route(lane) {
   const R = JUNCTION.turnR, zs = JUNCTION.laneZ, arc = (Math.PI / 2) * R;
+  const put = (o, x, z, fx, fz) => { o.x = x; o.z = z; o.fx = fx; o.fz = fz; return o; };
   if (lane.dir < 0) { // from the right side street (heading −x), right turn, then away along the street (heading −z)
     const a = SIDE_X - (lane.x + R), c = (zs - R) - FAR_Z;
     return {
       length: a + arc + c,
-      at(s) {
-        if (s < a) return { x: SIDE_X - s, z: zs, fx: -1, fz: 0 };
-        if (s < a + arc) { const u = (s - a) / R; return { x: lane.x + R - R * Math.sin(u), z: zs - R + R * Math.cos(u), fx: -Math.cos(u), fz: -Math.sin(u) }; }
-        return { x: lane.x, z: zs - R - (s - a - arc), fx: 0, fz: -1 };
+      at(s, o) {
+        if (s < a) return put(o, SIDE_X - s, zs, -1, 0);
+        if (s < a + arc) { const u = (s - a) / R; return put(o, lane.x + R - R * Math.sin(u), zs - R + R * Math.cos(u), -Math.cos(u), -Math.sin(u)); }
+        return put(o, lane.x, zs - R - (s - a - arc), 0, -1);
       },
+      /** distance along the route at which the car passes x on the side street */
+      sideAt: (x) => SIDE_X - x,
     };
   }
   // oncoming: along the street towards the viewer (heading +z), right turn into the left side street (heading −x)
   const a = (zs - R) - FAR_Z, c = (lane.x - R) + SIDE_X;
   return {
     length: a + arc + c,
-    at(s) {
-      if (s < a) return { x: lane.x, z: FAR_Z + s, fx: 0, fz: 1 };
-      if (s < a + arc) { const u = (s - a) / R; return { x: lane.x - R + R * Math.cos(u), z: zs - R + R * Math.sin(u), fx: -Math.sin(u), fz: Math.cos(u) }; }
-      return { x: lane.x - R - (s - a - arc), z: zs, fx: -1, fz: 0 };
+    at(s, o) {
+      if (s < a) return put(o, lane.x, FAR_Z + s, 0, 1);
+      if (s < a + arc) { const u = (s - a) / R; return put(o, lane.x - R + R * Math.cos(u), zs - R + R * Math.sin(u), -Math.sin(u), Math.cos(u)); }
+      return put(o, lane.x - R - (s - a - arc), zs, -1, 0);
     },
+    sideAt: (x) => a + arc + (lane.x - R - x),
   };
 }
 const ROUTES = LANES.map(route);
@@ -76,10 +82,12 @@ const wrap = (v, lo, hi) => { const L = hi - lo; return lo + ((((v - lo) % L) + 
  * Where car `i` is at time t: position (x, z), heading (fx, fz) and yaw (radians about +y that turns the car model,
  * built facing +x, to its heading), and whether it belongs to the oncoming lane (its head lamps face the viewer).
  */
-export function carAt(i, t) {
+export function carAt(i, t, out = {}) {
   const c = MOVING_CARS[i], lane = LANES[c.lane], r = ROUTES[c.lane];
-  const p = r.at(wrap(c.at0 * r.length + lane.speed * t, 0, r.length));
-  return { x: p.x, z: p.z, fx: p.fx, fz: p.fz, yaw: Math.atan2(-p.fz, p.fx), oncoming: lane.dir > 0 };
+  r.at(wrap(c.at0 * r.length + lane.speed * t, 0, r.length), out);
+  out.yaw = Math.atan2(-out.fz, out.fx);
+  out.oncoming = lane.dir > 0;
+  return out;
 }
 
 // ---------- people ----------
@@ -95,6 +103,13 @@ const WALK = {
 const LANE_SPEED = { away: 1.3, toward: 1.42 }; // m/s, ordinary walking
 /** People loop over this stretch of pavement (z, metres): from outside the field of view to deep in the haze. */
 export const WALK_LOOP = Object.freeze({ near: -8, far: -150 });
+/**
+ * Crossing the side street. Walkers wait at the kerb (z = CROSS.near or CROSS.far) until the cars that use their side
+ * of the side street (oncoming cars turning off on the left, cars coming in on the right) leave a gap: no car within
+ * CROSS.carHalf metres of the crossing point while the walker is within CROSS.band metres of the cars' path
+ * (JUNCTION.laneZ). Car passing times are periodic, so each walker's timetable follows from t = 0 alone (no state).
+ */
+export const CROSS = Object.freeze({ near: JUNCTION.near + 0.2, far: JUNCTION.far - 0.2, band: 1.8, carHalf: 3.4 });
 
 /**
  * The people on the pavements (seeded, fixed): stature (m), clothing, lane and walking rhythm. Statures span ordinary
@@ -111,6 +126,8 @@ export const PEOPLE = Object.freeze((() => {
     const x = WALK[side][kind] + (r() - 0.5) * 0.24;
     let z0 = WALK_LOOP.near - 4 - i * 6.1 - r() * 4;
     if (kind === 'stand' && z0 < JUNCTION.near + 1 && z0 > JUNCTION.far - 1) z0 -= 10; // nobody stands in the side street
+    // walkers start on a pavement, never half-way across the side street (they cross only when the traffic allows)
+    else if (kind !== 'stand' && z0 < CROSS.near && z0 > CROSS.far) z0 = kind === 'away' ? CROSS.far - 0.3 : CROSS.near + 0.3;
     list.push(Object.freeze({
       x, z0, kind,
       speed: kind === 'stand' ? 0 : LANE_SPEED[kind],
@@ -125,16 +142,83 @@ export const PEOPLE = Object.freeze((() => {
   return list;
 })());
 
+const LOOP_LEN = WALK_LOOP.near - WALK_LOOP.far;
 /**
- * Pose of person `i` at time t: position, heading (radians about +y; 0 faces −z, away from the viewer), stride phase
- * (0…1 for two steps) and swing (1 walking, 0 standing). People standing still shift their weight a little (sway, m).
+ * A walker's timetable: walking stretches and waits at the kerb, from t = 0, extended as far as asked. The cars of one
+ * lane pass the walker's crossing point at fixed times modulo the lane's period, so the first safe moment to cross
+ * follows from the lane's timetable alone.
  */
-export function personAt(i, t) {
+function timetable(i) {
   const p = PEOPLE[i];
-  if (!p.speed) return { x: p.x, z: p.z0, heading: p.heading, phase: 0, swing: 0, sway: 0.02 * Math.sin(2 * Math.PI * (t / 6.5 + p.phase)) };
-  const z = wrap(p.z0 + p.dir * p.speed * t, WALK_LOOP.far, WALK_LOOP.near);
-  const phase = ((((t * p.cadence) / 2 + p.phase) % 1) + 1) % 1;
-  return { x: p.x, z, heading: p.heading, phase, swing: 1, sway: 0 };
+  const away = p.dir < 0, sp = p.speed;
+  const sOf = (z) => (away ? WALK_LOOP.near - z : z - WALK_LOOP.far); // distance along the loop (0 at its entry)
+  const zHold = away ? CROSS.near : CROSS.far; // the kerb the walker reaches first
+  const sHold = sOf(zHold);
+  // seconds after leaving the kerb at which the walker enters / leaves the band around the cars' path
+  const gap = Math.abs(zHold - JUNCTION.laneZ);
+  const tIn = (gap - CROSS.band) / sp, tOut = (gap + CROSS.band) / sp;
+  const laneIdx = p.x < 0 ? 1 : 0, lane = LANES[laneIdx], r = ROUTES[laneIdx], period = r.length / lane.speed;
+  const near = CROSS.carHalf / lane.speed; // a car is within carHalf of the crossing point for ± this long
+  // blocked start times: [pass − near − tOut, pass + near − tIn) modulo the period, for every car of the lane
+  const starts = [], len = tOut - tIn + 2 * near;
+  MOVING_CARS.forEach((c) => { if (c.lane === laneIdx) starts.push((r.sideAt(p.x) - c.at0 * r.length) / lane.speed - near - tOut); });
+  const firstFree = (tau) => {
+    for (let k = 0; k < 64; k++) {
+      let moved = false;
+      for (const b of starts) { const d = wrap(tau - b, 0, period); if (d < len) { tau += len - d + 1e-6; moved = true; } }
+      if (!moved) break;
+    }
+    return tau;
+  };
+  const segs = []; // { t0, t1, s0, walk }: walking (s grows at sp from s0) or waiting at s0
+  let s0 = wrap(sOf(p.z0), 0, LOOP_LEN), t = 0;
+  return {
+    segs,
+    zAt: (s) => (away ? WALK_LOOP.near - s : WALK_LOOP.far + s),
+    extend(until) {
+      while (t <= until) {
+        if (s0 <= sHold) {
+          const ta = t + (sHold - s0) / sp;
+          if (ta > t) segs.push({ t0: t, t1: ta, s0, walk: true });
+          const go = firstFree(ta);
+          if (go > ta) segs.push({ t0: ta, t1: go, s0: sHold, walk: false });
+          t = go; s0 = sHold;
+        }
+        const te = t + (LOOP_LEN - s0) / sp; // across, on to the end of the loop (out of sight), then from its start
+        segs.push({ t0: t, t1: te, s0, walk: true });
+        t = te; s0 = 0;
+      }
+    },
+  };
+}
+const TIMETABLES = [];
+function stretchAt(i, t) {
+  const tt = TIMETABLES[i] || (TIMETABLES[i] = timetable(i));
+  const g = tt.segs;
+  if (!g.length || g[g.length - 1].t1 <= t) tt.extend(t);
+  let lo = 0, hi = g.length - 1; // the stretch holding t
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (g[mid].t1 <= t) lo = mid + 1; else hi = mid; }
+  return g[lo];
+}
+
+/**
+ * Pose of person `i` at time t (t ≥ 0): position, heading (radians about +y; 0 faces −z, away from the viewer),
+ * stride phase (0…1 for two steps) and swing (1 walking, 0 standing). People standing or waiting shift their weight a
+ * little (sway, m). `out` (optional) is filled and returned, so posing every frame allocates nothing.
+ */
+export function personAt(i, t, out = {}) {
+  const p = PEOPLE[i];
+  out.x = p.x; out.heading = p.heading;
+  if (!p.speed) { out.z = p.z0; out.phase = 0; out.swing = 0; out.sway = 0.02 * Math.sin(2 * Math.PI * (t / 6.5 + p.phase)); return out; }
+  const g = stretchAt(i, Math.max(0, t)), tt = TIMETABLES[i];
+  if (!g.walk) { // waiting at the kerb for a gap in the traffic
+    out.z = tt.zAt(g.s0); out.phase = 0; out.swing = 0; out.sway = 0.015 * Math.sin(2 * Math.PI * (t / 5.5 + p.phase));
+    return out;
+  }
+  out.z = tt.zAt(g.s0 + p.speed * (t - g.t0));
+  out.phase = ((((t * p.cadence) / 2 + p.phase) % 1) + 1) % 1;
+  out.swing = 1; out.sway = 0;
+  return out;
 }
 
 // ---------- trees ----------

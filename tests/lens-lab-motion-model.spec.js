@@ -1,7 +1,7 @@
 // Lens Lab V3 (2026-12-07) — the ambient scene motion's pose functions (scene/motion.js is pure: no GPU, CPU layer).
 // The same functions pose the 3D street, the people and the phone screen; the picture checks are in lens-lab-motion.spec.js.
 import { test, expect } from '@playwright/test';
-import { MOVING_CARS, PEOPLE, JUNCTION, carAt, personAt, swayAt, chatState, CHAT, MAX_STEP_S } from '../src/vision-sim/scene/motion.js';
+import { MOVING_CARS, PEOPLE, JUNCTION, CROSS, carAt, personAt, swayAt, chatState, CHAT, MAX_STEP_S } from '../src/vision-sim/scene/motion.js';
 
 test.describe('scene motion: pure pose functions', () => {
   const TIMES = Array.from({ length: 3001 }, (_, i) => i * 0.1); // 0 … 300 s
@@ -44,6 +44,36 @@ test.describe('scene motion: pure pose functions', () => {
       if (!(q.z < -7.9)) bad.push(`t=${t}: person ${i} on the near side of the terrace (z ${q.z.toFixed(2)})`);
     }
     expect(bad.slice(0, 10)).toEqual([]);
+  });
+
+  // review 2026-12-08: walkers crossed the side street through the cars (closest 0.06 m); they now wait at the kerb
+  test('people and cars never meet: walkers wait at the kerb of the side street for a gap in the traffic', () => {
+    const bad = [];
+    const q = {}, c = {};
+    let minD = Infinity, waited = 0;
+    for (const t of TIMES) for (let i = 0; i < PEOPLE.length; i++) {
+      personAt(i, t, q);
+      if (PEOPLE[i].speed && !q.swing) {
+        waited++;
+        if (!(Math.abs(q.z - CROSS.near) < 1e-9 || Math.abs(q.z - CROSS.far) < 1e-9)) bad.push(`t=${t}: person ${i} stops away from the kerb (z ${q.z.toFixed(2)})`);
+      }
+      for (let j = 0; j < MOVING_CARS.length; j++) {
+        carAt(j, t, c);
+        const d = Math.hypot(c.x - q.x, c.z - q.z);
+        minD = Math.min(minD, d);
+        if (!(d > 1.2)) bad.push(`t=${t}: person ${i} and car ${j} ${d.toFixed(2)} m apart`);
+        // and never inside the car's outline (5 m x 2 m, plus 0.4 m), measured along and across the car's heading
+        const along = Math.abs((q.x - c.x) * c.fx + (q.z - c.z) * c.fz), across = Math.abs((q.x - c.x) * c.fz - (q.z - c.z) * c.fx);
+        if (along < 2.9 && across < 1.4) bad.push(`t=${t}: person ${i} inside the outline of car ${j}`);
+      }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(minD).toBeGreaterThan(1.2);
+    expect(waited, 'some walkers do wait for the traffic').toBeGreaterThan(0);
+    // pure in t: asking for an earlier time after a later one gives the same pose
+    const late = personAt(3, 290), early = personAt(3, 12);
+    expect(personAt(3, 290)).toEqual(late);
+    expect(personAt(3, 12)).toEqual(early);
   });
 
   test('the phone conversation changes in steps on a fixed cycle; the clock step is capped', () => {

@@ -35,7 +35,7 @@ test.describe('scene motion in the picture', () => {
     const s = await S(page);
     expect(s.motion).toMatchObject({ status: 'paused', t: 0 });
     await expect(page.locator('.vsim-motion')).toHaveAttribute('aria-label', 'Play scene motion');
-    await expect(page.locator('.vsim-motion')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.vsim-motion'), 'the label says what a press does; no pressed state as well').not.toHaveAttribute('aria-pressed', /.*/);
     const a = await sample(page);
     await page.waitForTimeout(600);
     expect(await sample(page), 'nothing moves while paused').toEqual(a);
@@ -74,16 +74,27 @@ test.describe('scene motion in the picture', () => {
     expect(await sample(page, LEFT), 'left half = monofocal on its own at 11 s').toEqual(l11);
   });
 
-  test('motion never changes the optics, the reading targets or the camera', async ({ page }) => {
+  test('motion never changes the blur, the optics, the reading targets or the camera', async ({ page }) => {
     await open(page, 'lang=en&lens=trifocal&lighting=night');
     const box = () => page.evaluate(() => { const t = document.querySelector('.vsim-target'); return t.hidden ? null : t.getAttribute('style'); });
     for (const preset of ['Near', 'Intermediate', 'Far']) {
       await page.getByRole('group', { name: 'Viewing distance' }).getByText(preset, { exact: true }).click();
       await page.waitForTimeout(500);
-      const s0 = await S(page), b0 = await box();
+      await sample(page); // draw, so the blur keys are those of this view
+      const s0 = await S(page), b0 = await box(), k0 = await page.evaluate(() => window.__visionSim.blurKeys());
+      expect(k0.A.distance && k0.A.intermediate && k0.A.near, 'every layer has a blur key').toBeTruthy();
       for (const t of [3, 8.5, 17]) {
         await at(page, t);
+        await sample(page);
         const s = await S(page);
+        // the blur of every layer (per-lens terms, light loss, straylight, taps, zoom, number of lamps) is what it was
+        const k = await page.evaluate(() => window.__visionSim.blurKeys());
+        expect(k.A.intermediate, `${preset} t=${t}: intermediate blur unchanged`).toBe(k0.A.intermediate);
+        expect(k.A.near, `${preset} t=${t}: near blur unchanged`).toBe(k0.A.near);
+        // the distance key counts the lamps in view: moving cars' lamps may come and go, the blur terms may not
+        const terms = (key) => JSON.stringify(JSON.parse(key).slice(0, 4));
+        expect(terms(k.A.distance), `${preset} t=${t}: distance blur unchanged`).toBe(terms(k0.A.distance));
+        expect(await page.evaluate(() => window.__visionSim.lastBlurred), `${preset} t=${t}: the laptop layer is never blurred again for motion`).not.toContain('A:intermediate');
         expect(s.optics, `${preset} t=${t}: optics unchanged`).toEqual(s0.optics);
         expect(s.frame, `${preset} t=${t}: camera framing unchanged`).toEqual(s0.frame);
         expect(await box(), `${preset} t=${t}: the target frame does not move`).toBe(b0);
@@ -96,7 +107,6 @@ test.describe('scene motion in the picture', () => {
     const btn = page.locator('.vsim-motion');
     await btn.click();
     await expect(btn).toHaveAttribute('aria-label', 'Pause scene motion');
-    await expect(btn).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.vsim-sr[aria-live="polite"]')).toHaveText('Scene motion on');
     await expect.poll(async () => (await S(page)).motion.t, { timeout: 5000 }).toBeGreaterThan(0.6);
     await btn.click();
@@ -107,9 +117,58 @@ test.describe('scene motion in the picture', () => {
     const still = await sample(page);
     await page.waitForTimeout(300);
     expect(await sample(page)).toEqual(still);
-    await btn.click(); // playing again, then Reset
+    // Reset starts the scene again but keeps the visitor's choice: paused stays paused (WCAG 2.2.2) …
     await page.locator('.vsim-reset').click();
-    expect((await S(page)).motion).toMatchObject({ status: 'paused', t: 0 }); // the default here (automated browser)
+    expect((await S(page)).motion).toMatchObject({ status: 'paused', t: 0 });
+    // … and playing stays playing
+    await btn.click();
+    await expect.poll(async () => (await S(page)).motion.t, { timeout: 5000 }).toBeGreaterThan(0.6);
+    await page.locator('.vsim-reset').click();
+    const r = (await S(page)).motion;
+    expect(r.status).toBe('playing');
+    expect(r.t).toBeLessThan(0.5);
+  });
+
+  test('scrolled out of view, the scene clock stops; back in view, it goes on', async ({ page }) => {
+    await open(page, 'lang=en&motion=1');
+    await expect.poll(async () => (await S(page)).motion.t, { timeout: 5000 }).toBeGreaterThan(0.4);
+    await page.evaluate(() => { document.body.style.paddingBottom = '4000px'; window.scrollTo(0, document.documentElement.scrollHeight); });
+    await page.waitForTimeout(400); // the observer reports the picture out of view
+    const t = (await S(page)).motion.t;
+    await page.waitForTimeout(1200);
+    expect((await S(page)).motion.t, 'no scene time passes off screen').toBe(t);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => (await S(page)).motion.t, { timeout: 5000 }).toBeGreaterThan(t);
+  });
+
+  test('turning on "reduce motion" while the page is open pauses the scene', async ({ page }) => {
+    await open(page, 'lang=en&motion=1');
+    await expect.poll(async () => (await S(page)).motion.status).toBe('playing');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(async () => (await S(page)).motion.status).toBe('paused');
+    expect((await S(page)).reducedMotion).toBe(true);
+  });
+
+  test('destroy frees what the moving scene added (renderer memory back to zero, no live counters)', async ({ page }) => {
+    await open(page, 'lang=en&lighting=night&motion=1');
+    await expect.poll(async () => (await S(page)).motion.t, { timeout: 5000 }).toBeGreaterThan(0.3);
+    const r = await page.evaluate(async () => {
+      const renderer = window.__visionSim.renderer;
+      // rebuild the scenes (other lightings) while the scene moves. The first round fills the shared texture cache (the
+      // sky and screens of each lighting are kept for quick switching); a second identical round must not grow anything.
+      const round = async () => {
+        for (const l of ['day', 'dusk', 'night']) { window.__vsim.setLighting(l); await new Promise((res) => setTimeout(res, 250)); }
+        window.__visionSim.renderNow();
+        return { ...renderer.info.memory };
+      };
+      const before = await round();
+      const again = await round();
+      window.__vsim.destroy();
+      return { before, again, after: { ...renderer.info.memory }, counters: { ...window.__visionSimCounters } };
+    });
+    expect(r.again, 'a second round of rebuilds: the same geometries and textures').toEqual(r.before);
+    expect(r.after, 'everything the scene created is disposed').toEqual({ geometries: 0, textures: 0 });
+    expect(r.counters).toMatchObject({ live: 0, renderers: 0, rafLoops: 0, listeners: 0, observers: 0, renderTargets: 0 });
   });
 
   test('?motion=1 plays from the start; the clock stops while the tab is hidden', async ({ page }) => {
@@ -179,8 +238,21 @@ test.describe('scene motion in the picture', () => {
       await page.keyboard.press('Tab');
       expect(await page.evaluate(() => !!document.activeElement.closest('.vsim-stage')), `Tab ${i + 1} stays in the enlarged view`).toBe(true);
     }
+    // Shift+Tab from the first control wraps to the last one, still inside
+    const first = await page.evaluate(() => {
+      const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
+      items[0].focus();
+      return items.length;
+    });
+    expect(first).toBeGreaterThan(1);
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => {
+      const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
+      return document.activeElement === items[items.length - 1];
+    }), 'Shift+Tab wraps to the last control').toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.locator('.vsim')).not.toHaveClass(/vsim--expanded/);
+    await expect(page.locator('.vsim-expand'), 'focus goes back to Enlarge').toBeFocused();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y0);
   });
 });

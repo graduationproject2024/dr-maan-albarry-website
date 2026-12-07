@@ -214,6 +214,7 @@ export function buildScenes({ lighting = 'day', lang = 'en', aspect = 1.6, rende
     s.environment = env;
     s.environmentIntensity = k;
   }
+  const moved = { distance: true, intermediate: false, near: false }; // reused: animate() allocates nothing
   return {
     scenes: { distance: far.scene, intermediate: mid.scene, near: near.scene },
     targets: { distance: far.target, intermediate: mid.target, near: near.target },
@@ -225,7 +226,8 @@ export function buildScenes({ lighting = 'day', lang = 'en', aspect = 1.6, rende
      */
     animate(t) {
       far.animate(t);
-      return { distance: true, intermediate: false, near: near.animate(t) };
+      moved.near = near.animate(t);
+      return moved;
     },
     dispose() {
       // shadow-casting lights own a shadow-map render target each: free it with the scene (it is not a kit resource)
