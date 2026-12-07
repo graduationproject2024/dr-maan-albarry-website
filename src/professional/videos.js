@@ -6,7 +6,7 @@
 // is embedded or loaded by the site (no iframe, no script, no API). `thumb` is a local 16:9 image or null: V03's
 // YouTube preview shows a patient, so it gets the labelled fallback instead. `youtubeTitle` is the title on YouTube.
 // Held wording (unverified priority or award claims) is left out until it is verified.
-// `homeSafe`: the local preview image was reviewed (2026-12-06) and shows no surgical field (V02 a drawn paintbrush, V05 the
+// `homeSafe`: the local preview image was assessed by engineering (2026-12-06; not a physician or owner approval, owner confirmation pending) as non-surgical and non-identifying: it shows no surgical field (V02 a drawn paintbrush, V05 the
 // title slide), so it may appear on the home page. Every other preview shows the operated eye and stays on /videos/, behind
 // the viewing notice; the home page draws a typographic plate for those instead.
 // ============================================================

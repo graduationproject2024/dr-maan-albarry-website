@@ -424,6 +424,57 @@ test.describe('photo gallery', () => {
       await page.keyboard.press('Escape');
     }
   });
+
+  test('touch: a double tap zooms and stays zoomed; a swipe followed by a tap does not zoom', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(url('en', 'gallery'));
+    await page.locator('.gal.is-enhanced').waitFor();
+    await page.locator('.gal-thumb').nth(0).click();
+    await page.locator('.gal-box-fig:not(.is-loading)').waitFor();
+    const box = page.locator('.gal-box');
+    const img = page.locator('.gal-box-img');
+    const b = await img.boundingBox();
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    // a touch pointer: down, optional movement, up at the end point; the browser would also fire a synthesized dblclick
+    const touch = (dx = 0) => page.evaluate(([x, y, dx]) => {
+      const el = document.querySelector('.gal-box-img');
+      const ev = (type, px) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: px, clientY: y }));
+      ev('pointerdown', x);
+      if (dx) ev('pointermove', x + dx);
+      ev('pointerup', x + dx);
+    }, [cx, cy, dx]);
+    const synthDblclick = () => page.evaluate(([x, y]) => document.querySelector('.gal-box-img').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: x, clientY: y })), [cx, cy]);
+    // swipe (too short to change photo), then a single tap right after: no zoom
+    await touch(40);
+    await touch();
+    await page.waitForTimeout(100);
+    await expect(box).not.toHaveClass(/is-zoomed/);
+    await page.waitForTimeout(400);
+    // two quick still taps: zoom on, and a synthesized dblclick must not toggle it back off
+    await touch();
+    await touch();
+    await synthDblclick();
+    await expect(box).toHaveClass(/is-zoomed/);
+    await page.waitForTimeout(500);
+    await expect(box).toHaveClass(/is-zoomed/);
+  });
+});
+
+test.describe('gallery on a phone', () => {
+  for (const lang of LANGS) {
+    test(`${lang}: landscape plates are wide (median >= 300px), titles >= 16px`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(url(lang, 'gallery'));
+      await page.locator('.gal-item').first().waitFor();
+      const r = await page.evaluate(() => ({
+        w: [...document.querySelectorAll('.gal-item:not(.is-portrait):not(.is-lead)')].map((e) => e.getBoundingClientRect().width).sort((a, b) => a - b),
+        t: [...document.querySelectorAll('.gal-item .gal-title')].map((e) => parseFloat(getComputedStyle(e).fontSize)),
+      }));
+      expect(r.w.length).toBeGreaterThan(10);
+      expect(r.w[Math.floor(r.w.length / 2)]).toBeGreaterThanOrEqual(300);
+      expect(Math.min(...r.t)).toBeGreaterThanOrEqual(16);
+    });
+  }
 });
 
 test.describe('research', () => {

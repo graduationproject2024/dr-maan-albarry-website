@@ -699,7 +699,7 @@ function renderJourneyTeasers() {
   }
   if (sectionPage('videos')) {
     const { featured: fv, supporting } = homeVideos(2);
-    const media = (v, cls = '') => `${v.homeSafe ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
+    const media = (v, cls = '') => `${v.homeSafe ? `<img src="${v.thumb}" width="480" height="270" alt="" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
     if (fv) row.push(`
         <section class="jr jr-videos pb-vid" aria-labelledby="jr-videos-title">
           ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`مكتبة الفيديوهات (${publishedVideos().length})`, `Video library (${publishedVideos().length})`))}
@@ -2831,7 +2831,7 @@ function researchFeature() {
             <p class="rs-feature-topic">${esc(L(r.topic))}</p>
             <p class="rs-authors" lang="en" dir="ltr">${authorList(v)}</p>
             ${researchIdsList(r, 'rs-ids rs-ids-lg')}
-            <p class="rs-feature-acts"><a class="btn btn-primary" href="${esc(url)}" ${EXT}><span class="btn-label">${tr(`عرض البحث على ${researchHost(url)}`, `View on ${researchHost(url)}`)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a><a class="link-quiet" href="#${r.id}"><span>${tr('موقعه في التسلسل الزمني', 'Its place in the timeline')}</span>${icon('arrow', 16)}</a></p>
+            <p class="rs-feature-acts"><a class="btn btn-primary" href="${esc(url)}" ${EXT}><span class="btn-label">${tr(`فتح البحث (${researchHost(url)})`, `Open the publication (${researchHost(url)})`)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a><a class="link-quiet" href="#${r.id}"><span>${tr('موقعه في التسلسل الزمني', 'Its place in the timeline')}</span>${icon('arrow', 16)}</a></p>
           </div>
         </article>`;
 }
@@ -2917,7 +2917,7 @@ function videoCard(v, i, lead = false) {
           <li class="vcard-item${featured ? ' is-featured' : ''}">
             <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
                 <span class="pb-play vcard-play" aria-hidden="true">${PLAY_DISC}</span>
               </span>

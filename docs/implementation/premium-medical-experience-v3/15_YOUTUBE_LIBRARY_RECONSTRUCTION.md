@@ -31,7 +31,7 @@ Screenshots:
 **Patient privacy and surgical content**
 - V03 keeps its labelled privacy fallback, because its YouTube preview shows a patient's face.
 - The surgical-footage notice stays on the page, and the flag stays on every card.
-- On the home page, `homeSafe` was reviewed on 2026-12-06:
+- On the home page, `homeSafe` is an engineering assessment made on 2026-12-06 (non-surgical, non-identifying stills). It is not a physician or owner approval; owner confirmation is pending:
   - V02 (a drawn paintbrush) and V05 (the title slide) show no surgical field and may appear.
   - V01 and V04 show the operated eye, so the home page draws a typographic plate ("V.01") instead.
   - The test checks that the home page shows an image only for `homeSafe` videos.

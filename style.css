@@ -1685,7 +1685,7 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .pb-res-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .pb-res-stats { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); margin: var(--s-6) 0 0; }
-.pb-res-stats > div { display: flex; flex-direction: column-reverse; }
+.pb-res-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; } /* figures share the top edge even when a label wraps */
 .pb-res-stats dd { margin: 0; font-family: var(--f-num); font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem); line-height: 1; color: var(--accent); font-variant-numeric: lining-nums; }
 .pb-res-stats dt { margin-top: 6px; max-width: 22ch; font-size: var(--fs-caption); line-height: 1.5; color: var(--ink-2); }
 .pb-vid-feat { display: grid; gap: 6px; margin-top: var(--s-5); color: var(--ink); }
@@ -1697,7 +1697,9 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .pb-play { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .pb-play svg { width: 64px; height: 64px; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); transition: transform .3s var(--ease-out); }
 .pb-play.is-sm svg { width: 36px; height: 36px; }
-.pb-plate + .pb-play.is-sm { display: none; }
+.pb-vid-media > .pb-play, .pb-vid-thumb > .pb-play { place-items: end end; padding: 12px; } /* the disc sits in the corner, never over the slide text */
+.pb-vid-thumb > .pb-play { padding: 6px; }
+.pb-vid-thumb > .pb-play.is-sm svg { width: 28px; height: 28px; }
 .pd-bg { fill: rgba(14, 15, 17, .78); stroke: rgba(239, 233, 224, .7); stroke-width: 1.5; }
 .pd-fg { fill: #EFE9E0; }
 [dir="rtl"] .pb-play svg { transform: none; } /* play is direction-neutral */
@@ -1750,12 +1752,11 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-chip[aria-pressed="true"] .gal-count { color: inherit; opacity: .8; }
 /* tools: categories, then a quieter year line (the years read as an index, not as more buttons of the same weight) */
 .gal-tools { display: grid; gap: var(--s-4); }
-.gal-years { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding-top: var(--s-3); border-top: 1px solid var(--rule); }
-.gal-ychip { position: relative; min-width: 44px; min-height: 44px; padding: 6px 12px; border: 0; background: none; color: var(--ink-2); font-family: var(--f-num); font-size: 1.125rem; font-style: italic; font-variant-numeric: lining-nums; cursor: pointer; }
+.gal-years { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: var(--s-3); border-top: 1px solid var(--rule); }
+.gal-ychip { position: relative; min-width: 44px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-family: var(--f-num); font-size: 1.125rem; font-style: italic; font-variant-numeric: lining-nums; cursor: pointer; }
 .gal-ychip:first-child { font-family: var(--f-text); font-style: normal; font-size: var(--fs-small); font-weight: 500; }
-.gal-ychip:hover { color: var(--ink); }
-.gal-ychip[aria-pressed="true"] { color: var(--accent); }
-.gal-ychip[aria-pressed="true"]::after { content: ""; position: absolute; inset-inline: 12px; bottom: 6px; height: 1px; background: currentColor; }
+.gal-ychip:hover { color: var(--ink); border-color: var(--ink); }
+.gal-ychip[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 /* event collections: compact cards (cover + name + count + years); a card filters the plates to its occasion */
 .gal-cols { margin-top: var(--s-7); }
 .gal-cols-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule-ink); }
@@ -1800,7 +1801,12 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-thumb:hover + .gal-cap .gal-title { color: var(--accent); }
 .gal-lead-k, .gal-lead-text { display: none; }
 .gal-title, .gal-meta { overflow-wrap: anywhere; }
-@media (max-width: 559px) { .gal-item:not(.is-lead) .gal-meta, .gal-item:not(.is-lead) .gal-n { display: none; } .gal-item:not(.is-lead) .gal-cap { grid-template-columns: minmax(0, 1fr); } .gal-item:not(.is-lead) .gal-cap > * { grid-column: 1; } .gal-item:not(.is-lead) .gal-title { font-size: .875rem; } }
+/* phones: one landscape plate per row at full width (portrait plates may pair); titles stay readable */
+@media (max-width: 559px) {
+  .gal-item:not(.is-portrait) { flex: 1 1 100%; }
+  .gal-item.is-portrait { flex: var(--r) 1 calc(var(--r) * 200px); }
+  .gal-item:not(.is-lead) .gal-title { font-size: 1rem; }
+}
 /* the lead plate: the first photograph of the selection, full width, its caption in full beside it on wide screens */
 .gal-item.is-lead { flex: 1 1 100%; }
 .gal-item.is-lead .gal-lead-k { display: block; margin-bottom: 4px; color: var(--accent); font-size: var(--fs-caption); font-weight: 600; }

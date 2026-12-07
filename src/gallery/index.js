@@ -35,7 +35,7 @@ export function mount(host, o = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('gallery mount(host): host must be an element');
   counters.mounts++; counters.live++;
   const id = `gal${++uid}`;
-  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, drag: null, zoom: false, lastTap: 0 };
+  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, drag: null, zoom: false, lastTap: 0, ptype: 'mouse' };
   const photos = Array.isArray(o.photos) ? o.photos.slice() : [];
   const categories = o.categories || [];
   const cats = categories.filter((c) => photos.some((p) => p.category === c.id));
@@ -264,7 +264,7 @@ export function mount(host, o = {}) {
     }
     if (e.target === box) close(); // the backdrop
   });
-  on(box, 'dblclick', (e) => { if (e.target.closest('.gal-box-img')) { e.preventDefault(); setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); } });
+  on(box, 'dblclick', (e) => { if (st.ptype !== 'mouse') return; /* touch and pen use the tap detector below */ if (e.target.closest('.gal-box-img')) { e.preventDefault(); setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); } });
   on(box, 'keydown', (e) => {
     if (!box.open) return;
     const rtl = st.lang === 'ar';
@@ -294,15 +294,15 @@ export function mount(host, o = {}) {
   on(box, 'pointerdown', (e) => {
     if (!e.isPrimary || !e.target.closest('.gal-box-fig')) return;
     const now = performance.now();
-    if (e.pointerType !== 'mouse' && e.target.closest('.gal-box-img') && now - st.lastTap < 300) { st.lastTap = 0; setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); return; }
-    st.lastTap = now;
+    st.ptype = e.pointerType;
     const f = fig();
-    st.drag = { x: e.clientX, y: e.clientY, t: now, dx: 0, axis: null, id: e.pointerId, sl: f.scrollLeft, stp: f.scrollTop };
+    st.drag = { x: e.clientX, y: e.clientY, t: now, dx: 0, axis: null, id: e.pointerId, sl: f.scrollLeft, stp: f.scrollTop, img: Boolean(e.target.closest('.gal-box-img')), moved: 0 };
   });
   on(box, 'pointermove', (e) => {
     const d = st.drag;
     if (!d || e.pointerId !== d.id) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    d.moved = Math.max(d.moved, Math.hypot(dx, dy));
     if (st.zoom) { if (e.pointerType === 'mouse') { const f = fig(); f.scrollLeft = d.sl - dx; f.scrollTop = d.stp - dy; } return; }
     if (!d.axis && Math.hypot(dx, dy) > 8) d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     if (d.axis !== 'x') return;
@@ -313,6 +313,13 @@ export function mount(host, o = {}) {
     const d = st.drag;
     if (!d || e.pointerId !== d.id) return;
     st.drag = null;
+    // double tap (touch / pen): both taps must be short and still; a swipe or a pan never arms it
+    if (e.type === 'pointerup' && e.pointerType !== 'mouse') {
+      const t = performance.now();
+      const still = d.moved <= 10 && t - d.t < 300;
+      if (still && d.img && t - st.lastTap < 300) { st.lastTap = 0; setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); return; }
+      st.lastTap = still ? t : 0;
+    } else st.lastTap = 0;
     if (st.zoom) return;
     const el = fig();
     const v = Math.abs(d.dx) / Math.max(1, performance.now() - d.t); // px per ms
