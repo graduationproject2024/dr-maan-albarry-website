@@ -23,6 +23,7 @@ export const GPU_SPECS = [
   'module-reserve.spec.js', // mounts the Lens Lab module (WebGL comparison)
   'surgical-sim.spec.js',
   'surgical-sim-webkit.spec.js',
+  'surgical-instruments.spec.js', // surgery-v3: instruments in every stage and the instrument inspector (WebGL)
   'vision-review.spec.js',
   'vision-sim.spec.js',
   'journeys/core-journeys.spec.js',

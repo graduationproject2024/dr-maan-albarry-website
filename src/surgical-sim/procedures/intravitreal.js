@@ -5,7 +5,7 @@
 // injection into the white of the eye with a very fine needle; a short check, then home the same day.
 // No condition is depicted: the "affected area" at the macula is a generic, illustrative overlay.
 import { EYE, POSTERIOR } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, shot, halfOf, bboxCentre, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit } from './common.js';
 
 // ---------------- Pure geometry of the injection (checked in Node) ----------------
 const CZ = EYE.scleraCenterZ;
@@ -68,9 +68,8 @@ const def = {
     drops: shot({ dir: [0.7, 0.35, 0.62], subject: [...SUBJECT.globe, [0, 0.3, EYE.corneaApexZ + 5]] }),
     // the injection: the whole eye in section, seen a little from below, with the needle (and its hub) through the white
     // of the eye behind the limbus into the vitreous — where it enters, relative to the lens and the retina
-    // surgery-v3: the subject also holds the needle hub (12.5 mm out) so the syringe is seen, while the look-at point
-    // stays on the eye (the globe is centred; the syringe runs off the lower edge of the frame)
-    entry: shot({ dir: [0.96, -0.1, 0.24], target: [0, ...bboxCentre(halfOf(SUBJECT.globe)).slice(1)], subject: [...halfOf(SUBJECT.globe), ENTRY, tipAt(DEPTH_IN), tipAt(DEPTH_IN - 12.5)] })
+    // surgery-v3: the subject reaches the needle's hub (about 11 mm out along the needle) so the syringe is seen
+    entry: shot({ dir: [0.96, -0.1, 0.24], subject: [...halfOf(SUBJECT.globe), ENTRY, tipAt(DEPTH_IN), tipAt(DEPTH_IN - 11)] })
   },
   toggles: [
     { id: 'vitreous', label: { ar: 'الجسم الزجاجي', en: 'Vitreous' }, parts: ['vitreous'] },
