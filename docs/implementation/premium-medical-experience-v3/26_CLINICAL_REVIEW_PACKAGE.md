@@ -110,7 +110,7 @@ that a surgeon should confirm, or correct, before it is published as approved.
 ## Intravitreal injection
 
 **R16. Syringe with a fine needle.** Evidence: `04-injection-*`, `05-spread-*`.
-- The needle is drawn about 0.3 mm across and about 12.7 mm long, the class commonly used for this injection; these
+- The needle is drawn about 0.3 mm across and about 12.7 mm long, a fine, short needle; these
   sizes are not shown on screen.
 - The syringe comes in along the needle's line, enters at the existing illustrative pars-plana site, the plunger
   empties, and the syringe is withdrawn the same way.
