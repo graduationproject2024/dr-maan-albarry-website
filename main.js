@@ -1368,6 +1368,14 @@ function vsimFromUrl() {
   const q = new URLSearchParams(location.search);
   return vsimClean({ lens: q.get('lens'), dist: q.get('dist'), light: q.get('light') });
 }
+/**
+ * ?motion=1 / ?motion=0 turns the picture's ambient scene motion on or off for this visit (evidence recordings and
+ * tests: automated browsers start with it paused). Read once at mount; never stored or written back to the address.
+ */
+function vsimMotionFromUrl() {
+  const m = new URLSearchParams(location.search).get('motion');
+  return m === '1' ? { motion: true } : m === '0' ? { motion: false } : {};
+}
 function vsimOptions(c) {
   const o = {};
   if (c.lens) o.lens = c.lens;
@@ -1436,7 +1444,7 @@ async function loadVisionSim() {
     const mod = await withTimeout(import('./src/vision-sim/index.js'), VSIM_LOAD_TIMEOUT_MS);
     if (token !== vsim.token || vsim.host !== host || !host.isConnected) return; // visitor left the page while it loaded
     host.innerHTML = ''; // drop a previous load-error message
-    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }) });
+    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }) });
     if (token !== vsim.token || vsim.host !== host) { ctrl.destroy(); return; } // left during the mount: its WebGL context must not outlive the page
     vsim.ctrl = ctrl;
     vsim.ctrl.on('change', vsimRemember);

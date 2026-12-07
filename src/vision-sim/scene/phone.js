@@ -5,19 +5,56 @@
 import * as THREE from 'three';
 import { roundRect, roundedShape } from './kit.js';
 import { placeAt } from './table.js';
+import { chatState } from './motion.js';
 
 export const PHONE = { distanceM: 0.40, elDeg: -9.5, w: 0.072, h: 0.152 };
 const Y = new THREE.Vector3(0, 1, 0);
+
+// The conversation's lower part (canvas rows STRIP.y … STRIP.y + STRIP.h, just above the compose bar) is a separate
+// strip that changes with the scene clock (motion.js chatState): nothing new, the contact typing (three dot phases), or
+// the new message. Its five states are one atlas picture; a state change only moves the strip's texture window.
+const STRIP = { y: 762, h: 160, pitch: 200, states: 5 };
+const SCREEN_BG = '#f4f6f8';
+
+/** Wrap `text` into lines no wider than `max` px (current font). */
+function wrapLines(x, text, max) {
+  const lines = [];
+  let cur = '';
+  for (const word of text.split(' ')) { const t = cur ? `${cur} ${word}` : word; if (x.measureText(t).width > max && cur) { lines.push(cur); cur = word; } else cur = t; }
+  lines.push(cur);
+  return lines;
+}
+/** One chat bubble at y (top); returns its height. */
+function drawBubble(x, T, w, y, text, mine) {
+  const rtl = T.dir === 'rtl';
+  x.font = `400 27px ${T.font}`;
+  const lines = wrapLines(x, text, 320);
+  const bw = Math.min(380, Math.max(...lines.map((l) => x.measureText(l).width)) + 44), bh = lines.length * 37 + 26;
+  const left = mine !== rtl;
+  const bx = left ? w - 28 - bw : 28;
+  x.fillStyle = mine ? '#d3efd9' : '#ffffff';
+  roundRect(x, bx, y, bw, bh, 26); x.fill();
+  x.fillStyle = '#18232b';
+  x.textAlign = rtl ? 'right' : 'left';
+  lines.forEach((l, i) => x.fillText(l, rtl ? bx + bw - 22 : bx + 22, y + 32 + i * 37));
+  return bh;
+}
+const bubbleHeight = (x, T, text) => { x.font = `400 27px ${T.font}`; return wrapLines(x, text, 320).length * 37 + 26; };
 
 function screenTexture(kit, T, lang) {
   return kit.canvas(512, 1080, (x, w, h) => {
     const rtl = T.dir === 'rtl';
     x.clearRect(0, 0, w, h);
     x.save(); roundRect(x, 0, 0, w, h, 60); x.clip();
-    x.fillStyle = '#f4f6f8'; x.fillRect(0, 0, w, h);
+    x.fillStyle = SCREEN_BG; x.fillRect(0, 0, w, h);
     x.direction = T.dir; x.textBaseline = 'middle';
-    // status bar + conversation header
-    // a coloured app bar from the top edge to the conversation (a large, even feature)
+    // the earlier messages end just above the strip; the day label sits over the first one shown
+    const earlier = T.chat.slice(0, 4);
+    const total = 36 + earlier.reduce((sum, [, text]) => sum + bubbleHeight(x, T, text) + 22, 0);
+    let y = Math.min(222, STRIP.y - 6 - total);
+    x.fillStyle = '#8a959e'; x.font = `500 22px ${T.font}`; x.textAlign = 'center'; x.fillText(T.today, w / 2, y + 6); y += 36;
+    for (const [mine, text] of earlier) y += drawBubble(x, T, w, y, text, mine) + 22;
+    // status bar + conversation header (drawn over the top of the conversation, as an app bar is)
     x.fillStyle = '#1f6f63'; x.fillRect(0, 0, w, 186);
     x.fillStyle = '#ffffff'; x.font = `600 28px ${T.font}`; x.textAlign = 'center'; x.fillText(T.phoneTime, rtl ? w - 70 : 70, 40);
     x.fillStyle = '#0b0d10'; roundRect(x, w / 2 - 62, 18, 124, 36, 18); x.fill(); // camera island
@@ -26,26 +63,6 @@ function screenTexture(kit, T, lang) {
     x.textAlign = rtl ? 'right' : 'left';
     x.fillStyle = '#ffffff'; x.font = `700 34px ${T.font}`; x.fillText(T.contact, rtl ? w - 124 : 124, 118);
     x.fillStyle = '#cfe5df'; x.font = `400 22px ${T.font}`; x.fillText(T.online, rtl ? w - 124 : 124, 152);
-    // messages
-    let y = 222;
-    const bubble = (text, mine) => {
-      x.font = `400 27px ${T.font}`;
-      const lines = [];
-      let cur = '';
-      for (const word of text.split(' ')) { const t = cur ? `${cur} ${word}` : word; if (x.measureText(t).width > 320 && cur) { lines.push(cur); cur = word; } else cur = t; }
-      lines.push(cur);
-      const bw = Math.min(380, Math.max(...lines.map((l) => x.measureText(l).width)) + 44), bh = lines.length * 37 + 26;
-      const left = mine !== rtl;
-      const bx = left ? w - 28 - bw : 28;
-      x.fillStyle = mine ? '#d3efd9' : '#ffffff';
-      roundRect(x, bx, y, bw, bh, 26); x.fill();
-      x.fillStyle = '#18232b';
-      x.textAlign = rtl ? 'right' : 'left';
-      lines.forEach((l, i) => x.fillText(l, rtl ? bx + bw - 22 : bx + 22, y + 32 + i * 37));
-      y += bh + 22;
-    };
-    x.fillStyle = '#8a959e'; x.font = `500 22px ${T.font}`; x.textAlign = 'center'; x.fillText(T.today, w / 2, y + 6); y += 36;
-    T.chat.forEach(([mine, text]) => bubble(text, mine));
     // compose bar
     x.fillStyle = '#ffffff'; x.fillRect(0, h - 150, w, 150);
     x.fillStyle = '#eef1f4'; roundRect(x, 28, h - 128, w - 140, 64, 32); x.fill();
@@ -53,7 +70,26 @@ function screenTexture(kit, T, lang) {
     x.fillStyle = '#1f7a66'; x.beginPath(); x.arc(rtl ? 64 : w - 64, h - 96, 34, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#111a22'; roundRect(x, w / 2 - 80, h - 26, 160, 8, 4); x.fill();
     x.restore();
-  }, { key: `chat|${lang}`, text: true });
+  }, { key: `chat2|${lang}`, text: true });
+}
+
+/** The strip's five states, one under the other (STRIP.pitch apart): nothing new, typing (dot 1, 2, 3), new message. */
+function stripTexture(kit, T, lang) {
+  return kit.canvas(512, 1024, (x, w) => {
+    const rtl = T.dir === 'rtl';
+    x.fillStyle = SCREEN_BG; x.fillRect(0, 0, w, 1024);
+    x.direction = T.dir; x.textBaseline = 'middle';
+    for (let k = 1; k <= 3; k++) { // the contact is typing: a small bubble with three dots, one of them darker
+      const y0 = k * STRIP.pitch + 8, bw = 108, bx = rtl ? w - 28 - bw : 28;
+      x.fillStyle = '#ffffff'; roundRect(x, bx, y0, bw, 60, 26); x.fill();
+      for (let d = 0; d < 3; d++) {
+        x.fillStyle = d === k - 1 ? '#5f6b74' : '#b9c1c7';
+        x.beginPath(); x.arc(bx + 30 + d * 24, y0 + 30, 8, 0, Math.PI * 2); x.fill();
+      }
+    }
+    const [mine, text] = T.chat[4];
+    drawBubble(x, T, w, 4 * STRIP.pitch + 8, text, mine);
+  }, { key: `chatStrip|${lang}`, text: true });
 }
 
 /** A rounded limb segment (capsule) from a to b. */
@@ -71,6 +107,7 @@ function segment(kit, geoCache, mat, a, b, r) {
 /** Prepare mode (kit with jobs): list the phone's picture, made before the build. */
 export function preparePhone(kit, P, T, { lang }) {
   screenTexture(kit, T, lang);
+  stripTexture(kit, T, lang);
 }
 
 export function buildPhone(kit, P, T, { lang, aspect }) {
@@ -89,6 +126,21 @@ export function buildPhone(kit, P, T, { lang, aspect }) {
   phone.add(kit.mesh(bodyGeo, [glassBlack, frame]));
   const screen = kit.mesh(new THREE.PlaneGeometry(pw, ph), kit.basic({ map: screenTexture(kit, T, lang), color: new THREE.Color(P.screen, P.screen, P.screen), transparent: true }));
   screen.position.z = 0.0003; phone.add(screen);
+  // the changing lower part of the conversation (see STRIP): a window onto one state of the strip picture
+  const strip = stripTexture(kit, T, lang);
+  strip.repeat.set(1, STRIP.h / 1024);
+  const stripMesh = kit.mesh(new THREE.PlaneGeometry(pw, (ph * STRIP.h) / 1080), kit.basic({ map: strip, color: new THREE.Color(P.screen, P.screen, P.screen) }));
+  stripMesh.position.set(0, ph / 2 - (ph * (STRIP.y + STRIP.h / 2)) / 1080, 0.00036); phone.add(stripMesh);
+  let shown = -1;
+  /** Show the conversation as it is at scene time t; true when the phone looks different from before. */
+  const animate = (t) => {
+    const k = chatState(t);
+    if (k === shown) return false;
+    shown = k;
+    strip.offset.set(0, 1 - (k * STRIP.pitch + STRIP.h) / 1024);
+    return true;
+  };
+  animate(0);
   const target = kit.mesh(new THREE.PlaneGeometry(pw + 0.006, ph + 0.006), kit.basic({}));
   target.visible = false; phone.add(target);
 
@@ -129,5 +181,5 @@ export function buildPhone(kit, P, T, { lang, aspect }) {
     phone.updateMatrixWorld(true);
     g.position.copy(phone.localToWorld(V(0, -0.03, 0.04))); scene.add(g);
   }
-  return { scene, target };
+  return { scene, target, animate };
 }

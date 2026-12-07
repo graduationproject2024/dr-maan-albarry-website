@@ -32,6 +32,9 @@
       const q = new URLSearchParams(location.search);
       const opts = { lang: q.get('lang') === 'en' ? 'en' : 'ar', theme: q.get('theme') === 'dark' ? 'dark' : 'light', debug: true, review: q.get('review') === '1' };
       if (q.has('reduced')) opts.reducedMotion = q.get('reduced') === '1';
+      // scene motion: ?motion=1 plays it (automated browsers start with it paused), ?t=<seconds> poses the scene at that time
+      if (q.has('motion')) opts.motion = q.get('motion') === '1';
+      if (q.has('t')) opts.sceneTime = Number(q.get('t'));
       for (const k of ['lens', 'lensB', 'lighting']) if (q.has(k)) opts[k] = q.get(k);
       if (q.has('d')) opts.distanceM = Number(q.get('d'));
       if (q.get('compare') === '1') opts.compare = true;

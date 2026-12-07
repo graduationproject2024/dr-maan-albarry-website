@@ -1,0 +1,88 @@
+{
+ "label": "after-motion-8a48c8d",
+ "query": "motion=1",
+ "desktop-1440": {
+  "runs": [
+   {
+    "ready": 3033,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "playing"
+   },
+   {
+    "ready": 1553,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "playing"
+   },
+   {
+    "ready": 1637,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "playing"
+   },
+   {
+    "ready": 1336,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "playing"
+   },
+   {
+    "ready": 1384,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "playing"
+   }
+  ],
+  "readyMedian": 1553,
+  "frameMedian": 16.7,
+  "frameP95Median": 16.7
+ },
+ "phone-390-3G-4x": {
+  "runs": [
+   {
+    "ready": 3734,
+    "frameMedian": 16.7,
+    "frameP95": 33.3,
+    "rafFrames": 211,
+    "motion": "playing"
+   },
+   {
+    "ready": 3358,
+    "frameMedian": 16.7,
+    "frameP95": 33.3,
+    "rafFrames": 226,
+    "motion": "playing"
+   },
+   {
+    "ready": 5511,
+    "frameMedian": 16.7,
+    "frameP95": 33.3,
+    "rafFrames": 218,
+    "motion": "playing"
+   },
+   {
+    "ready": 5547,
+    "frameMedian": 16.7,
+    "frameP95": 33.4,
+    "rafFrames": 215,
+    "motion": "playing"
+   },
+   {
+    "ready": 3800,
+    "frameMedian": 16.7,
+    "frameP95": 33.4,
+    "rafFrames": 212,
+    "motion": "playing"
+   }
+  ],
+  "readyMedian": 3800,
+  "frameMedian": 16.7,
+  "frameP95Median": 33.3
+ }
+}

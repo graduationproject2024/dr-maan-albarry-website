@@ -19,6 +19,7 @@ export const GPU_SPECS = [
   'lens-lab-distance.spec.js',
   'lens-lab-loading.spec.js', // first build with and without the picture worker (PF-01)
   'lens-lab-mobile.spec.js',
+  'lens-lab-motion.spec.js', // Lens Lab V3 scene motion in the picture (the pose functions: lens-lab-motion-model, CPU)
   'lens-lab-recovery.spec.js',
   'module-reserve.spec.js', // mounts the Lens Lab module (WebGL comparison)
   'surgical-sim.spec.js',
