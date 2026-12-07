@@ -2782,25 +2782,58 @@ async function mountGallery() {
   if (document.getElementById('gallery-host') !== host) mountGallery(); // the page re-rendered while the module loaded
 }
 
-// /research/ — 19 supplied topics; a link only for a verified publication record.
+// /research/ — an academic archive (UI v3): the featured publication, then every supplied topic in chronological order.
+// A verified record leads with its exact published title and shows only the bibliographic fields that are present
+// (journal, year, volume/issue/pages, PMID, DOI) and one link. A record still being confirmed shows Dr. Maan's topic
+// summary and says so: no link, no identifier, no download.
 const isMaan = name => /barry/i.test(name);
+const authorList = v => v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ');
+const researchHost = url => (url && url.includes('pubmed') ? 'PubMed' : 'DOI');
+function researchIdsList(r, cls = 'rs-ids') {
+  const ids = researchIdentifiers(r);
+  return ids.length ? `<dl class="${cls}" lang="en" dir="ltr">${ids.map(x => `<div><dt>${x.kind}</dt><dd><bdi>${esc(x.value)}</bdi></dd></div>`).join('')}</dl>` : '';
+}
 function researchItem(r) {
   const c = researchCategory(r.category);
   const v = isVerifiedResearch(r) ? r.verified : null;
   const url = v ? researchUrl(r) : null;
-  const host = url ? (url.includes('pubmed') ? 'PubMed' : 'DOI') : '';
+  const loc = v ? researchLocator(r) : '';
   return `
-            <li class="rs-item${v ? ' is-verified' : ''}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
-              <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span></p>
-              <h4 class="rs-topic">${esc(L(r.topic))}</h4>
+            <li class="rs-item${v ? ' is-verified' : ' is-pending'}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
+              <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span><span class="rs-state">${v ? `${icon('check', 14)}<span>${tr('سجل نشر موثّق', 'Verified publication record')}</span>` : `${icon('clock', 14)}<span>${tr('قيد التأكيد', 'Being confirmed')}</span>`}</span></p>
               ${v ? `<div class="rs-pub">
-                <p class="rs-pub-label">${tr('البحث المنشور', 'Published as')}</p>
-                <p class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</p>
-                <p class="rs-pub-meta" lang="en" dir="ltr"><span class="rs-journal">${esc(v.journal)}</span> · <bdi>${v.year}</bdi></p>
-                <p class="rs-authors" lang="en" dir="ltr">${v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ')}</p>
-                <a class="rs-link" href="${esc(url)}" ${EXT} aria-describedby="${r.id}-title"><span>${tr('عرض البحث', 'View publication')}</span><span class="rs-host" lang="en">${host}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a>
-              </div>` : `<p class="rs-pending">${icon('clock', 16)}<span>${tr('ملخص الموضوع كما قدّمه د. معن · جارٍ تأكيد بيانات النشر', 'Topic summary supplied by Dr. Maan · publication record being confirmed')}</span></p>`}
+                <h4 class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</h4>
+                <p class="rs-pub-meta" lang="en" dir="ltr"><span class="rs-journal">${esc(v.journal)}</span> · <bdi>${v.year}</bdi>${loc ? ` · <bdi>${esc(loc)}</bdi>` : ''}</p>
+                <p class="rs-authors" lang="en" dir="ltr">${authorList(v)}</p>
+                <p class="rs-topic"><span class="rs-topic-k">${tr('باختصار:', 'In brief:')}</span> ${esc(L(r.topic))}</p>
+                <div class="rs-foot">
+                  ${researchIdsList(r)}
+                  <a class="rs-link" href="${esc(url)}" ${EXT} aria-describedby="${r.id}-title"><span>${tr('عرض البحث', 'View publication')}</span><span class="rs-host" lang="en">${researchHost(url)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a>
+                </div>
+              </div>` : `<h4 class="rs-topic-h">${esc(L(r.topic))}</h4>
+              <p class="rs-pending">${icon('info', 16)}<span>${tr('ملخص الموضوع كما قدّمه د. معن · جارٍ تأكيد بيانات النشر، لذلك لا يُعرض رابط أو معرّف بعد.', 'Topic summary supplied by Dr. Maan · publication record being confirmed, so no link or identifier is shown yet.')}</span></p>`}
             </li>`;
+}
+function researchFeature() {
+  const r = featuredResearch();
+  if (!r) return '';
+  const v = r.verified, url = researchUrl(r), c = researchCategory(r.category), loc = researchLocator(r);
+  return `
+        <article class="rs-feature" aria-labelledby="rs-feature-title">
+          <div class="rs-feature-side">
+            <p class="pb-label">${tr('بحث مختار', 'Featured publication')}</p>
+            <p class="rs-feature-year"><bdi>${v.year}</bdi></p>
+            <p class="rs-feature-journal" lang="en" dir="ltr">${esc(v.journal)}${loc ? ` · <bdi>${esc(loc)}</bdi>` : ''}</p>
+            <p class="rs-feature-tags">${c ? `<span class="pb-tag">${L(c)}</span>` : ''}${isLeadAuthor(r) ? `<span class="pb-tag">${tr('د. معن المؤلف الأول', 'Dr. Maan, first author')}</span>` : ''}</p>
+          </div>
+          <div class="rs-feature-main">
+            <h2 class="rs-feature-title" id="rs-feature-title" lang="en" dir="ltr">${esc(v.title)}</h2>
+            <p class="rs-feature-topic">${esc(L(r.topic))}</p>
+            <p class="rs-authors" lang="en" dir="ltr">${authorList(v)}</p>
+            ${researchIdsList(r, 'rs-ids rs-ids-lg')}
+            <p class="rs-feature-acts"><a class="btn btn-primary" href="${esc(url)}" ${EXT}><span class="btn-label">${tr(`عرض البحث على ${researchHost(url)}`, `View on ${researchHost(url)}`)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a><a class="link-quiet" href="#${r.id}"><span>${tr('موقعه في التسلسل الزمني', 'Its place in the timeline')}</span>${icon('arrow', 16)}</a></p>
+          </div>
+        </article>`;
 }
 const rs = { ctrl: null, loading: false };
 function renderResearchPage() {
@@ -2824,9 +2857,10 @@ function renderResearchPage() {
           </dl>
           <p class="rs-note">${tr('كل بحث مرتبط تم التحقق منه في PubMed أو Crossref، ويظهر اسم د. معن بين مؤلفيه. أما بقية المواضيع فيُعرض وصفها كما قدّمه د. معن إلى أن يتم تأكيد بيانات نشرها.', 'Each linked paper was checked in PubMed or Crossref and lists Dr. Maan among its authors. The other topics show Dr. Maan’s own description until their publication record is confirmed.')}</p>
         </div>
+        ${researchFeature()}
         <form class="rs-tools" role="search" aria-label="${tr('البحث في الأبحاث', 'Search the research')}" data-rs-form>
           <div class="rs-field rs-field-q">
-            <label for="rs-q">${tr('ابحث بالموضوع أو العنوان أو السنة', 'Search by topic, title or year')}</label>
+            <label for="rs-q">${tr('ابحث بالموضوع أو العنوان أو المجلة أو السنة', 'Search by topic, title, journal or year')}</label>
             <span class="rs-input">${icon('search', 18)}<input id="rs-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="${tr('مثال: القرنية، Waardenburg، 2017', 'e.g. cornea, Waardenburg, 2017')}"></span>
           </div>
           <div class="rs-field">
@@ -2836,6 +2870,10 @@ function renderResearchPage() {
           <div class="rs-field">
             <label for="rs-cat">${tr('المجال', 'Field')}</label>
             <span class="rs-input rs-select"><select id="rs-cat"><option value="">${tr('كل المجالات', 'All fields')}</option>${usedCats.map(c => `<option value="${c.id}">${L(c)}</option>`).join('')}</select>${icon('chevron', 16)}</span>
+          </div>
+          <div class="rs-field">
+            <label for="rs-status">${tr('حالة السجل', 'Record')}</label>
+            <span class="rs-input rs-select"><select id="rs-status"><option value="">${tr('كل السجلات', 'All records')}</option><option value="verified">${tr('بسجل نشر موثّق', 'Verified publication')}</option><option value="pending">${tr('قيد التأكيد', 'Being confirmed')}</option></select>${icon('chevron', 16)}</span>
           </div>
           <div class="rs-field">
             <label for="rs-sort">${tr('الترتيب', 'Order')}</label>
@@ -2874,18 +2912,19 @@ async function mountResearch() {
 // /videos/ — every card is one real link to the video on YouTube (new tab). Nothing from YouTube loads on this site.
 // `lead`: the first card with a preview image is the page's LCP element (high priority, never lazy; preloaded by prerender).
 function videoCard(v, i, lead = false) {
-  const n = String(i + 1).padStart(2, '0');
+  const featured = i === 0;
   return `
-          <li class="vcard-item">
+          <li class="vcard-item${featured ? ' is-featured' : ''}">
             <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
-                <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
+                <span class="pb-play vcard-play" aria-hidden="true">${PLAY_DISC}</span>
               </span>
               <span class="vcard-body">
-                <span class="vcard-n" aria-hidden="true"><bdi dir="ltr">V.${n}</bdi></span>
+                <span class="vcard-n">${featured ? `<span class="vcard-feat">${tr('فيديو مختار', 'Featured video')}</span>` : ''}<bdi dir="ltr" aria-hidden="true">${videoNo(v)}</bdi></span>
                 <span class="vcard-title">${esc(L(v.title))}</span>
+                <span class="vcard-yt-title"><span class="vcard-yt-k">${tr('العنوان على يوتيوب:', 'Title on YouTube:')}</span> <span lang="en" dir="ltr">${esc(v.youtubeTitle)}</span></span>
                 <span class="vcard-text">${esc(L(v.summary))}</span>
                 <span class="vcard-foot">
                   <span class="vcard-flag">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
@@ -2896,7 +2935,7 @@ function videoCard(v, i, lead = false) {
           </li>`;
 }
 function renderVideosPage() {
-  const videos = publishedVideos();
+  const videos = libraryVideos();
   return `
     ${pageHero({
       kicker: tr('من قناة د. معن على يوتيوب', 'From Dr. Maan’s YouTube channel'),
@@ -2908,7 +2947,14 @@ function renderVideosPage() {
         <p class="vid-notice">${icon('info', 20)}<span><strong>${tr('قبل المشاهدة:', 'Before you watch:')}</strong> ${tr('تحتوي هذه المقاطع على لقطات جراحية حقيقية من داخل العين قد لا تناسب جميع المشاهدين. تُفتح المقاطع على يوتيوب في نافذة جديدة، ولا يُحمَّل أي محتوى من يوتيوب على هذا الموقع.', 'These videos contain real surgical footage of the eye, which may not suit every viewer. They open on YouTube in a new tab; nothing from YouTube loads on this site.')}</span></p>
         <h2 id="vid-list-title" class="sr-only">${tr('المقاطع', 'Videos')}</h2>
         <ul class="vid-grid">${videos.map((v, i, all) => videoCard(v, i, i === all.findIndex((x) => x.thumb))).join('')}</ul>
-        <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
+        <div class="vid-channel">
+          <span class="vid-channel-mark" aria-hidden="true">${glyph('youtube', 28)}</span>
+          <div class="vid-channel-text">
+            <p class="vid-channel-title">${tr('قناة د. معن على يوتيوب', 'Dr. Maan’s YouTube channel')}</p>
+            <p>${tr(`هذه المكتبة تعرض ${videos.length} مقاطع مختارة. تُنشر المقاطع على قناة د. معن الرسمية.`, `This library shows ${videos.length} selected videos. They are published on Dr. Maan’s official channel.`)}</p>
+          </div>
+          <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
+        </div>
       </div>
     </section>
     ${renderClosing('videos')}`;
