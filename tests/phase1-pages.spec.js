@@ -129,7 +129,11 @@ test.describe('Homepage height budget (owner complaint 1)', () => {
   // 2026-11-30: the owner's brief adds the professional-journey teasers (photo gallery, research, videos) to chapter 04.
   // On desktop they are one compact band and fit the unchanged 5,750 limit (measured 5,594 AR / 5,733 EN). On a phone the
   // three stack (about 640 px): new 390 limits = measured (10,812 AR / 11,586 EN) + about 100 px. To confirm with the owner.
-  const budgets = { 1440: { ar: 5750, en: 5750 }, 390: { ar: 10900, en: 11690 } };
+  // 2026-12-07: owner decision "Raise the limit" (docs/project/DECISION_LOG.md). The v3 home band gives the gallery, research
+  // and video libraries real previews (photos, a featured paper, video stills) instead of text teasers. New limits = measured
+  // (1440: 6,844 AR / 6,961 EN; 390: 12,529 AR / 13,321 EN) + about 100 px. The desktop page stays at least a third shorter
+  // than the pre-Phase-1 baseline (10,700 px), so the desktop guard moves from 55% to 66% of it.
+  const budgets = { 1440: { ar: 6950, en: 7060 }, 390: { ar: 12630, en: 13420 } };
   for (const w of [1440, 390]) {
     for (const lang of ['ar', 'en']) {
       const max = budgets[w][lang];
@@ -148,7 +152,7 @@ test.describe('Homepage height budget (owner complaint 1)', () => {
         await page.waitForFunction(() => [...document.fonts].some((f) => /Plex Sans Arabic|Newsreader/.test(f.family) && f.status === 'loaded'));
         const h = await page.evaluate(() => document.documentElement.scrollHeight);
         expect(h).toBeLessThanOrEqual(max);
-        if (w > 800) expect(h).toBeLessThan(10700 * 0.55);
+        if (w > 800) expect(h).toBeLessThan(10700 * 0.66);
       });
     }
   }
