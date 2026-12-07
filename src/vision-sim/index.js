@@ -3,7 +3,7 @@
 //                     scenario, ui: 'full' | 'viewer', review, motion, sceneTime }) → controller
 //   { destroy, setLang, setTheme, getState, setLens, setDistance, setLighting, setCompare, setRefraction, setSplit,
 //     setScenario, reset, tour, motion, setSceneTime, on }
-// motion: true / false starts the ambient scene motion playing / paused; by default it plays, except with reduced
+// motion: true / false starts the ambient scene motion playing / paused (reduced motion always starts paused); by default it plays, except with reduced
 // motion or in an automated browser (navigator.webdriver: tests and evidence get a still, deterministic picture unless
 // they ask for motion). sceneTime: the scene clock at the start (seconds). See scene/motion.js.
 // ui 'viewer' renders only the picture (+ disclaimer and comparison divider) for hosts with their own controls.
@@ -112,7 +112,8 @@ class VisionSimulator {
     this.closeUp = false;
     this.framing = { zoom: 1, x: 0, y: 0 };
     // scene clock (seconds) and the motion it drives; layerVersions tell the pipeline which layer moved
-    this.motionDefault = typeof o.motion === 'boolean' ? o.motion : !(this.reduced || automated());
+    // reduced motion always starts still (the visitor may still press Play); otherwise the option, else playing unless automated
+    this.motionDefault = !this.reduced && (typeof o.motion === 'boolean' ? o.motion : !automated());
     const t0 = Number(o.sceneTime);
     this.clock = { t: Number.isFinite(t0) && t0 >= 0 ? t0 : 0, playing: this.motionDefault, last: null, fps: 0, slow: [], reason: null };
     this.layerVersions = { distance: 0, intermediate: 0, near: 0 };

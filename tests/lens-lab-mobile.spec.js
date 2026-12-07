@@ -603,8 +603,10 @@ test.describe('focus and targets', () => {
       expect(shown, `focus visible at step ${i}`).toBe(true);
     }
     expect(seen.slice(0, 3)).toEqual(['preset', 'lensA', 'lighting']);
-    expect(seen[3]).toContain('vsim-more');
-    expect(seen[4]).toContain('vsim-reset');
+    // Compare joined the primary actions on 2026-12-07 (Lens Lab V3): it comes before More settings and Reset
+    expect(seen[3]).toContain('vsim-compare');
+    expect(seen[4]).toContain('vsim-more');
+    expect(seen[5]).toContain('vsim-reset');
     await ctx.close();
   });
 

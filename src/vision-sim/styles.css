@@ -557,13 +557,13 @@
    column into a row on a short picture) and keeps them apart. */
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
-  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: var(--vsim-stack-dx, 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; }
   .vsim-bench .vsim-tour, .vsim-bench .vsim-expand { transition: top 0.2s ease; }
   .vsim[data-reduced-motion="true"] .vsim-bench .vsim-tour, .vsim[data-reduced-motion="true"] .vsim-bench .vsim-expand { transition: none; }
 }
 
 /* Scene-motion pause / play (Lens Lab V3, 2026-12-07; WCAG 2.2.2): a square button like Enlarge, in the top-right corner
-   of wide pictures (below the B tag while comparing), in the left-hand stack under Tour and Enlarge on portrait phones. */
+   of wide pictures (below the B tag while comparing), in the left-hand stack between Tour and Enlarge on portrait phones (the screen order is the keyboard order). */
 .vsim-motion {
   position: absolute; z-index: 4; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 12px;
   display: grid; place-items: center; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.35);
@@ -576,8 +576,8 @@
 .vsim[data-viewer="short"] .vsim-motion { top: 6px; right: 6px; }
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-motion {
-    left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto;
-    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; transition: top 0.2s ease;
+    left: var(--vsim-stack-dx, 10px); right: auto;
+    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; transition: top 0.2s ease;
   }
   .vsim[data-reduced-motion="true"] .vsim-bench .vsim-motion { transition: none; }
 }

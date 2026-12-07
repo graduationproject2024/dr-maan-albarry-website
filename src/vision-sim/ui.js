@@ -117,10 +117,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
           <legend class="vsim-legend-title">${s.lens}</legend>
           <div class="vsim-seg vsim-seg-4 vsim-seg-lensA" data-ref="lensA">${radios('lensA', PRIMARY_LENSES, primaryLabel, baseLens(state.lens))}</div>
         </fieldset>
-        <fieldset class="vsim-field vsim-field-lens vsim-field-lensB" data-ref="lensBQuick" ${state.compare ? '' : 'hidden'}>
-          <legend class="vsim-legend-title">${s.compareWith}</legend>
-          <div class="vsim-seg vsim-seg-4 vsim-seg-lensA">${radios('lensBq', PRIMARY_LENSES, primaryLabel, state.lensB, '', 'lensB')}</div>
-        </fieldset>
         <fieldset class="vsim-field vsim-field-light">
           <legend class="vsim-legend-title">${s.lighting}</legend>
           <div class="vsim-seg vsim-seg-3">${radios('lighting', LIGHTING_IDS, (k) => `<span class="vsim-seg-main">${s.lights[k]}</span>`, state.lighting)}</div>
@@ -423,7 +419,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     const guide = guideKey ? `<span class="vsim-caption-guide">${s.guide.step(fmt(L, PRESET_KEYS.indexOf(guideKey) + 1), fmt(L, PRESET_KEYS.length))} · ${s.guide[guideKey]}</span>` : '';
     ref.caption.innerHTML = `${guide}<span class="vsim-caption-main">${distText} · ${obj} · ${s.lights[state.lighting]}</span>${level ? `<span class="vsim-caption-sub">${level}</span>` : ''}`;
     ref.compareBtn.setAttribute('aria-pressed', state.compare ? 'true' : 'false');
-    ref.lensBQuick.hidden = !state.compare;
     // in a closer view of one lens the caption already names the lens: the tag would only cover the object
     ref.tagA.hidden = closeUp && !state.compare && !!level;
     placeWhole();
@@ -535,12 +530,15 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     const vr = ref.viewport.getBoundingClientRect();
     const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
     const buttons = [rel(ref.expand), rel(ref.tour), rel(ref.motion)].filter(Boolean);
-    const lowButtons = buttons.filter((b) => b.t > vh / 2);
+    // a portrait phone stacks tour, motion and enlarge on the left edge (styles.css), reaching into the lower half
+    const portraitStack = !expanded && typeof matchMedia === 'function' && matchMedia('(max-width: 480px) and (orientation: portrait)').matches;
+    const inStack = (b) => b.l < vw / 2 && (portraitStack || b.t < vh / 2);
+    const lowButtons = buttons.filter((b) => b.t > vh / 2 && !inStack(b));
     const clearExpand = lowButtons.length ? vh - Math.min(...lowButtons.map((b) => b.t)) + 8 : 0;
     const captionH = ref.caption ? ref.caption.offsetHeight : 0;
     const low = Math.max(62, captionH + 18, clearExpand);
     // a stack of buttons on the left edge moves down under "Whole scene" when that takes the top-left corner
-    const stack = buttons.filter((b) => b.l < vw / 2 && b.t < vh / 2);
+    const stack = buttons.filter(inStack);
     const stackH = stack.length ? Math.max(...stack.map((b) => b.b)) - Math.min(...stack.map((b) => b.t)) : 0;
     const others = buttons.filter((b) => !stack.includes(b));
     const leftTop = tagVisible ? 46 : 10;
