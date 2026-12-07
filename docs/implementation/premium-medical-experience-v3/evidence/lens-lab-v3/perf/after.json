@@ -1,0 +1,88 @@
+{
+ "label": "after-85e4285",
+ "query": "",
+ "desktop-1440": {
+  "runs": [
+   {
+    "ready": 3181,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 1407,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 1378,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 1459,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 1446,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   }
+  ],
+  "readyMedian": 1446,
+  "frameMedian": 16.7,
+  "frameP95Median": 16.8
+ },
+ "phone-390-3G-4x": {
+  "runs": [
+   {
+    "ready": 3468,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 3783,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 240,
+    "motion": "paused"
+   },
+   {
+    "ready": 4763,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 5330,
+    "frameMedian": 16.7,
+    "frameP95": 16.8,
+    "rafFrames": 239,
+    "motion": "paused"
+   },
+   {
+    "ready": 3708,
+    "frameMedian": 16.7,
+    "frameP95": 16.7,
+    "rafFrames": 240,
+    "motion": "paused"
+   }
+  ],
+  "readyMedian": 3783,
+  "frameMedian": 16.7,
+  "frameP95Median": 16.8
+ }
+}
