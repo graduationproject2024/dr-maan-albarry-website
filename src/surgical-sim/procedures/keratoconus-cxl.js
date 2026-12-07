@@ -12,7 +12,7 @@ import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS,
 // source sits above the cornea at an illustrative distance and is cut away with the eye in the cross-section.
 const UV_Z = EYE.corneaApexZ + 13;
 const unit3 = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
-const BOTTLE_OUT = unit3([-0.74, 0.52, 0.42]);
+const BOTTLE_OUT = unit3([-0.8, 0.56, 0.2]); // tilted well to the side so its body does not cover the front view
 const DROPPER_OUT = unit3([-0.55, 0.2, 0.81]);
 
 // Illustrative cone: outward bulge and stromal thinning at the cone centre (mm). Drawn larger than typical so it can be

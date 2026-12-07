@@ -453,6 +453,14 @@ export async function mountEngine(host, def, opts = {}) {
           instruments: {
             stage: toolsOf(Math.max(0, S.index)), procedure: allTools(),
             visible: model && model.tools ? Object.keys(model.tools).filter((id) => drawnTool(model.tools[id].object)) : [],
+            // drawn instruments whose working tip (the object's origin) is inside the current camera frame
+            inView: model && model.tools && ctx ? Object.keys(model.tools).filter((id) => {
+              const o = model.tools[id].object;
+              if (!drawnTool(o)) return false;
+              o.updateWorldMatrix(true, false); ctx.camera.updateMatrixWorld();
+              const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).project(ctx.camera);
+              return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1;
+            }) : [],
             preview: preview ? preview.state() : null
           }
         };

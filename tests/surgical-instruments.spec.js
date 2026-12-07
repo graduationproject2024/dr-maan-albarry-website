@@ -101,6 +101,45 @@ for (const slug of SLUGS) {
   });
 }
 
+test.describe('instrument tips in the stage camera frame', () => {
+  test.use({ reducedMotion: 'reduce' }); // every stage camera is reached at once
+  for (const slug of SLUGS) {
+    test(`camera ${slug}: in each stage, the working tip of every instrument it names is inside the frame at some moment, and no instrument pops in or out in view`, async ({ page }) => {
+      await open(page, slug);
+      const variants = await page.locator('[data-variant]').evaluateAll((els) => els.map((e) => e.dataset.variant));
+      let checked = 0;
+      for (const v of variants.length ? variants : [null]) {
+        if (v) await page.evaluate((id) => window.__procedureSim.setVariant(id), v);
+        const ends = await page.evaluate(() => { const sim = window.__procedureSim, out = []; for (let i = 0; i < sim.getState().stageCount; i++) { sim.setStage(i); out.push(sim.getState().progress); } return out; });
+        for (let i = 0; i < ends.length; i++) {
+          await page.evaluate((k) => window.__procedureSim.setStage(k), i);
+          await page.waitForTimeout(80);
+          const r = await page.evaluate(([a, b]) => {
+            const sim = window.__procedureSim, seen = new Set(), pops = [];
+            let prev = null;
+            for (let k = 1; k < 80; k++) {
+              sim.seek(a + ((b - a) * k) / 80);
+              const t = sim.getState().instruments;
+              t.inView.forEach((x) => seen.add(x));
+              // no pop-in / pop-out: an instrument only appears or disappears while its tip is outside the frame
+              if (prev) {
+                for (const x of t.visible) if (!prev.visible.includes(x) && t.inView.includes(x)) pops.push(`${x} appears in view at ${k}/80`);
+                for (const x of prev.visible) if (!t.visible.includes(x) && prev.inView.includes(x)) pops.push(`${x} vanishes in view at ${k}/80`);
+              }
+              prev = t;
+            }
+            const st = sim.getState();
+            return { id: st.stageId, named: st.instruments.stage, seen: [...seen], pops };
+          }, [i ? ends[i - 1] : 0, ends[i]]);
+          expect(r.pops, `${slug} ${v || ''} ${r.id}`).toEqual([]);
+          for (const id of r.named) { expect(r.seen, `${slug} ${v || ''} ${r.id}: the tip of ${id} is in the frame`).toContain(id); checked++; }
+        }
+      }
+      expect(checked).toBeGreaterThan(0);
+    });
+  }
+});
+
 test('inspector: hidden by default; opens as a modal dialog listing the stage instruments with both names; focus trap, Esc and focus restore', async ({ page }) => {
   await page.addInitScript(() => {
     window.__glContexts = 0;

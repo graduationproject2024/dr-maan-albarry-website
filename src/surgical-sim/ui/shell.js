@@ -138,7 +138,6 @@ export function createShell(host, { def, lang, theme, track, action }) {
       </div>
       <div class="ssim-insp-body">
         <figure class="ssim-insp-view">
-          <canvas class="ssim-insp-canvas" tabindex="0" role="img"></canvas>
           <div class="ssim-insp-zoom"><button type="button" class="ssim-tool" data-zoom="in">${svg('zoomIn')}</button><button type="button" class="ssim-tool" data-zoom="out">${svg('zoomOut')}</button></div>
           <figcaption class="ssim-insp-hint"></figcaption>
         </figure>
@@ -195,7 +194,10 @@ export function createShell(host, { def, lang, theme, track, action }) {
   }));
 
   // ---------- instrument inspector (hidden by default; modal dialog with focus trap, Esc and focus restore) ----------
-  const dlg = $('.ssim-insp'), dCanvas = $('.ssim-insp-canvas');
+  // the preview canvas (2D: it only receives copies of the viewer's own renderer) is in the page only while the dialog
+  // is open with 3D available, so the viewer keeps exactly one canvas the rest of the time
+  const dlg = $('.ssim-insp'), dView = $('.ssim-insp-view'), dCanvas = document.createElement('canvas');
+  dCanvas.className = 'ssim-insp-canvas'; dCanvas.tabIndex = 0; dCanvas.setAttribute('role', 'img');
   let lastView = null, opener = null, selected = null, open3d = false;
   const has3d = () => !root.classList.contains('ssim--fallback') && !!canvasHost.querySelector('canvas');
   function renderInspector() {
@@ -228,7 +230,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
     root.classList.toggle('ssim--insp-no3d', !open3d);
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     root.dataset.inspector = 'open';
-    if (open3d) { action('inspector', { op: 'open', canvas: dCanvas }); if (selected) action('inspector', { op: 'show', id: selected }); }
+    if (open3d) { dView.prepend(dCanvas); action('inspector', { op: 'open', canvas: dCanvas }); if (selected) action('inspector', { op: 'show', id: selected }); }
     const first = dlg.querySelector('.ssim-insp-item') || dlg.querySelector('.ssim-insp-close');
     first.focus();
   }
@@ -236,6 +238,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
     if (!dlg.open && !dlg.hasAttribute('open')) return;
     if (open3d) action('inspector', { op: 'close' });
     open3d = false;
+    dCanvas.remove();
     if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
     delete root.dataset.inspector;
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
