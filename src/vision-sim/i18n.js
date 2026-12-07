@@ -17,6 +17,11 @@ export const STRINGS = {
     tour: { idle: 'جولة موجّهة: من القريب إلى البعيد', playing: 'إيقاف الجولة مؤقتاً', paused: 'متابعة الجولة', done: 'إعادة الجولة' },
     tourShort: 'جولة',
     tourStep: (obj, dist) => `الجولة: ${obj}، ${dist}`,
+    // guided tour, one short line per step (Lens Lab V3, 2026-12-07; descriptive wording, no clinical claim)
+    guide: { step: (n, total) => `الخطوة ${n} من ${total}`, near: 'قراءة الهاتف في اليد', screen: 'هاتف أو جهاز لوحي أبعد قليلاً', intermediate: 'شاشة الحاسوب على الطاولة', distance: 'لوحة الطريق البعيدة' },
+    // ambient scene motion (Lens Lab V3): the street, the people and the phone conversation move; the optics do not
+    motion: { play: 'تشغيل حركة المشهد', pause: 'إيقاف حركة المشهد مؤقتاً', playingNote: 'حركة المشهد تعمل', pausedNote: 'حركة المشهد متوقفة' },
+    compareShort: 'مقارنة',
     // 2026-11-28 — pending physician review (N-09): the lens wording describes ~40 cm; beyond it no level is claimed
     neutralLevel: (lens, dist) => `${lens}: تُظهر الصورة الوضوح المحسوب لهذه العدسة على ${dist}؛ اسأل جرّاحك عمّا تتوقعه.`,
     closeNote: (obj) => `عرض أقرب: الصورة اقتربت من ${obj} فقط. نموذج العدسة ودرجة الوضوح لم يتغيّرا.`,
@@ -109,6 +114,11 @@ export const STRINGS = {
     tour: { idle: 'Guided tour: near to far', playing: 'Pause the tour', paused: 'Resume the tour', done: 'Replay the tour' },
     tourShort: 'Tour',
     tourStep: (obj, dist) => `Tour: ${obj}, ${dist}`,
+    // guided tour, one short line per step (Lens Lab V3, 2026-12-07; descriptive wording, no clinical claim)
+    guide: { step: (n, total) => `Step ${n} of ${total}`, near: 'Reading the phone in your hand', screen: 'A phone or tablet a little further away', intermediate: 'The laptop screen on the table', distance: 'The road sign far away' },
+    // ambient scene motion (Lens Lab V3): the street, the people and the phone conversation move; the optics do not
+    motion: { play: 'Play scene motion', pause: 'Pause scene motion', playingNote: 'Scene motion on', pausedNote: 'Scene motion paused' },
+    compareShort: 'Compare',
     // 2026-11-28 — pending physician review (N-09): the lens wording describes ~40 cm; beyond it no level is claimed
     neutralLevel: (lens, dist) => `${lens}: the picture shows this lens's modelled sharpness at ${dist}; ask your surgeon what to expect.`,
     closeNote: (obj) => `Closer view: the picture only moved nearer to the ${obj}. The lens model and its sharpness did not change.`,

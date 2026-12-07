@@ -6,8 +6,8 @@
 //   near         : a phone held in the hand (40 cm — the reading distance; it also stands in for a book page)
 // All layers share ONE perspective camera, so angular sizes are physically consistent across layers and the optics
 // model's blur angles convert to pixels through the same focal length. Everything is deterministic (seeded
-// pseudo-random numbers, no time-based animation). Composition and lighting live here; blur lives only in the optics
-// model (optics/) and the pipeline (pipeline.js).
+// pseudo-random numbers); the ambient motion (Lens Lab V3) is a pure function of one scene clock (scene/motion.js,
+// animate()). Composition and lighting live here; blur lives only in the optics model (optics/) and the pipeline.
 //
 // Lighting (2026-11-30 realism rebuild, docs/implementation/phase-2-final-closure/33_*.md): physically based
 // materials lit by one procedural sky per lighting condition — the same sky is the dome seen behind the street and the
@@ -31,7 +31,7 @@ const COMMON = {
   walls: ['#ece3d2', '#dccbad', '#f3eee5', '#d2bf9f', '#e6d6ba', '#cfc7b9', '#c3ab8b', '#e9dccb'],
   fascia: ['#1f5c52', '#8a3b2a', '#1d3a5c', '#5b4a2a', '#2f2f33', '#6b2f4a'],
   awnings: ['#2f6f62', '#9c4b33', '#c79a3a', '#3d5a80'],
-  cars: ['#e9e8e4', '#9da3a8', '#1f2328', '#2c4566', '#8e2a26'],
+  cars: ['#e9e8e4', '#9da3a8', '#1f2328', '#2c4566', '#8e2a26', '#b9b09f', '#46564a', '#6f7c88'], // white, silver, black, blue, red, champagne, olive, blue-grey
   skin: '#dcaa8a',
   windowTints: ['#ffc978', '#ffe0b0', '#e9a95a', '#d6e2ff', '#ffcf8f'],
 };
@@ -219,6 +219,14 @@ export function buildScenes({ lighting = 'day', lang = 'en', aspect = 1.6, rende
     targets: { distance: far.target, intermediate: mid.target, near: near.target },
     lights: far.lights,
     fontKey,
+    /**
+     * Pose the scene for scene time t (seconds; motion.js). Returns which layers look different from before: the street
+     * moves continuously, the phone's conversation changes in steps, the laptop does not change.
+     */
+    animate(t) {
+      far.animate(t);
+      return { distance: true, intermediate: false, near: near.animate(t) };
+    },
     dispose() {
       // shadow-casting lights own a shadow-map render target each: free it with the scene (it is not a kit resource)
       for (const sc of [far.scene, mid.scene, near.scene]) sc.traverse((o) => { if (o.isLight && typeof o.dispose === 'function') o.dispose(); });

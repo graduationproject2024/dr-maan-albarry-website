@@ -193,6 +193,9 @@ export function createPipeline({ canvas, debug = false }) {
   const depthRT = () => new THREE.WebGLRenderTarget(W, H, { ...rtOpts(true), depthBuffer: true, samples: MSAA });
   const keys = { A: {}, B: {} };
   let srcVersion = 0, srcRendered = -1;
+  // Ambient scene motion (Lens Lab V3): a layer whose content moved is drawn again on its own (layerVersions), and only
+  // its blur is redone; the other layers keep their source and blurred results. Display only: blur math unchanged.
+  const layerSeen = { distance: null, intermediate: null, near: null };
   // Closer view (framing): the camera shows a sub-rectangle of the full picture, `zoom` times larger. Every angular
   // size is converted to pixels with the magnified focal length, so the result is the same picture seen closer:
   // the optics model, the blur angles and the light sizes do not change (see OPTICAL_MODEL_FINDINGS.md).
@@ -315,8 +318,8 @@ export function createPipeline({ canvas, debug = false }) {
    * frame: { zoom, x, y } — the part of the full picture the camera shows (x, y = top-left corner as a fraction of
    * the full picture; zoom 1 = the whole picture). The camera's view offset must already match it.
    */
-  function render({ views, scenes, camera, split = 0.5, taps = 12, sourceVersion = 0, frame = null, mix = 1 }) {
-    const stats = { passes: 0, reblurred: 0, sourced: false };
+  function render({ views, scenes, camera, split = 0.5, taps = 12, sourceVersion = 0, frame = null, mix = 1, layerVersions = null }) {
+    const stats = { passes: 0, reblurred: 0, sourced: false, moved: 0 };
     const nz = frame && frame.zoom > 1 ? frame.zoom : 1, nx = nz > 1 ? frame.x : 0, ny = nz > 1 ? frame.y : 0;
     if (nz !== zoom || nx !== frameX || ny !== frameY) { zoom = nz; frameX = nx; frameY = ny; srcRendered = -1; }
     if (sourceVersion !== srcRendered) {
@@ -332,6 +335,19 @@ export function createPipeline({ canvas, debug = false }) {
       srcRendered = sourceVersion;
       stats.sourced = true;
       for (const s of SLOTS) keys[s] = {};
+      for (const L of LAYERS) layerSeen[L] = layerVersions ? layerVersions[L] : null;
+    } else if (layerVersions) {
+      for (const L of LAYERS) {
+        if (layerSeen[L] === layerVersions[L]) continue;
+        renderer.setRenderTarget(src[L]);
+        const bg = scenes.scenes[L].background;
+        if (bg && bg.isColor) renderer.setClearColor(bg, 1); else renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, true, false);
+        renderer.render(scenes.scenes[L], camera); // shadow maps are static: drawn once per scene, never for motion
+        layerSeen[L] = layerVersions[L];
+        for (const s of SLOTS) delete keys[s][L];
+        stats.moved++;
+      }
     }
     const lightsPx = scenes.lights.map((l) => {
       v3.copy(l.position).project(camera);
