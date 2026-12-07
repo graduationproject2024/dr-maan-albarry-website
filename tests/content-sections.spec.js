@@ -444,6 +444,8 @@ test.describe('photo gallery', () => {
       ev('pointerup', x + dx);
     }, [cx, cy, dx]);
     const synthDblclick = () => page.evaluate(([x, y]) => document.querySelector('.gal-box-img').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: x, clientY: y })), [cx, cy]);
+    // the viewer opens fitted
+    await expect(box).not.toHaveClass(/is-zoomed/);
     // swipe (too short to change photo), then a single tap right after: no zoom
     await touch(40);
     await touch();
@@ -458,6 +460,37 @@ test.describe('photo gallery', () => {
     await page.waitForTimeout(500);
     await expect(box).toHaveClass(/is-zoomed/);
   });
+});
+
+// Regression (CPU run 2026-12-08): "no earlier tap" was stored as 0, so in the page's first 300 ms (performance.now() < 300)
+// a single tap counted as the second tap of a double tap and zoomed. The page clock is reset to 0 just before the taps so
+// this case runs every time instead of only when the page happens to load fast.
+test('gallery: a single tap in the first 300 ms of the page is not a double tap', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    let base = 0;
+    performance.now = () => real() - base;
+    window.__restartClock = () => { base = real(); };
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(url('en', 'gallery'));
+  await page.locator('.gal.is-enhanced').waitFor();
+  await page.locator('.gal-thumb').nth(0).click();
+  await page.locator('.gal-box-fig:not(.is-loading)').waitFor();
+  const b = await page.locator('.gal-box-img').boundingBox();
+  const zoomed = await page.evaluate(([x, y]) => {
+    window.__restartClock();
+    const el = document.querySelector('.gal-box-img');
+    const ev = (type, px) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: px, clientY: y }));
+    ev('pointerdown', x); ev('pointerup', x); // one still tap at t < 300 ms
+    const one = document.querySelector('.gal-box').classList.contains('is-zoomed');
+    ev('pointerdown', x); ev('pointermove', x + 40); ev('pointerup', x + 40); // a swipe, then one still tap
+    ev('pointerdown', x); ev('pointerup', x);
+    return [one, document.querySelector('.gal-box').classList.contains('is-zoomed'), performance.now() < 300];
+  }, [b.x + b.width / 2, b.y + b.height / 2]);
+  expect(zoomed[2], 'the taps ran inside the first 300 ms of the page clock').toBe(true);
+  expect(zoomed[0], 'one tap').toBe(false);
+  expect(zoomed[1], 'a swipe then one tap').toBe(false);
 });
 
 test.describe('gallery on a phone', () => {

@@ -35,7 +35,7 @@ export function mount(host, o = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('gallery mount(host): host must be an element');
   counters.mounts++; counters.live++;
   const id = `gal${++uid}`;
-  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, drag: null, zoom: false, lastTap: 0, ptype: 'mouse' };
+  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, drag: null, zoom: false, lastTap: -Infinity, ptype: 'mouse' };
   const photos = Array.isArray(o.photos) ? o.photos.slice() : [];
   const categories = o.categories || [];
   const cats = categories.filter((c) => photos.some((p) => p.category === c.id));
@@ -317,9 +317,9 @@ export function mount(host, o = {}) {
     if (e.type === 'pointerup' && e.pointerType !== 'mouse') {
       const t = performance.now();
       const still = d.moved <= 10 && t - d.t < 300;
-      if (still && d.img && t - st.lastTap < 300) { st.lastTap = 0; setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); return; }
-      st.lastTap = still ? t : 0;
-    } else st.lastTap = 0;
+      if (still && d.img && t - st.lastTap < 300) { st.lastTap = -Infinity; setZoom(!st.zoom, { x: e.clientX, y: e.clientY }); return; }
+      st.lastTap = still ? t : -Infinity; // -Infinity = no earlier tap (0 would count as a tap in the page's first 300 ms)
+    } else st.lastTap = -Infinity;
     if (st.zoom) return;
     const el = fig();
     const v = Math.abs(d.dx) / Math.max(1, performance.now() - d.t); // px per ms

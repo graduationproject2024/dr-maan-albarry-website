@@ -204,7 +204,8 @@ for (const [lang, dir] of [['ar', 'rtl'], ['en', 'ltr']]) {
       await page.keyboard.press('Escape');
       await expect(dlg).not.toBeVisible();
       expect(await page.evaluate(() => document.activeElement.classList.contains('plate-zoom'))).toBe(true);
-      expect(await page.evaluate(() => document.documentElement.classList.contains('dialog-open'))).toBe(false);
+      // the page lock is released in the dialog's close event, one task after the dialog hides
+      await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dialog-open'))).toBe(false);
       // reopen with the mouse/touch path and close with the button; the image is enlarged on the phone (1.7x width)
       await btn.tap();
       await expect(dlg).toHaveJSProperty('open', true);
@@ -213,7 +214,8 @@ for (const [lang, dir] of [['ar', 'rtl'], ['en', 'ltr']]) {
       await dlg.locator('.pd-close').tap();
       await expect(dlg).not.toBeVisible();
       // no copy of the figure remains in the page afterwards
-      expect(await dlg.evaluate(d => d.children.length)).toBe(0);
+      // the copy is removed in the dialog's close event, which the browser fires one task after the dialog hides
+      await expect.poll(() => dlg.evaluate(d => d.children.length)).toBe(0);
     });
   });
 }
