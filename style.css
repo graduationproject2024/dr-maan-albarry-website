@@ -1797,7 +1797,8 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-meta { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ink-3); }
 .gal-thumb:hover + .gal-cap .gal-title { color: var(--accent); }
 .gal-lead-k, .gal-lead-text { display: none; }
-@media (max-width: 559px) { .gal-item:not(.is-lead) .gal-meta { display: none; } }
+.gal-title, .gal-meta { overflow-wrap: anywhere; }
+@media (max-width: 559px) { .gal-item:not(.is-lead) .gal-meta, .gal-item:not(.is-lead) .gal-n { display: none; } .gal-item:not(.is-lead) .gal-cap { grid-template-columns: minmax(0, 1fr); } .gal-item:not(.is-lead) .gal-cap > * { grid-column: 1; } .gal-item:not(.is-lead) .gal-title { font-size: .875rem; } }
 /* the lead plate: the first photograph of the selection, full width, its caption in full beside it on wide screens */
 .gal-item.is-lead { flex: 1 1 100%; }
 .gal-item.is-lead .gal-lead-k { display: block; margin-bottom: 4px; color: var(--accent); font-size: var(--fs-caption); font-weight: 600; }
