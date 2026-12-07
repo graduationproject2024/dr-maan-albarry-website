@@ -69,8 +69,9 @@ export async function mountEngine(host, def, opts = {}) {
   // instruments named for a stage (def.tools[variant or '*'][stageId]) and for the whole technique, in stage order
   const toolsOf = (i) => { const t = def.tools ? (def.tools[S.variant] || def.tools['*'] || {}) : {}; const st = stages[Math.max(0, i)]; return st ? (t[st.id] || []).filter((id) => CATALOGUE[id]) : []; };
   const allTools = () => { const out = []; stages.forEach((_, i) => toolsOf(i).forEach((id) => { if (!out.includes(id)) out.push(id); })); return out; };
-  let mainInfo = null;
-  const snapInfo = () => { const i = ctx.renderer.info; mainInfo = { render: { calls: i.render.calls, triangles: i.render.triangles } }; };
+  // the main scene's last frame stats (one object, updated in place; null until the first frame after a (re)start)
+  let mainInfo = null, previewFrames = 0;
+  const snapInfo = () => { const i = ctx.renderer.info; if (!mainInfo) mainInfo = { render: { calls: 0, triangles: 0 } }; mainInfo.render.calls = i.render.calls; mainInfo.render.triangles = i.render.triangles; };
   const drawnTool = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
   const view = () => ({
     tools: toolsOf(Math.max(0, S.index)), allTools: allTools(), catalogue: CATALOGUE,
@@ -123,7 +124,7 @@ export async function mountEngine(host, def, opts = {}) {
         for (const sel of ['.ssim-viewtools', '.ssim-chip', '.ssim-details', '.ssim-hint']) { const el = shell.viewport.querySelector(sel); if (el) ro.observe(el); }
       }
       offs.push(track(canvas, 'webglcontextlost', (e) => { e.preventDefault(); sm.to('error'); shell.setNotice('lost'); }));
-      offs.push(track(canvas, 'webglcontextrestored', () => { shell.setNotice(null); sm.to(S.playing ? 'playing' : 'paused'); invalidate(); }));
+      offs.push(track(canvas, 'webglcontextrestored', () => { mainInfo = null; shell.setNotice(null); sm.to(S.playing ? 'playing' : 'paused'); invalidate(); }));
       resize();
       enterStage(0, true);
       applyTime();
@@ -398,7 +399,7 @@ export async function mountEngine(host, def, opts = {}) {
   // ---------- instrument inspector (3D preview through the viewer's own renderer: no second WebGL context) ----------
   let preview = null;
   function inspector(v) {
-    if (v.op === 'open') { pause(); if (ctx && model && v.canvas) { preview = preview || createPreview({ THREE, ctx, mats: model.mats, reducedMotion: reduced, restore: () => { if (ctx) { ctx.renderer.render(ctx.scene, ctx.camera); snapInfo(); } } }); preview.attach(v.canvas); } return undefined; }
+    if (v.op === 'open') { pause(); if (ctx && model && v.canvas) { preview = preview || createPreview({ THREE, ctx, mats: model.mats, reducedMotion: reduced, restore: () => { if (ctx) { ctx.renderer.render(ctx.scene, ctx.camera); snapInfo(); } }, onRender: () => { previewFrames++; } }); preview.attach(v.canvas); } return undefined; }
     if (!preview) return undefined;
     if (v.op === 'show') preview.show(v.id);
     else if (v.op === 'rotate') preview.rotate(v.dx || 0, v.dy || 0);
@@ -409,6 +410,7 @@ export async function mountEngine(host, def, opts = {}) {
 
   function teardown3D() {
     if (preview) { preview.dispose(); preview = null; }
+    mainInfo = null;
     if (raf) cancelAnimationFrame(raf); raf = 0;
     if (ro) { ro.disconnect(); ro = null; }
     if (unobserve) { unobserve(); unobserve = null; }
@@ -464,7 +466,8 @@ export async function mountEngine(host, def, opts = {}) {
               const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).project(ctx.camera);
               return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1;
             }) : [],
-            preview: preview ? preview.state() : null
+            preview: preview ? preview.state() : null,
+            previewFrames // every preview frame drawn so far (it must stop growing once the inspector closes)
           }
         };
       },

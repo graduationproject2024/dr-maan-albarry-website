@@ -30,7 +30,8 @@ rather than moving the cameras to suit the tools.
 ## New acceptance check: instrument tips in frame
 
 `tests/surgical-instruments.spec.js` adds `camera <slug>: in each stage, the working tip of every instrument it names
-is inside the frame at some moment, and no instrument pops in or out in view`. With reduced motion, so each stage
+is inside the frame at some moment, and an instrument is only shown or hidden while its working tip is outside the
+frame`. With reduced motion, so each stage
 camera is reached at once, the stage is sampled at 79 moments.
 - For each named instrument, its working tip must project inside the camera frame at one or more of them. This
   catches a tool that is "shown" but never actually seen.

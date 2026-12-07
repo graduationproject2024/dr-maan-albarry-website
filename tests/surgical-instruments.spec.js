@@ -104,7 +104,7 @@ for (const slug of SLUGS) {
 test.describe('instrument tips in the stage camera frame', () => {
   test.use({ reducedMotion: 'reduce' }); // every stage camera is reached at once
   for (const slug of SLUGS) {
-    test(`camera ${slug}: in each stage, the working tip of every instrument it names is inside the frame at some moment, and no instrument pops in or out in view`, async ({ page }) => {
+    test(`camera ${slug}: in each stage, the working tip of every instrument it names is inside the frame at some moment, and an instrument is only shown or hidden while its working tip is outside the frame`, async ({ page }) => {
       await open(page, slug);
       const variants = await page.locator('[data-variant]').evaluateAll((els) => els.map((e) => e.dataset.variant));
       let checked = 0;
@@ -211,6 +211,63 @@ test('inspector: hidden by default; opens as a modal dialog listing the stage in
   expect(await page.evaluate(() => document.activeElement.classList.contains('ssim-insp-open'))).toBe(true);
   expect(await page.evaluate(() => window.__glContexts)).toBe(gl0);
   expect(errors).toEqual([]);
+});
+
+test('inspector: only a true backdrop click closes it (not the dialog padding, not a drag that ends outside)', async ({ page }) => {
+  await open(page, 'laser-vision-correction');
+  await page.evaluate(() => window.__procedureSim.setStage('flap'));
+  const dlg = page.locator('.ssim-insp');
+  await page.locator('.ssim-insp-open').click();
+  await expect(dlg).toBeVisible();
+  const r = await dlg.boundingBox();
+  const pad = { x: r.x + 8, y: r.y + r.height / 2 };
+  // the point is the dialog's own padding (the dialog element itself, inside its box)
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.classList.contains('ssim-insp'), pad)).toBe(true);
+  await page.mouse.click(pad.x, pad.y);
+  await expect(dlg).toBeVisible();
+  // a press in the padding released on the backdrop (a drag or text selection) keeps it open
+  await page.mouse.move(pad.x, pad.y); await page.mouse.down(); await page.mouse.move(4, 4, { steps: 4 }); await page.mouse.up();
+  await expect(dlg).toBeVisible();
+  // a press and release on the backdrop closes it, and releases the preview
+  await page.mouse.click(4, 4);
+  await expect(dlg).not.toBeVisible();
+  expect((await S(page)).instruments.preview).toBeNull();
+  await expect(page.locator('.ssim-insp-canvas')).toHaveCount(0);
+});
+
+test('inspector: closing releases its GPU geometry and stops the preview drawing; closing the dialog any other way cleans up too', async ({ page }) => {
+  await open(page, 'corneal-transplant');
+  await page.evaluate(() => { window.__procedureSim.setVariant('pk'); window.__procedureSim.setStage('stitches'); });
+  // wait until the scene (and the background shader warm-up) has settled
+  let geo0 = -1;
+  await expect.poll(async () => { const g = (await S(page)).render.geometries; const same = g === geo0; geo0 = g; return same; }, { intervals: [400, 400, 400, 600, 800, 1000] }).toBe(true);
+  await page.locator('.ssim-insp-open').click();
+  await expect.poll(async () => (await S(page)).instruments.preview?.renders || 0).toBeGreaterThan(0);
+  await page.locator('.ssim-insp [data-inst="trephine"]').click();
+  await expect.poll(async () => (await S(page)).instruments.preview.id).toBe('trephine');
+  await expect.poll(async () => (await S(page)).render.geometries).toBeGreaterThan(geo0);
+  await page.locator('.ssim-insp-close').click();
+  await expect(page.locator('.ssim-insp')).not.toBeVisible();
+  expect((await S(page)).render.geometries).toBe(geo0);
+  const f0 = (await S(page)).instruments.previewFrames;
+  expect(f0).toBeGreaterThan(0);
+  await page.waitForTimeout(700);
+  expect((await S(page)).instruments.previewFrames, 'no preview frame after close').toBe(f0);
+  // closed by script (dialog.close(), as another component might): the same clean-up runs and focus comes back
+  await page.locator('.ssim-insp-open').click();
+  await expect.poll(async () => (await S(page)).instruments.preview?.renders || 0).toBeGreaterThan(0);
+  await page.evaluate(() => document.querySelector('.ssim-insp').close());
+  await expect.poll(async () => (await S(page)).instruments.preview).toBeNull();
+  await expect(page.locator('.ssim-insp-canvas')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement.classList.contains('ssim-insp-open'))).toBe(true);
+  expect((await S(page)).render.geometries).toBe(geo0);
+  // and it opens again normally
+  await page.locator('.ssim-insp-open').click();
+  await expect(page.locator('.ssim-insp')).toBeVisible();
+  await expect(page.locator('.ssim-insp-canvas')).toHaveCount(1);
+  await expect(page.locator('.ssim-insp-canvas')).toHaveAttribute('aria-describedby', /insp-hint$/);
+  expect(await page.evaluate(() => { const c = document.querySelector('.ssim-insp-canvas'); return document.getElementById(c.getAttribute('aria-describedby'))?.textContent; })).toMatch(/turn/i);
+  await page.keyboard.press('Escape');
 });
 
 test('inspector: every procedure lists its own instruments; a stage without instruments says so', async ({ page }) => {

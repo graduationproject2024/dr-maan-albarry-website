@@ -139,7 +139,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
       <div class="ssim-insp-body">
         <figure class="ssim-insp-view">
           <div class="ssim-insp-zoom"><button type="button" class="ssim-tool" data-zoom="in">${svg('zoomIn')}</button><button type="button" class="ssim-tool" data-zoom="out">${svg('zoomOut')}</button></div>
-          <figcaption class="ssim-insp-hint"></figcaption>
+          <figcaption class="ssim-insp-hint" id="${id}-insp-hint"></figcaption>
         </figure>
         <div class="ssim-insp-lists"></div>
       </div>
@@ -198,7 +198,8 @@ export function createShell(host, { def, lang, theme, track, action }) {
   // is open with 3D available, so the viewer keeps exactly one canvas the rest of the time
   const dlg = $('.ssim-insp'), dView = $('.ssim-insp-view'), dCanvas = document.createElement('canvas');
   dCanvas.className = 'ssim-insp-canvas'; dCanvas.tabIndex = 0; dCanvas.setAttribute('role', 'img');
-  let lastView = null, opener = null, selected = null, open3d = false;
+  dCanvas.setAttribute('aria-describedby', `${id}-insp-hint`); // "drag or use the arrow keys to turn it"
+  let lastView = null, opener = null, selected = null, open3d = false, isOpen = false, downOutside = false;
   const has3d = () => !root.classList.contains('ssim--fallback') && !!canvasHost.querySelector('canvas');
   function renderInspector() {
     if (!lastView) return;
@@ -229,24 +230,33 @@ export function createShell(host, { def, lang, theme, track, action }) {
     open3d = has3d();
     root.classList.toggle('ssim--insp-no3d', !open3d);
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    isOpen = true;
     root.dataset.inspector = 'open';
     if (open3d) { dView.prepend(dCanvas); action('inspector', { op: 'open', canvas: dCanvas }); if (selected) action('inspector', { op: 'show', id: selected }); }
     const first = dlg.querySelector('.ssim-insp-item') || dlg.querySelector('.ssim-insp-close');
     first.focus();
   }
+  // idempotent: from the close button, Esc, the backdrop, the dialog's own close event (any other way it is closed)
+  // and destroy — stops the preview, takes its canvas out of the page and gives focus back once
   function closeInspector() {
-    if (!dlg.open && !dlg.hasAttribute('open')) return;
+    if (!isOpen) return;
+    isOpen = false;
     if (open3d) action('inspector', { op: 'close' });
     open3d = false;
     dCanvas.remove();
-    if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+    if (dlg.open || dlg.hasAttribute('open')) { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
     delete root.dataset.inspector;
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     opener = null;
   }
   offs.push(track(dlg, 'cancel', (e) => { e.preventDefault(); closeInspector(); }));
+  offs.push(track(dlg, 'close', () => closeInspector()));
+  // the backdrop: a press and release both outside the dialog box (the dialog's own padding, or a drag or text
+  // selection that only ends outside it, never closes it)
+  const outside = (e) => { const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  offs.push(track(dlg, 'pointerdown', (e) => { downOutside = e.target === dlg && outside(e); }));
   offs.push(track(dlg, 'click', (e) => {
-    if (e.target === dlg) return closeInspector(); // the backdrop
+    if (e.target === dlg) { const close = downOutside && outside(e); downOutside = false; return close ? closeInspector() : undefined; }
     if (e.target.closest('.ssim-insp-close')) return closeInspector();
     const it = e.target.closest('[data-inst]'); if (it) return select(it.dataset.inst);
     const z = e.target.closest('[data-zoom]'); if (z && open3d) action('inspector', { op: 'zoom', k: z.dataset.zoom === 'in' ? 0.8 : 1.25 });
@@ -415,6 +425,6 @@ export function createShell(host, { def, lang, theme, track, action }) {
     setLang(l) { cur.lang = l; staticText(); },
     setTheme(th) { cur.theme = th; root.dataset.theme = th; },
     closeInspector,
-    destroy() { if (dlg.open) { try { dlg.close(); } catch { /* ignore */ } } offs.forEach((o) => o()); root.remove(); }
+    destroy() { try { closeInspector(); } catch { /* ignore */ } if (dlg.open) { try { dlg.close(); } catch { /* ignore */ } } offs.forEach((o) => o()); root.remove(); }
   };
 }

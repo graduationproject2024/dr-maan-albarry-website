@@ -5,7 +5,7 @@
 // already built for the viewer. Built lazily when the inspector opens; everything is released when it closes.
 import { buildInstrument } from '../anatomy/instruments.js';
 
-export function createPreview({ THREE, ctx, mats, reducedMotion, restore }) {
+export function createPreview({ THREE, ctx, mats, reducedMotion, restore, onRender }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1.4, 0.5, 600);
   const hemi = new THREE.HemisphereLight(0xf5f1ea, 0x3a2f2a, 0.55);
@@ -18,6 +18,7 @@ export function createPreview({ THREE, ctx, mats, reducedMotion, restore }) {
   let canvas = null, g2 = null, item = null, id = null, raf = 0, last = 0, renders = 0;
   const view = { theta: 0.9, phi: 1.15, zoom: 0, centre: new THREE.Vector3(), radius: 30 };
   const box = new THREE.Box3(), sphere = new THREE.Sphere();
+  const target = new THREE.Vector3(), size = new THREE.Vector2(); // reused every frame (no per-frame allocation)
 
   function clear() {
     if (!item) return;
@@ -42,7 +43,7 @@ export function createPreview({ THREE, ctx, mats, reducedMotion, restore }) {
   }
   function place() {
     // zooming in moves the look-at point from the middle of the instrument to its working tip (the local origin)
-    const t = view.centre.clone().multiplyScalar(1 - view.zoom * 0.95);
+    const t = target.copy(view.centre).multiplyScalar(1 - view.zoom * 0.95);
     const d = (view.radius / Math.sin((camera.fov * Math.PI) / 360)) * (1.05 - 0.93 * view.zoom);
     const sp = Math.sin(view.phi);
     camera.position.set(t.x + d * sp * Math.sin(view.theta), t.y + d * Math.cos(view.phi), t.z + d * sp * Math.cos(view.theta));
@@ -58,12 +59,13 @@ export function createPreview({ THREE, ctx, mats, reducedMotion, restore }) {
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     camera.aspect = w / h; camera.updateProjectionMatrix(); place();
     scene.background = ctx.scene.background; scene.environment = ctx.scene.environment; scene.environmentIntensity = ctx.scene.environmentIntensity;
-    const size = r.getSize(new THREE.Vector2());
+    r.getSize(size);
     r.setScissorTest(true); r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h);
     try {
       r.render(scene, camera);
       g2.drawImage(main, 0, main.height - ph, pw, ph, 0, 0, pw, ph);
       renders++;
+      if (onRender) onRender();
     } finally {
       r.setScissorTest(false); r.setViewport(0, 0, size.x, size.y);
       restore();
@@ -74,7 +76,8 @@ export function createPreview({ THREE, ctx, mats, reducedMotion, restore }) {
     raf = 0;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (!reducedMotion() && !view.held) { view.theta += dt * 0.35; }
-    render();
+    // a lost context (or any render failure) must not leave an uncaught error in the loop: stop and wait for input
+    try { render(); } catch { last = 0; return; }
     if (!reducedMotion() && canvas && item) frame(); else last = 0;
   }
   return {
