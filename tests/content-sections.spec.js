@@ -21,8 +21,8 @@ const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(St
 const PHOTO_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '18', '19', '20'].map((n) => `photo-${n}`);
 const N_PHOTOS = publishedPhotos().length;
 const HELD_PHOTOS = [16, 17].map((n) => `photo-${n}`); // private: never published (content decisions, 2026-11-30)
-const VERIFIED = ['R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
-const PENDING = ['R01', 'R02', 'R10', 'R11', 'R14', 'R16'];
+const VERIFIED = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
+const PENDING = ['R10', 'R11', 'R14', 'R16'];
 const VIDEO_IDS = ['dan-NlZ-yj8', 'X2RHuF1aGqk', 'vCjOnks3wkU', 'nobeI7h9b9o', 'PhPSxuRjOQs'];
 
 /** Width and height of a WebP file (VP8, VP8L and VP8X headers). */
@@ -97,7 +97,7 @@ test.describe('manifests', () => {
     }
   });
 
-  test('research: 19 records, 13 verified with a safe link, 6 held without any link or DOI', () => {
+  test('research: 19 records, 15 verified with a safe link, 4 held without any link or DOI', () => {
     expect(RESEARCH.map((r) => r.id)).toEqual(Array.from({ length: 19 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`));
     expect(verifiedResearch().map((r) => r.id)).toEqual(VERIFIED);
     for (const r of RESEARCH) {
@@ -115,7 +115,8 @@ test.describe('manifests', () => {
       const v = r.verified;
       expect(v.title.length).toBeGreaterThan(10);
       expect(v.journal.length).toBeGreaterThan(3);
-      expect(v.authors.some((a) => /barry/i.test(a)), `${r.id} lists Dr. Maan`).toBe(true);
+      // Indexed spellings of his surname (doc 12): Albarry, Al-Barry, Barry, and "Al Barri" (R01, PubMed 41994238).
+      expect(v.authors.some((a) => /barr(y|i)\b/i.test(a)), `${r.id} lists Dr. Maan`).toBe(true);
       expect(researchUrl(r)).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|doi\.org\/10\.)/);
       if (v.pmid) expect(researchUrl(r)).toBe(`https://pubmed.ncbi.nlm.nih.gov/${v.pmid}/`);
       else expect(researchUrl(r)).toBe(`https://doi.org/${v.doi}`);
@@ -434,7 +435,7 @@ test.describe('research', () => {
     expect(await page.$$eval('.rs-year', (xs) => xs.map((x) => +x.dataset.year))).toEqual([2025, 2023, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2013]);
     expect(await shownIds(page)).toEqual(researchNewestFirst().map((r) => r.id));
     await expect(page.locator('.rs-stats dd').nth(0)).toHaveText('19');
-    await expect(page.locator('.rs-stats dd').nth(1)).toHaveText('13');
+    await expect(page.locator('.rs-stats dd').nth(1)).toHaveText(String(VERIFIED.length));
     const links = await page.$$eval('.rs-link', (xs) => xs.map((a) => ({ id: a.closest('.rs-item').id, href: a.href, target: a.target, rel: a.rel })));
     expect(links.map((l) => l.id).sort()).toEqual([...VERIFIED].sort());
     for (const l of links) {
@@ -533,7 +534,7 @@ test.describe('research', () => {
     expect(await shownIds(page)).toHaveLength(19);
   });
 
-  test('ScholarlyArticle structured data only for the 13 verified records', async ({ request }) => {
+  test('ScholarlyArticle structured data only for the 15 verified records', async ({ request }) => {
     for (const lang of LANGS) {
       const html = await (await request.get(url(lang, 'research'))).text();
       const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];

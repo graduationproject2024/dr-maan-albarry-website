@@ -2786,7 +2786,7 @@ async function mountGallery() {
 // A verified record leads with its exact published title and shows only the bibliographic fields that are present
 // (journal, year, volume/issue/pages, PMID, DOI) and one link. A record still being confirmed shows Dr. Maan's topic
 // summary and says so: no link, no identifier, no download.
-const isMaan = name => /barry/i.test(name);
+const isMaan = name => /barr(y|i)\b/i.test(name); // indexed spellings incl. "Al Barri" (R01)
 const authorList = v => v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ');
 const researchHost = url => (url && url.includes('pubmed') ? 'PubMed' : 'DOI');
 function researchIdsList(r, cls = 'rs-ids') {
