@@ -3,9 +3,11 @@
 //
 // R01–R19 are the research topics Dr. Maan supplied (owner brief 2026-11-30), with the year he gave (`year`, which also
 // places the record in the timeline). `topic` is his description (Arabic polished for typos only) with an English
-// translation. `verified` is the matched publication record — { title, journal, year, authors, doi, pmid, url } — taken
-// from the verification matrix of 2026-11-30 (PubMed and Crossref; every record lists Dr. Maan as an author). `title` is
-// the publication's own English title, `year` its publication year (which may differ from the supplied year).
+// translation. `verified` is the matched publication record — { title, journal, year, authors, doi, pmid, url, volume,
+// issue, pages } — taken from the verification matrix of 2026-11-30 (PubMed and Crossref; every record lists Dr. Maan as
+// an author). `title` is the publication's own English title, `year` its publication year (which may differ from the
+// supplied year). Optional bibliographic fields (doi, pmid, volume, issue, pages) are null until they are verified; the
+// page renders each one only when it is present and never derives or guesses a value.
 // `verified: null` means the publication record is still being confirmed: such a record shows only the topic summary,
 // never a link, DOI or candidate title. Only verified records enter structured data (ScholarlyArticle).
 // ============================================================
@@ -21,7 +23,11 @@ export const RESEARCH_CATEGORIES = Object.freeze([
   { id: 'epidemiology-public-health', ar: 'صحة العين في المجتمع', en: 'Epidemiology & public health' }
 ]);
 
-const ver = (title, journal, year, authors, doi, pmid, url) => Object.freeze({ title, journal, year, authors: Object.freeze(authors), doi, pmid, url });
+/** A verified publication record. `extra` holds the optional, separately verified fields { volume, issue, pages }. */
+const ver = (title, journal, year, authors, doi, pmid, url, extra = {}) => Object.freeze({
+  title, journal, year, authors: Object.freeze(authors), doi: doi || null, pmid: pmid || null, url,
+  volume: extra.volume ?? null, issue: extra.issue ?? null, pages: extra.pages ?? null
+});
 const r = (id, year, category, ar, en, verified = null) => Object.freeze({ id, year, category, topic: Object.freeze({ ar, en }), verified });
 
 export const RESEARCH = Object.freeze([
@@ -124,6 +130,38 @@ export const researchNewestFirst = (list = RESEARCH) => [...list].sort((a, b) =>
 export const researchYears = () => [...new Set(RESEARCH.map(x => x.year))].sort((a, b) => b - a);
 export const researchCategory = id => RESEARCH_CATEGORIES.find(c => c.id === id) || null;
 
+/** The publication shown first on the research page and on the home page (editorial choice; must be verified). */
+export const RESEARCH_FEATURED = 'R03';
+/** The featured record, or the newest verified record when the featured one is not (or no longer) verified. */
+export function featuredResearch() {
+  const pick = RESEARCH.find(r => r.id === RESEARCH_FEATURED);
+  return isVerifiedResearch(pick) ? pick : researchNewestFirst(verifiedResearch())[0] || null;
+}
+/** 'verified' (linked publication record) or 'pending' (topic summary only, publication record being confirmed). */
+export const researchStatus = rec => (isVerifiedResearch(rec) ? 'verified' : 'pending');
+
+// Identifiers: shown (and linked) only when they have the right shape. Nothing is ever built from a guess.
+const PMID = /^\d{1,9}$/;
+const DOI = /^10\.\d{4,9}\/[^\s"'<>]+$/;
+export const pubmedUrl = pmid => (typeof pmid === 'string' && PMID.test(pmid) ? `https://pubmed.ncbi.nlm.nih.gov/${pmid}/` : null);
+export const doiUrl = doi => (typeof doi === 'string' && DOI.test(doi) ? `https://doi.org/${doi}` : null);
+/** The identifiers of a verified record that are present and well formed: [{ kind: 'PMID'|'DOI', value, url }]. */
+export function researchIdentifiers(rec) {
+  if (!isVerifiedResearch(rec)) return [];
+  const v = rec.verified, out = [];
+  if (pubmedUrl(v.pmid)) out.push({ kind: 'PMID', value: v.pmid, url: pubmedUrl(v.pmid) });
+  if (doiUrl(v.doi)) out.push({ kind: 'DOI', value: v.doi, url: doiUrl(v.doi) });
+  return out;
+}
+/** "16(2):e0246607" from the optional volume, issue and pages; '' when none is present. */
+export function researchLocator(rec) {
+  const v = (rec && rec.verified) || {};
+  if (!v.volume && !v.pages) return '';
+  return `${v.volume || ''}${v.volume && v.issue ? `(${v.issue})` : ''}${v.pages ? `${v.volume ? ':' : 'pp. '}${v.pages}` : ''}`;
+}
+/** Is Dr. Maan the first listed author of the verified record? (Read from the record's author list.) */
+export const isLeadAuthor = rec => Boolean(isVerifiedResearch(rec) && /barry/i.test(rec.verified.authors[0] || ''));
+
 // ---- search: Arabic and English, forgiving of diacritics, letter variants and digit scripts ----
 /** Fold a string for matching: lower case; no Latin accents, Arabic diacritics or tatweel; one form of alef, yaa, taa
  *  marbuta and hamza carriers; Western digits; single spaces. */
@@ -141,7 +179,7 @@ export function foldSearch(s) {
 export function researchHaystack(rec) {
   const c = researchCategory(rec.category);
   const v = rec.verified || {};
-  return foldSearch([rec.id, rec.year, rec.topic.ar, rec.topic.en, c && c.ar, c && c.en, v.title, v.journal, (v.authors || []).join(' '), v.year].filter(Boolean).join(' '));
+  return foldSearch([rec.id, rec.year, rec.topic.ar, rec.topic.en, c && c.ar, c && c.en, v.title, v.journal, (v.authors || []).join(' '), v.year, v.pmid, v.doi].filter(Boolean).join(' '));
 }
 /** Does the record match every word of the query? An empty query matches everything. */
 export function researchMatches(rec, query) {

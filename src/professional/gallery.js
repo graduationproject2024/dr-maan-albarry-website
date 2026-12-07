@@ -13,6 +13,8 @@
 // Status: docs/implementation/phase-2-final-closure/13_PHOTO_GALLERY_STATUS.md
 // ============================================================
 
+import { isLandscape, yearsOf, collectionsOf } from '../gallery/derive.js';
+
 export const GALLERY_CATEGORIES = Object.freeze([
   { id: 'conferences', ar: 'المؤتمرات والمحافل العلمية', en: 'Conferences & Scientific Events' },
   { id: 'operating-room', ar: 'من داخل غرفة العمليات', en: 'Inside the Operating Room' },
@@ -255,7 +257,8 @@ export const GALLERY = Object.freeze([
   })
 ]);
 
-/** Shown on the home page (landscape photos, one per occasion). */
+/** Shown on the home page: the first is the featured photograph, the next two the mosaic. Landscape photos only (the home
+ *  page frames them 3:2), one per occasion. */
 export const GALLERY_HIGHLIGHTS = Object.freeze(['photo-01', 'photo-08', 'photo-14']);
 
 const bilingual = v => Boolean(v && typeof v.ar === 'string' && v.ar.trim() && typeof v.en === 'string' && v.en.trim());
@@ -271,3 +274,10 @@ export function isPublishablePhoto(p) {
 export const publishedPhotos = () => GALLERY.filter(isPublishablePhoto);
 /** Categories that hold at least one published photo (an empty category never shows a filter). */
 export const galleryCategoriesInUse = () => GALLERY_CATEGORIES.filter(c => publishedPhotos().some(p => p.category === c.id));
+
+// The pure helpers live in src/gallery/derive.js (no data imports); the defaults here use the published list.
+export { isLandscape };
+export const galleryYears = (list = publishedPhotos()) => yearsOf(list);
+export const galleryCollections = (list = publishedPhotos(), min = 2) => collectionsOf(list, min);
+/** The collection id of a photograph ('' when its event has no collection). */
+export const photoCollection = (p, collections) => (collections.find(c => c.ids.includes(p.id)) || {}).id || '';

@@ -1,0 +1,206 @@
+{
+  "home-ar-1440-light": {
+    "h": 5645,
+    "ox": 0,
+    "band": 142
+  },
+  "home-ar-1440-dark": {
+    "h": 5645,
+    "ox": 0,
+    "band": 142
+  },
+  "home-ar-390-light": {
+    "h": 10862,
+    "ox": 0,
+    "band": 639
+  },
+  "home-ar-390-dark": {
+    "h": 10862,
+    "ox": 0,
+    "band": 639
+  },
+  "home-ar-360-light": {
+    "h": 10874,
+    "ox": 0,
+    "band": 631
+  },
+  "home-ar-360-dark": {
+    "h": 10874,
+    "ox": 0,
+    "band": 631
+  },
+  "home-en-1440-light": {
+    "h": 5733,
+    "ox": 0,
+    "band": 143
+  },
+  "home-en-1440-dark": {
+    "h": 5733,
+    "ox": 0,
+    "band": 143
+  },
+  "home-en-390-light": {
+    "h": 11600,
+    "ox": 0,
+    "band": 655
+  },
+  "home-en-390-dark": {
+    "h": 11600,
+    "ox": 0,
+    "band": 655
+  },
+  "home-en-360-light": {
+    "h": 11881,
+    "ox": 0,
+    "band": 647
+  },
+  "home-en-360-dark": {
+    "h": 11881,
+    "ox": 0,
+    "band": 647
+  },
+  "gallery-ar-1440-light": {
+    "h": 4392,
+    "ox": 0
+  },
+  "gallery-ar-1440-dark": {
+    "h": 4392,
+    "ox": 0
+  },
+  "gallery-ar-390-light": {
+    "h": 9294,
+    "ox": 0
+  },
+  "gallery-ar-390-dark": {
+    "h": 9294,
+    "ox": 0
+  },
+  "gallery-ar-360-light": {
+    "h": 9171,
+    "ox": 0
+  },
+  "gallery-ar-360-dark": {
+    "h": 9171,
+    "ox": 0
+  },
+  "gallery-en-1440-light": {
+    "h": 4416,
+    "ox": 0
+  },
+  "gallery-en-1440-dark": {
+    "h": 4416,
+    "ox": 0
+  },
+  "gallery-en-390-light": {
+    "h": 9594,
+    "ox": 0
+  },
+  "gallery-en-390-dark": {
+    "h": 9594,
+    "ox": 0
+  },
+  "gallery-en-360-light": {
+    "h": 9340,
+    "ox": 0
+  },
+  "gallery-en-360-dark": {
+    "h": 9340,
+    "ox": 0
+  },
+  "research-ar-1440-light": {
+    "h": 7223,
+    "ox": 0
+  },
+  "research-ar-1440-dark": {
+    "h": 7223,
+    "ox": 0
+  },
+  "research-ar-390-light": {
+    "h": 9298,
+    "ox": 0
+  },
+  "research-ar-390-dark": {
+    "h": 9298,
+    "ox": 0
+  },
+  "research-ar-360-light": {
+    "h": 9752,
+    "ox": 0
+  },
+  "research-ar-360-dark": {
+    "h": 9752,
+    "ox": 0
+  },
+  "research-en-1440-light": {
+    "h": 6965,
+    "ox": 0
+  },
+  "research-en-1440-dark": {
+    "h": 6965,
+    "ox": 0
+  },
+  "research-en-390-light": {
+    "h": 9823,
+    "ox": 0
+  },
+  "research-en-390-dark": {
+    "h": 9823,
+    "ox": 0
+  },
+  "research-en-360-light": {
+    "h": 10090,
+    "ox": 0
+  },
+  "research-en-360-dark": {
+    "h": 10090,
+    "ox": 0
+  },
+  "videos-ar-1440-light": {
+    "h": 2850,
+    "ox": 0
+  },
+  "videos-ar-1440-dark": {
+    "h": 2850,
+    "ox": 0
+  },
+  "videos-ar-390-light": {
+    "h": 4695,
+    "ox": 0
+  },
+  "videos-ar-390-dark": {
+    "h": 4695,
+    "ox": 0
+  },
+  "videos-ar-360-light": {
+    "h": 4689,
+    "ox": 0
+  },
+  "videos-ar-360-dark": {
+    "h": 4689,
+    "ox": 0
+  },
+  "videos-en-1440-light": {
+    "h": 2773,
+    "ox": 0
+  },
+  "videos-en-1440-dark": {
+    "h": 2773,
+    "ox": 0
+  },
+  "videos-en-390-light": {
+    "h": 4854,
+    "ox": 0
+  },
+  "videos-en-390-dark": {
+    "h": 4854,
+    "ox": 0
+  },
+  "videos-en-360-light": {
+    "h": 4864,
+    "ox": 0
+  },
+  "videos-en-360-dark": {
+    "h": 4864,
+    "ox": 0
+  }
+}
