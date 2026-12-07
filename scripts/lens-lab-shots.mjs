@@ -3,7 +3,7 @@
 //        node scripts/lens-lab-shots.mjs --matrix <outDir> [port=4681] [filter]
 //        node scripts/lens-lab-shots.mjs --tour <outDir> [port=4681]
 //   --matrix: every lens category × distance (near 40 / screen 50 / intermediate 65 / far) × lighting (day / night) on
-//   a desktop (1366 × 900) and a phone (390 × 844), Arabic and English (env DISTS, LIGHTS, LANGS, VIEWS narrow it).
+//   a desktop (1366 × 900) and a phone (390 × 844), Arabic and English (env LENSES, DISTS, LIGHTS, LANGS, VIEWS narrow it).
 // Drives the page through its shareable URL (?lens=&dist=&light=), the same path a visitor's link takes.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -43,7 +43,7 @@ async function matrix() {
   mkdirSync(outDir, { recursive: true });
   const gpu = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
   const VIEW = { d: [1366, 900, 1], m: [390, 844, 2] };
-  const LENSES = ['monofocal', 'enhanced', 'edof', 'trifocal', 'toric'];
+  const LENSES = (process.env.LENSES || 'monofocal,enhanced,edof,trifocal,toric').split(',');
   const DISTS = (process.env.DISTS || 'near,screen,intermediate,far').split(',');
   const LIGHTS = (process.env.LIGHTS || 'day,night').split(',');
   const LANGS = (process.env.LANGS || 'en,ar').split(',');
