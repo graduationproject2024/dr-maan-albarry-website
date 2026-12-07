@@ -142,6 +142,26 @@ export function standardEye({ THREE, lib, mats }, want = {}) {
   return out;
 }
 
+// ---------------- Instruments (surgery-v3) ----------------
+/**
+ * Instruments of one model: add(id) builds a catalogue instrument (anatomy/instruments.js), adds it to the scene hidden
+ * and records it, so the engine can report which ones are on screen and the inspector can list them.
+ */
+export function toolkit(lib, mats, root) {
+  const map = {}, own = [];
+  return {
+    map,
+    add(id) { const t = lib.buildInstrument(id, mats); root.add(t.object); map[id] = t; if (t.own) own.push(...t.own); return t; },
+    hideAll() { for (const t of Object.values(map)) t.object.visible = false; },
+    dispose() { for (const m of own) m.dispose(); }
+  };
+}
+/**
+ * Distance (mm) an instrument is drawn back along its own axis at local progress p: it arrives over [a0, a1] and
+ * leaves over [b0, b1], starting and ending `far` mm out (outside the frame), so it never appears or vanishes in view.
+ */
+export const travel = (p, a0, a1, b0, b1, far = 40) => far * (1 - span(p, a0, a1)) + far * span(p, b0, b1);
+
 export const NOTE = {
   ar: 'نموذج تعليمي توضيحي مبسّط، وليس تخطيطاً لعمليتك. المراحل مأخوذة من صفحة الإجراء على هذا الموقع؛ النموذج الجديد بانتظار المراجعة الطبية من د. معن البري.',
   en: 'A simplified educational model, not a plan of your operation. The stages follow this procedure’s page on this site; the new model is awaiting medical review by Dr. Maan Al Barry.'
@@ -150,5 +170,5 @@ export const NOTE = {
 export const COMMON_SIMPLIFICATIONS = [
   { ar: 'المقاسات قيم مرجعية نموذجية لعين بالغة، وليست قياسات أي مريض.', en: 'Dimensions are typical adult reference values, not anyone’s measurements.' },
   { ar: 'بعض الطبقات الرقيقة مكبّرة لتظهر بوضوح، ويُشار إلى ذلك في الوصف.', en: 'Some very thin layers are drawn thicker so they can be seen.' },
-  { ar: 'لا تُعرض الأدوات أو الإعدادات الجراحية الدقيقة؛ تختلف بحسب الجرّاح والحالة.', en: 'Exact surgical instruments and settings are not shown; they differ between surgeons and cases.' }
+  { ar: 'الأدوات المرسومة عامة ومبسطة، وتظهر فقط حيث يذكرها نص المرحلة؛ لا تُعرض الإعدادات الجراحية، وتختلف الأدوات الفعلية بحسب الجرّاح والحالة.', en: 'The instruments drawn are generic and simplified, and appear only where the stage text implies them; no settings are shown, and the actual instruments differ between surgeons and cases.' }
 ];

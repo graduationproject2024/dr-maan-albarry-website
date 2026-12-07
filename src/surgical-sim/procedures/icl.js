@@ -8,7 +8,7 @@
 // passes under the iris all the way to the sulcus (footplates on the ciliary body behind the iris root) and the iris can
 // rest on it without the two surfaces crossing. The central height above the natural lens still follows ICL.apexZ.
 import { EYE, ICL, iclHalfWidth, lensAntZ, irisBackAt, irisFrontAt, irisOnLensZ, corneaPostZ, corneaAntZ } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, shot, halfOf, ringPts, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ringPts, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit, travel } from './common.js';
 
 // ---------------- Plate shape (pure maths, checked in Node) ----------------
 const HALF_L = 5.5;       // half-length: footplate tips reach the sulcus nook between the iris root and the ciliary body
@@ -129,8 +129,21 @@ export function iclPoseAt(i, p) {
   return { pose: { sx, sy, sz, px, dz }, pupil, marginZ, on, roll, placed: i > 4 || (i === 4 && p >= 0.9) };
 }
 
+// Instruments (surgery-v3). Insertion through a small temporal opening (+X) at the edge of the cornea, seen in the
+// three-quarter view; the positioning instrument works through the same opening and is cut away with the eye in the
+// section view (only its part on the kept side, x <= 0, is drawn), reaching the near end of the lens in the pupil.
+const INJ_OUT = (() => { const d = [0.93, 0, 0.36], l = Math.hypot(...d); return d.map((x) => x / l); })();
+export const ICL_INJ_TIP = [4.5, 0, 0.7];
+export const ICL_FULCRUM = [5.2, 0, 0.93];
+/** Tip of the positioning instrument at stage "position", local progress p: on the near (nasal) end of the gathered plate. */
+export function manipulatorTip(p) {
+  const { pose } = iclPoseAt(4, Math.min(p, 0.55));
+  const xl = -HALF_L * 0.9;
+  return [pose.sx * xl + pose.px, 0, pose.sz * plateTop(xl, 0) + pose.dz + 0.07];
+}
+
 const def = {
-  id: 'icl', slug: 'icl', modelId: 'ssim-icl', version: '2026.11-r2' /* r2 2026-11-24: tuck path keeps the plate clear of the iris (BUG-SIM-14) — needs re-review */,
+  id: 'icl', slug: 'icl', modelId: 'ssim-icl', version: '2026.12-r3' /* r2 2026-11-24: tuck path keeps the plate clear of the iris (BUG-SIM-14); r3 2026-12 surgery-v3: injector with cartridge, positioning instrument — needs re-review */,
   title: { ar: 'العدسة اللاصقة الداخلية (ICL): عدسة إضافية خلف القزحية', en: 'Implantable contact lens (ICL): an added lens behind the iris' },
   note: NOTE,
   objectives: [
@@ -181,8 +194,10 @@ const def = {
     { ar: 'العدسة الداخلية المعروضة عدسة عامة؛ مقاسها وشكلها والمسافة بينها وبين العدسة الطبيعية قيم توضيحية.', en: 'The implantable lens shown is generic; its size, shape and the clearance above the natural lens are illustrative.' },
     { ar: 'يُرسم البؤبؤ أوسع أثناء الإجراء لتظهر الخطوات بوضوح.', en: 'The pupil is drawn wider during the operation so the steps can be seen.' },
     { ar: 'العدسة مرسومة أفقياً، فيمرّ المقطع عبر عرضها؛ يظهر طرفاها تحت القزحية في العرض المجسّم عند إخفاء القزحية.', en: 'The lens is drawn lying horizontally, so the section cuts across its width; its ends under the iris show in the 3D view when the iris is hidden.' },
-    { ar: 'إدخال الطرفين خلف القزحية مرسوم كحركة واحدة سلسة.', en: 'Tucking the ends behind the iris is drawn as one smooth movement.' }
+    { ar: 'إدخال الطرفين خلف القزحية مرسوم كحركة واحدة سلسة.', en: 'Tucking the ends behind the iris is drawn as one smooth movement.' },
+    { ar: 'أداة ضبط الوضع مرسومة على طرف واحد من العدسة فقط، وتُقطع مع العين في المقطع العرضي.', en: 'The positioning instrument is drawn on one end of the lens only, and is cut away with the eye in the cross-section.' }
   ],
+  tools: { '*': { insert: ['iclInjector'], position: ['manipulator'] } },
 
   build({ THREE, lib, mats }) {
     const eye = standardEye({ THREE, lib, mats }, { capsule: false, posterior: false });
@@ -235,11 +250,10 @@ const def = {
     root.add(icl); parts.icl = icl;
 
     // ---- insertion: injector cartridge with the folded lens, small opening at the temporal edge of the cornea ----
-    const injector = lib.buildInjector(mats);
-    injector.object.position.set(6.2, 0, 1.05); injector.object.rotation.y = 0.2;
-    const rollMat = new THREE.MeshStandardMaterial({ color: 0xb7a3e0, roughness: 0.3, transparent: true, opacity: 0.9 }); own.push(rollMat);
-    injector.roll.material = rollMat;
-    root.add(injector.object); parts.injector = injector.object;
+    const T = toolkit(lib, mats, root);
+    const injector = T.add('iclInjector');
+    const manip = T.add('manipulator');
+    parts.injector = injector.object; parts.manipulator = manip.object;
     const slitMat = new THREE.MeshBasicMaterial({ color: 0x5b4a3a, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }); own.push(slitMat);
     const slit = new THREE.Mesh(new THREE.CircleGeometry(1, 24), slitMat);
     const aSlit = Math.asin((EYE.corneaRadius - 0.25) / EYE.corneaRc);
@@ -314,10 +328,20 @@ const def = {
         icl.scale.set(sx, sy, sz);
         iclCut.visible = placed && s.section;
 
-        injector.object.visible = i === 3 && p < 0.92;
-        injector.object.position.x = 6.2 + 6 * (1 - span(p, 0, 0.2)) + 6 * span(p, 0.75, 0.92);
-        injector.roll.visible = i === 3 && p < 0.5;
-        injector.roll.position.x = mix(1.6, -1.0, Math.max(0, roll));
+        // injector: in along its axis to the opening, the folded lens leaves the nozzle (0.2-0.47), out again
+        const back = i === 3 ? travel(p, 0, 0.2, 0.75, 0.92, 45) : 45;
+        injector.object.visible = i === 3 && back < 44.9;
+        lib.aim(injector.object, ICL_INJ_TIP.map((v, k) => v + INJ_OUT[k] * back), INJ_OUT, [0, 0, 1]);
+        injector.roll.visible = i === 3 && p < 0.47;
+        injector.roll.position.z = -2.6 * Math.max(0, roll);
+        // positioning instrument: through the opening onto the near end of the lens while it is gathered and lowered
+        // through the pupil (0.05-0.55), then out before the lens opens out under the iris
+        const mOut = i === 4 ? travel(p, 0, 0.06, 0.55, 0.68, 30) : 30;
+        manip.object.visible = i === 4 && mOut < 29.9;
+        if (manip.object.visible) {
+          const tip = manipulatorTip(p), d = ICL_FULCRUM.map((v, k) => v - tip[k]), l = Math.hypot(...d), dir = d.map((x) => x / l);
+          lib.aim(manip.object, tip.map((v, k) => v + dir[k] * mOut), dir, [0, 0, 1]);
+        }
         slit.visible = i === 3 || (i === 4 && !s.section);
         slitMat.opacity = 0.7;
 
@@ -351,7 +375,8 @@ const def = {
           lensOpacity: mats.lens.opacity
         };
       },
-      dispose() { for (const m of own) m.dispose(); }
+      tools: T.map,
+      dispose() { for (const m of own) m.dispose(); T.dispose(); }
     };
     return model;
   }

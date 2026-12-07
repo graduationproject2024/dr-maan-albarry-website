@@ -5,7 +5,7 @@
 // and SMILE (a thin piece of tissue shaped inside the cornea is removed through a small opening, no flap).
 // Every depth and thickness here is illustrative and exaggerated so the change can be seen; no laser settings are shown.
 import { EYE, corneaDefaults, corneaRadii, corneaPoint, centralThickness, ablationAt, LAYERS } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit, travel } from './common.js';
 
 const HALF_PI = Math.PI / 2;
 const RC = EYE.corneaRc;
@@ -51,6 +51,28 @@ const liftedFlap = (theta) => {
     return [p[0], hinge[1] + y * c - z * sn, hinge[2] + y * sn + z * c];
   });
 };
+// ---- instruments (surgery-v3) ----
+const HEAD_Z = EYE.corneaApexZ + 8.5;      // excimer head aperture: illustrative distance above the cornea
+const unit3 = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+/** Rotate a vector (or a point relative to the hinge) in the y-z plane exactly as the flap pivot does. */
+const rotYZ = (v, theta) => { const c = Math.cos(-theta), sn = Math.sin(-theta); return [v[0], v[1] * c - v[2] * sn, v[1] * sn + v[2] * c]; };
+const HINGE = corneaPoint(aAt(FLAP.r), HALF_PI, RC - FLAP.t / 2);
+/** Point under the free (inferior) edge of the LASIK flap lifted by theta: where the spatula's blade works. Pure. */
+export const flapEdgeAt = (theta) => {
+  const q = corneaPoint(aAt(FLAP.r - 0.2), -HALF_PI, RC - FLAP.t * 0.9);
+  const r = rotYZ([0, q[1] - HINGE[1], q[2] - HINGE[2]], theta);
+  return [0, HINGE[1] + r[1], HINGE[2] + r[2]];
+};
+const SPAT_OUT = unit3([0, -0.88, 0.47]);
+const SPAT_UP = unit3([0, -0.5, 0.86]);
+/** Excimer spot centre at local progress p (a deterministic, symbolic sweep over the treatment zone). Pure. */
+export function spotAt(p, cutAway) {
+  const n = Math.floor(p * 520), u = (n * 0.6180339887) % 1, ang = n * 2.39996323;
+  const r = ABL.zone * 0.92 * Math.sqrt(u);
+  const x = r * Math.cos(ang), y = r * Math.sin(ang);
+  return [cutAway ? -Math.abs(x) : x, y];
+}
+
 const CORNEA_DIR = DIR.detail;
 // the layers are thin: a visitor may zoom in further than on the other cameras (to ~3x the fitted view)
 const CORNEA_ZOOM = [0.3, 2.4];
@@ -147,7 +169,7 @@ const sectionPoint = (t, rhoAt) => {
 };
 
 const def = {
-  id: 'laser', slug: 'laser-vision-correction', modelId: 'ssim-laser', version: '2026.11-r1',
+  id: 'laser', slug: 'laser-vision-correction', modelId: 'ssim-laser', version: '2026.12-r2' /* r2 2026-12 surgery-v3: laser interface, excimer head and spot, flap spatula, micro-forceps — needs re-review */,
   title: { ar: 'تصحيح الإبصار بالليزر: كيف يغيّر الفيمتوليزيك والليزر السطحي وسمايل شكل القرنية', en: 'Laser vision correction: how Femto-LASIK, PRK and SMILE reshape the cornea' },
   note: NOTE,
   objectives: [
@@ -180,8 +202,15 @@ const def = {
     { ar: 'سماكة الشريحة في الليزك وسماكة النسيج فوق الجزء المستخرج في سمايل توضيحيتان.', en: 'The LASIK flap thickness and the tissue above the SMILE lenticule are illustrative.' },
     { ar: 'البطانة مرسومة أسمك من حقيقتها لتظهر.', en: 'The endothelium is drawn thicker than it is so it can be seen.' },
     { ar: 'يُعرض تصحيح قصر النظر (تسطيح وسط القرنية) فقط.', en: 'Only a short-sight (myopic) correction, flattening the centre of the cornea, is shown.' },
-    { ar: 'أشعة الليزر رسم رمزي؛ لا تُعرض إعدادات الأجهزة أو مسارات المسح الفعلية.', en: 'Laser beams are symbolic; device settings and real scanning patterns are not shown.' }
+    { ar: 'أشعة الليزر رسم رمزي؛ لا تُعرض إعدادات الأجهزة أو مسارات المسح الفعلية.', en: 'Laser beams are symbolic; device settings and real scanning patterns are not shown.' },
+    { ar: 'أجهزة الليزر مرسومة بشكل عام ومقطوعة مع العين في المقطع العرضي؛ المسافة بين رأس الليزر والعين توضيحية.', en: 'The laser devices are drawn generically and are cut away with the eye in the cross-section; the distance between the laser head and the eye is illustrative.' },
+    { ar: 'طريقة إزالة الطبقة السطحية في الليزر السطحي تختلف (أداة، أو محلول، أو ليزر)، فلا تُرسم أداة لها.', en: 'How the surface layer is removed in PRK varies (an instrument, a solution or the laser), so no instrument is drawn for it.' }
   ],
+  tools: {
+    lasik: { flap: ['femtoInterface'], lift: ['flapSpatula'], reshape: ['excimerHead'], replace: ['flapSpatula'] },
+    prk: { reshape: ['excimerHead'] },
+    smile: { lenticule: ['femtoInterface'], remove: ['microForceps'] }
+  },
 
   build({ THREE, lib, mats }) {
     const eye = standardEye({ THREE, lib, mats }, { capsule: false, posterior: false, corneaExtra: { nR: 72 } });
@@ -220,12 +249,23 @@ const def = {
     { const idx = []; for (let j = 0; j < NU; j++) for (let i = 0; i < NV; i++) { const a = j * (NV + 1) + i, b = a + 1, c = a + NV + 1, d = c + 1; idx.push(a, c, b, b, c, d); } sheetG.setIndex(idx); }
     const sheet = new THREE.Mesh(sheetG, femtoSheetMat); sheet.renderOrder = 35; sheet.frustumCulled = false;
     root.add(sheet); parts.sheet = sheet;
-    const coneG = mine(new THREE.CylinderGeometry(0.85, 0.02, 6, 28, 1, true)); coneG.rotateX(HALF_PI); coneG.translate(0, 0, 3);
+    const coneG = mine(new THREE.CylinderGeometry(0.4, 0.02, 2.4, 20, 1, true)); coneG.rotateX(HALF_PI); coneG.translate(0, 0, 1.2);
     const femto = new THREE.Mesh(coneG, mats.femtoBeam); femto.renderOrder = 40;
     root.add(femto); parts.femto = femto;
-    const excimer = lib.buildBeam(mats.laserBeam, { radius: ABL.zone, length: 9 });
-    excimer.position.z = EYE.corneaApexZ;
+    // excimer: a head above the eye, a thin beam and a bright spot sweeping the treatment zone (symbolic)
+    const excimer = new THREE.Group(); excimer.name = 'excimer';
+    const beamG = mine(new THREE.CylinderGeometry(0.09, 0.14, 1, 12, 1, true)); beamG.rotateX(HALF_PI); beamG.translate(0, 0, 0.5);
+    const beamM = new THREE.Mesh(beamG, mats.laserBeam); beamM.renderOrder = 46; beamM.frustumCulled = false;
+    const spotMat = mine(new THREE.MeshBasicMaterial({ color: 0xd8f3ff, transparent: true, opacity: 0, depthWrite: false }));
+    const spotG = mine(new THREE.SphereGeometry(0.26, 16, 10)); spotG.scale(1, 1, 0.3);
+    const spot = new THREE.Mesh(spotG, spotMat); spot.renderOrder = 47;
+    const haloG = mine(new THREE.CircleGeometry(0.55, 24));
+    const halo = new THREE.Mesh(haloG, mats.laserBeam); halo.renderOrder = 46; spot.add(halo); halo.position.z = 0.02;
+    excimer.add(beamM, spot);
     root.add(excimer); parts.excimer = excimer;
+    const T = toolkit(lib, mats, root);
+    const fi = T.add('femtoInterface'), head = T.add('excimerHead'), spat = T.add('flapSpatula'), forc = T.add('microForceps');
+    Object.assign(parts, { femtoInterface: fi.object, excimerHead: head.object, flapSpatula: spat.object, microForceps: forc.object });
 
     // section overlays: interface line (LASIK), original curve (dashed), small opening (SMILE)
     const ifaceMat = mine(new THREE.MeshBasicMaterial({ color: 0xe0673a, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
@@ -266,6 +306,7 @@ const def = {
     arc.name = 'opening'; root.add(arc); parts.opening = arc;
     const aIn = aAt(OPEN.rIn), aOut = aAt(OPEN.rOut);
     const pIn = corneaPoint(aIn, HALF_PI, lentMid), pOut = corneaPoint(aOut, HALF_PI, RC + 0.03), pFar = corneaPoint(aOut - 0.03, HALF_PI, RC + 0.9);
+    const FORCEPS_OUT = unit3(pOut.map((v, k) => v - pIn[k]));
 
     // ---------- labels (anchors on the superior half of the section, where each layer actually is) ----------
     const layerAt = (r, which) => {
@@ -368,9 +409,37 @@ const def = {
           femto.position.set(x, y, corneaPoint(aAt(Math.hypot(x, y)), 0, lentTop)[2]);
         }
 
-        // excimer beam (reshaping): subtle, additive, with a gentle deterministic shimmer
+        // excimer: head over the eye for the reshaping stage, beam and spot while it works (deterministic sweep)
+        const reshaping = (variant === 'lasik' && i === 3) || (variant === 'prk' && i === 2);
+        const hOut = reshaping ? travel(p, 0, 0.05, 0.95, 1, 30) : 30;
+        head.object.visible = reshaping && hOut < 29.9;
+        lib.aim(head.object, [0, 0, HEAD_Z + hOut], [0, 0, 1], [0, 1, 0]);
         excimer.visible = beam > 0.001;
-        mats.laserBeam.opacity = beam * (0.1 + 0.025 * Math.sin(p * 90));
+        if (excimer.visible) {
+          const [sx, sy] = spotAt(p, s.section), r = Math.hypot(sx, sy), phi = Math.atan2(sy, sx), a = aAt(Math.max(1e-4, r));
+          const k = corneaRadii(a, phi, st), rho = variant === 'lasik' ? k.ant - FLAP.t : k.ant;
+          const q = corneaPoint(a, phi, rho + 0.01);
+          spot.position.set(q[0], q[1], q[2]);
+          beamM.position.set(q[0], q[1], q[2]); beamM.scale.set(1, 1, Math.max(0.1, HEAD_Z - q[2]));
+          spot.scale.setScalar(0.85 + 0.3 * ((Math.floor(p * 520) % 3) / 2));
+        }
+        mats.laserBeam.opacity = beam * (0.32 + 0.08 * Math.sin(p * 90));
+        spotMat.opacity = beam * 0.95;
+
+        // femtosecond laser interface: docked on the cornea while the laser works inside it
+        const femtoStage = i === 1 && (variant === 'lasik' || variant === 'smile');
+        const fOut = femtoStage ? (variant === 'lasik' ? travel(p, 0, 0.05, 0.9, 0.98, 25) : travel(p, 0, 0.06, 0.86, 0.95, 25)) : 25;
+        fi.object.visible = femtoStage && fOut < 24.9;
+        lib.aim(fi.object, [0, 0, EYE.corneaApexZ + fOut], [0, 0, 1], [0, 1, 0]);
+
+        // flap spatula: under the free edge of the flap, lifting it (stage 3) and laying it back (stage 5)
+        const spatStage = variant === 'lasik' && (i === 2 || i === 4);
+        const spOut = spatStage ? travel(p, 0, 0.1, 0.9, 1, 35) : 35;
+        spat.object.visible = spatStage && spOut < 34.9;
+        if (spat.object.visible) {
+          const dir = rotYZ(SPAT_OUT, theta * 0.8), up = rotYZ(SPAT_UP, theta * 0.8), e = flapEdgeAt(theta);
+          lib.aim(spat.object, e.map((v, k) => v + dir[k] * spOut), dir, up);
+        }
 
         // section overlays (only meaningful with the cut)
         iface.object.visible = s.section && variant === 'lasik' && ((i === 1 && cut > 0.001) || (theta === 0 && i >= 4));
@@ -411,6 +480,16 @@ const def = {
         lentPivot.rotation.set(-(aIn * pa + 0.08 * pc), 0, 0);
         lentPivot.scale.set(mix(1, 0.16, sc), mix(1, 0.24, sc), mix(1, 0.7, sc));
         lentLabel.at[0] = pos[0]; lentLabel.at[1] = pos[1]; lentLabel.at[2] = pos[2] + 0.04;
+        // micro-forceps: in through the small opening, hold the lenticule's edge and draw it out with it
+        const fcStage = smile && i === 2;
+        const fcOut = fcStage ? 40 * (1 - span(p, 0, 0.12)) + 40 * span(p, 0.97, 1) : 40;
+        forc.object.visible = fcStage && fcOut < 39.9;
+        if (forc.object.visible) {
+          const rho = aIn * pa + 0.08 * pc, Y = LENT_R * lentPivot.scale.y * 0.85;
+          const grasp = [pos[0], pos[1] + Y * Math.cos(rho), pos[2] - Y * Math.sin(rho)];
+          lib.aim(forc.object, grasp.map((v, k) => v + FORCEPS_OUT[k] * fcOut), FORCEPS_OUT, [0, -0.4, 0.9]);
+          forc.setOpen(1 - span(p, 0.1, 0.16));
+        }
         const openK = smile ? (i === 1 ? span(p, 0.75, 0.95) : i >= 2 ? 1 : 0) : 0;
         arc.visible = openK > 0.001;
         arcMat.opacity = openK;
@@ -430,7 +509,9 @@ const def = {
         };
       },
       probe: () => ({ ...model.state }),
+      tools: T.map,
       dispose() {
+        T.dispose();
         for (const o of own) o.dispose && o.dispose();
         for (const p of [flap, bandage, lent]) p.object.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       }

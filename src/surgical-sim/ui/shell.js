@@ -17,7 +17,10 @@ const T = {
     fbWebgl: 'لا يدعم هذا الجهاز أو المتصفح العرض ثلاثي الأبعاد. المراحل نفسها مشروحة كتابةً أدناه.',
     fbError: 'تعذر تشغيل العرض ثلاثي الأبعاد. المراحل نفسها مشروحة كتابةً أدناه.',
     lost: 'توقف العرض مؤقتاً لأن المتصفح أعاد تشغيل الرسوميات. سيعود تلقائياً.',
-    canvas: 'نموذج ثلاثي الأبعاد للعين'
+    canvas: 'نموذج ثلاثي الأبعاد للعين',
+    inst: 'الأدوات المستخدمة', instTitle: 'الأدوات المستخدمة', instClose: 'إغلاق قائمة الأدوات', instStage: 'في هذه المرحلة', instOther: 'في مراحل أخرى من هذا الإجراء',
+    instNone: 'لا تُستعمل أداة في هذه المرحلة.', instPreview: 'معاينة ثلاثية الأبعاد', instHint: 'اسحب أو استعمل الأسهم للتدوير', instZoomIn: 'تقريب نحو طرف الأداة', instZoomOut: 'إبعاد',
+    instNote: 'الأدوات المرسومة عامة ومبسطة لأغراض التثقيف، وليست أدوات جرّاح بعينه؛ بانتظار المراجعة الطبية.'
   },
   en: {
     eyebrow: 'Interactive 3D education', play: 'Play', pause: 'Pause', prev: 'Previous stage', next: 'Next stage',
@@ -32,7 +35,10 @@ const T = {
     fbWebgl: 'This device or browser cannot show the 3D view. The same stages are explained in writing below.',
     fbError: 'The 3D view could not start. The same stages are explained in writing below.',
     lost: 'The view paused because the browser restarted its graphics. It will come back by itself.',
-    canvas: '3D model of the eye'
+    canvas: '3D model of the eye',
+    inst: 'Instruments', instTitle: 'Instruments used', instClose: 'Close the instrument list', instStage: 'In this stage', instOther: 'In other stages of this procedure',
+    instNone: 'No instrument is used in this stage.', instPreview: '3D preview', instHint: 'Drag or use the arrow keys to turn it', instZoomIn: 'Zoom towards the tip', instZoomOut: 'Zoom out',
+    instNote: 'The instruments drawn are generic and simplified for education, not any surgeon’s own instruments; awaiting medical review.'
   }
 };
 
@@ -49,6 +55,7 @@ const ICON = {
   zoomIn: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="1.8"/>',
   zoomOut: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5M8 10.5h5" stroke="currentColor" stroke-width="1.8"/>',
   resetView: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8"/>',
+  inst: '<path d="M4 20l7.5-7.5M13 11l6.5-6.5a1.4 1.4 0 0 0-2-2L11 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 14l5 5M16.5 13.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   restart: '<path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 4v4h4" fill="none" stroke="currentColor" stroke-width="1.8"/>'
 };
 const svg = (name, cls = '') => `<svg class="ssim-icon ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${ICON[name]}</svg>`;
@@ -115,6 +122,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
           <h4 class="ssim-now-title"></h4>
           <p class="ssim-now-text"></p>
           <p class="ssim-now-extra" hidden></p>
+          <button type="button" class="ssim-btn ssim-insp-open" data-act="inspector" aria-haspopup="dialog" hidden>${svg('inst')}<span class="ssim-insp-open-t"></span><span class="ssim-insp-count" aria-hidden="true"></span></button>
         </div>
         <p class="ssim-fallback" role="status" hidden></p>
         <h4 class="ssim-list-title" data-t="stages"></h4>
@@ -122,7 +130,21 @@ export function createShell(host, { def, lang, theme, track, action }) {
         <p class="ssim-note"></p>
         <details class="ssim-simpl"><summary data-t="simplified"></summary><ul></ul><p class="ssim-sources-k" data-t="sources"></p><ul class="ssim-sources"></ul></details>
       </aside>
-    </div>`;
+    </div>
+    <dialog class="ssim-insp" aria-labelledby="${id}-insp-title" aria-describedby="${id}-insp-note">
+      <div class="ssim-insp-head">
+        <div><h4 class="ssim-insp-title" id="${id}-insp-title"></h4><p class="ssim-insp-sub"></p></div>
+        <button type="button" class="ssim-btn ssim-btn--icon ssim-insp-close">${svg('close')}</button>
+      </div>
+      <div class="ssim-insp-body">
+        <figure class="ssim-insp-view">
+          <div class="ssim-insp-zoom"><button type="button" class="ssim-tool" data-zoom="in">${svg('zoomIn')}</button><button type="button" class="ssim-tool" data-zoom="out">${svg('zoomOut')}</button></div>
+          <figcaption class="ssim-insp-hint" id="${id}-insp-hint"></figcaption>
+        </figure>
+        <div class="ssim-insp-lists"></div>
+      </div>
+      <p class="ssim-insp-note" id="${id}-insp-note"></p>
+    </dialog>`;
   host.appendChild(root);
 
   const $ = (s) => root.querySelector(s);
@@ -138,6 +160,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
       const a = b.dataset.act;
       const pressed = b.getAttribute('aria-pressed');
       if (a === 'compare') return action('compare', b.dataset.value);
+      if (a === 'inspector') return openInspector(b);
       if (pressed !== null && ['section', 'labels', 'explore', 'expand'].includes(a)) return action(a, pressed !== 'true');
       return action(a);
     }
@@ -170,6 +193,98 @@ export function createShell(host, { def, lang, theme, track, action }) {
     if (e.target.tagName === 'CANVAS' && (e.key === ' ' || e.key === 'k')) { e.preventDefault(); action('play'); }
   }));
 
+  // ---------- instrument inspector (hidden by default; modal dialog with focus trap, Esc and focus restore) ----------
+  // the preview canvas (2D: it only receives copies of the viewer's own renderer) is in the page only while the dialog
+  // is open with 3D available, so the viewer keeps exactly one canvas the rest of the time
+  const dlg = $('.ssim-insp'), dView = $('.ssim-insp-view'), dCanvas = document.createElement('canvas');
+  dCanvas.className = 'ssim-insp-canvas'; dCanvas.tabIndex = 0; dCanvas.setAttribute('role', 'img');
+  dCanvas.setAttribute('aria-describedby', `${id}-insp-hint`); // "drag or use the arrow keys to turn it"
+  let lastView = null, opener = null, selected = null, open3d = false, isOpen = false, downOutside = false;
+  const has3d = () => !root.classList.contains('ssim--fallback') && !!canvasHost.querySelector('canvas');
+  function renderInspector() {
+    if (!lastView) return;
+    const t = T[cur.lang], other = cur.lang === 'ar' ? 'en' : 'ar', v = lastView;
+    const st = v.stages[v.index] || v.stages[0];
+    $('.ssim-insp-sub').textContent = `${t.stage} ${v.index + 1}: ${L(st.title, cur.lang)}`;
+    const item = (k) => { const c = v.catalogue[k]; return `<li><button type="button" class="ssim-insp-item" data-inst="${k}" aria-pressed="${k === selected}"><span class="ssim-insp-name">${esc(L(c.name, cur.lang))}</span><span class="ssim-insp-alt" lang="${other}" dir="${other === 'ar' ? 'rtl' : 'ltr'}">${esc(L(c.name, other))}</span><span class="ssim-insp-purpose">${esc(L(c.purpose, cur.lang))}</span></button></li>`; };
+    const now = v.tools, rest = v.allTools.filter((k) => !now.includes(k));
+    $('.ssim-insp-lists').innerHTML =
+      `<h5 class="ssim-insp-k">${t.instStage}</h5>` + (now.length ? `<ul class="ssim-insp-list" data-group="stage">${now.map(item).join('')}</ul>` : `<p class="ssim-insp-none">${t.instNone}</p>`) +
+      (rest.length ? `<h5 class="ssim-insp-k">${t.instOther}</h5><ul class="ssim-insp-list" data-group="procedure">${rest.map(item).join('')}</ul>` : '');
+    const c = selected && v.catalogue[selected];
+    dCanvas.setAttribute('aria-label', c ? `${t.instPreview}: ${L(c.name, cur.lang)}` : t.instPreview);
+  }
+  function select(k) {
+    selected = k;
+    root.querySelectorAll('.ssim-insp-item').forEach((b) => b.setAttribute('aria-pressed', b.dataset.inst === k ? 'true' : 'false'));
+    const c = lastView && lastView.catalogue[k];
+    dCanvas.setAttribute('aria-label', c ? `${T[cur.lang].instPreview}: ${L(c.name, cur.lang)}` : T[cur.lang].instPreview);
+    if (open3d) action('inspector', { op: 'show', id: k });
+  }
+  function openInspector(btn) {
+    if (dlg.open || !lastView) return;
+    opener = btn || document.activeElement;
+    const list = lastView.tools.length ? lastView.tools : lastView.allTools;
+    selected = list[0] || null;
+    renderInspector();
+    open3d = has3d();
+    root.classList.toggle('ssim--insp-no3d', !open3d);
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    isOpen = true;
+    root.dataset.inspector = 'open';
+    if (open3d) { dView.prepend(dCanvas); action('inspector', { op: 'open', canvas: dCanvas }); if (selected) action('inspector', { op: 'show', id: selected }); }
+    const first = dlg.querySelector('.ssim-insp-item') || dlg.querySelector('.ssim-insp-close');
+    first.focus();
+  }
+  // idempotent: from the close button, Esc, the backdrop, the dialog's own close event (any other way it is closed)
+  // and destroy — stops the preview, takes its canvas out of the page and gives focus back once
+  function closeInspector() {
+    if (!isOpen) return;
+    isOpen = false;
+    if (open3d) action('inspector', { op: 'close' });
+    open3d = false;
+    dCanvas.remove();
+    if (dlg.open || dlg.hasAttribute('open')) { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+    delete root.dataset.inspector;
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    opener = null;
+  }
+  offs.push(track(dlg, 'cancel', (e) => { e.preventDefault(); closeInspector(); }));
+  offs.push(track(dlg, 'close', () => closeInspector()));
+  // the backdrop: a press and release both outside the dialog box (the dialog's own padding, or a drag or text
+  // selection that only ends outside it, never closes it)
+  const outside = (e) => { const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  offs.push(track(dlg, 'pointerdown', (e) => { downOutside = e.target === dlg && outside(e); }));
+  offs.push(track(dlg, 'click', (e) => {
+    if (e.target === dlg) { const close = downOutside && outside(e); downOutside = false; return close ? closeInspector() : undefined; }
+    if (e.target.closest('.ssim-insp-close')) return closeInspector();
+    const it = e.target.closest('[data-inst]'); if (it) return select(it.dataset.inst);
+    const z = e.target.closest('[data-zoom]'); if (z && open3d) action('inspector', { op: 'zoom', k: z.dataset.zoom === 'in' ? 0.8 : 1.25 });
+    return undefined;
+  }));
+  offs.push(track(dlg, 'keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeInspector(); return; }
+    if (e.key === 'Tab') {
+      const f = [...dlg.querySelectorAll('button:not([disabled]), canvas[tabindex]')].filter((el) => el.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      e.stopPropagation();
+      return;
+    }
+    if (e.target === dCanvas && open3d) {
+      const m = { ArrowLeft: [0.25, 0], ArrowRight: [-0.25, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2] }[e.key];
+      if (m) { e.preventDefault(); action('inspector', { op: 'rotate', dx: m[0], dy: m[1] }); }
+      if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); action('inspector', { op: 'zoom', k: e.key === '-' ? 1.25 : 0.8 }); }
+    }
+    e.stopPropagation(); // keys inside the dialog never reach the viewer behind it
+  }));
+  let drag = null;
+  offs.push(track(dCanvas, 'pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; try { dCanvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } }));
+  offs.push(track(dCanvas, 'pointermove', (e) => { if (!drag || !open3d) return; const k = Math.PI / Math.max(200, dCanvas.clientWidth); action('inspector', { op: 'rotate', dx: -(e.clientX - drag.x) * k, dy: -(e.clientY - drag.y) * k }); drag = { x: e.clientX, y: e.clientY }; }));
+  offs.push(track(dCanvas, 'pointerup', () => { drag = null; }));
+  offs.push(track(dCanvas, 'pointercancel', () => { drag = null; }));
+
   function staticText() {
     const t = T[cur.lang];
     root.lang = cur.lang; root.dir = cur.lang === 'ar' ? 'rtl' : 'ltr';
@@ -201,6 +316,15 @@ export function createShell(host, { def, lang, theme, track, action }) {
     $('.ssim-toggles').setAttribute('aria-label', t.anatomy);
     $('.ssim-toggles').innerHTML = (def.toggles || []).map((tg) => `<label class="ssim-check"><input type="checkbox" data-toggle="${tg.id}"><span>${esc(L(tg.label, cur.lang))}</span></label>`).join('');
     $('.ssim-options').innerHTML = (def.options || []).map((o) => `<div class="ssim-opt" role="group" aria-label="${esc(L(o.label, cur.lang))}"><p class="ssim-opt-k">${esc(L(o.label, cur.lang))}</p><div class="ssim-opt-row">${o.choices.map((c) => `<button type="button" class="ssim-seg" data-option="${o.id}" data-value="${c.id}" aria-pressed="false">${esc(L(c.label, cur.lang))}</button>`).join('')}</div></div>`).join('');
+    $('.ssim-insp-title').textContent = t.instTitle;
+    $('.ssim-insp-close').setAttribute('aria-label', t.instClose);
+    $('.ssim-insp-hint').textContent = t.instHint;
+    $('.ssim-insp-note').textContent = t.instNote;
+    $('.ssim-insp-open-t').textContent = t.inst;
+    dlg.querySelector('[data-zoom="in"]').setAttribute('aria-label', t.instZoomIn);
+    dlg.querySelector('[data-zoom="out"]').setAttribute('aria-label', t.instZoomOut);
+    root.lang = cur.lang;
+    if (dlg.open) renderInspector();
     labelNodes.forEach((n) => n.remove()); labelNodes = [];
     if (fb) showFallback(fb);
     if (notice) setNotice(notice);
@@ -220,6 +344,12 @@ export function createShell(host, { def, lang, theme, track, action }) {
     $('.ssim-now-n').textContent = n;
     $('.ssim-now-title').textContent = L(st.title, cur.lang);
     $('.ssim-now-text').textContent = L(st.text, cur.lang);
+    lastView = v;
+    const ib = $('.ssim-insp-open');
+    ib.hidden = !(v.allTools && v.allTools.length);
+    $('.ssim-insp-count').textContent = v.tools && v.tools.length ? String(v.tools.length) : '';
+    ib.setAttribute('aria-label', v.tools && v.tools.length ? `${t.inst} (${v.tools.length})` : t.inst);
+    if (dlg.open) renderInspector();
     const ex0 = $('.ssim-now-extra');
     ex0.hidden = !v.extra;
     ex0.textContent = v.extra ? L(v.extra, cur.lang) : '';
@@ -294,6 +424,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
     root, viewport, canvasHost, labelLayer, update, setProgress, showFallback, setLoading, setNotice, labelEls,
     setLang(l) { cur.lang = l; staticText(); },
     setTheme(th) { cur.theme = th; root.dataset.theme = th; },
-    destroy() { offs.forEach((o) => o()); root.remove(); }
+    closeInspector,
+    destroy() { try { closeInspector(); } catch { /* ignore */ } if (dlg.open) { try { dlg.close(); } catch { /* ignore */ } } offs.forEach((o) => o()); root.remove(); }
   };
 }

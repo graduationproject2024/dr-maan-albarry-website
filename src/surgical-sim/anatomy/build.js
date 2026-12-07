@@ -8,6 +8,7 @@
 //   implants       IOL (optic + C-loop haptics, optional diffractive rings / toric marks) and ICL (vaulted plate lens)
 //   effects        laser / UV beams, drops, needle, light rays — exempt from the section plane so they stay readable.
 import * as THREE from 'three';
+export { buildInstrument, aim, along, unit, CATALOGUE } from './instruments.js';
 import { latheGeometry, writeLathe, capGeometry } from '../../cataract-sim/lathe.js';
 import {
   EYE, CORNEA_A0, corneaRadii, corneaDefaults, corneaPoint, irisProfileZ, irisOnLensZ, lensProfile, capsuleProfile, scleraProfile,
