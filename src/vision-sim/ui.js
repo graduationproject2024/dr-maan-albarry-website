@@ -303,7 +303,13 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (ref.expand) ref.expand.focus({ preventScroll: true });
     if (handlers.expand) handlers.expand(on);
     // closing returns the page to where the visitor was (full screen and the fixed overlay can both move it)
-    if (!on && scrollBack != null) { const y = scrollBack; scrollBack = null; requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }); }
+    // (leaving browser full screen restores the page's own scroll later, so the return waits for that to finish)
+    if (!on && scrollBack != null) {
+      const y = scrollBack; scrollBack = null;
+      const back = () => requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); });
+      back();
+      if (fsEl) { let done = false; const once = () => { if (done) return; done = true; document.removeEventListener('fullscreenchange', once); back(); }; document.addEventListener('fullscreenchange', once); setTimeout(once, 600); }
+    }
   }
   // leaving browser full screen (Esc / back gesture) also closes the enlarged view
   listen(document, 'fullscreenchange', () => { if (expanded && !document.fullscreenElement) setExpanded(false); });
