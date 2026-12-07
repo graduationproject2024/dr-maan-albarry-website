@@ -50,8 +50,14 @@ GPU layer files and the Lens Lab CPU files, run on this machine against the fina
 (`PW_REUSE=1` runs against a preview of the same production build; without it Playwright builds first. Equivalent:
 `PW_PORT=4711 PRERENDER_PORT=4716 npx playwright test <files> --workers 2`.)
 
-New tests: `tests/lens-lab-motion-model.spec.js` (4, CPU layer) and `tests/lens-lab-motion.spec.js` (13, GPU layer,
+New tests: `tests/lens-lab-motion-model.spec.js` (5, CPU layer) and `tests/lens-lab-motion.spec.js` (16, GPU layer,
 added to `tests/layers.mjs`).
+
+After the independent review fixes (2026-12-08, commit 56b0c79), fresh production build:
+
+| Command | Result |
+|---|---|
+| `PW_PORT=4711 PRERENDER_PORT=4716 npx playwright test tests/lens-lab-motion-model.spec.js tests/lens-lab-motion.spec.js tests/vision-sim.spec.js tests/lens-lab-distance.spec.js tests/lens-lab-mobile.spec.js tests/lens-lab.spec.js tests/vision-optics.spec.js tests/vision-review.spec.js --workers 2` | 210 passed, 0 failed, 0 skipped |
 
 Deliberate expectation updates in existing tests (no test removed or loosened):
 
