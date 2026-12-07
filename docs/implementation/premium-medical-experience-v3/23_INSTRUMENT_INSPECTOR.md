@@ -28,6 +28,8 @@ copies that corner into a plain 2D `<canvas>` in the dialog, and re-renders the 
 viewer never shows the preview. The preview's lights mirror the main light rig, so it reuses the main shader programs.
 It holds no geometry of its own beyond the instrument it is showing, and it is disposed when the dialog closes.
 
+- The preview canvas is in the page only while the dialog is open with 3D available. It has `role="img"`, a name
+  for the chosen instrument, and is described by the hint text.
 - Turns slowly by itself unless the user prefers reduced motion. Drag, or use the arrow keys on the focused preview,
   to turn it. Use `+`/`-` or the zoom buttons to move closer to the working tip.
 - Without WebGL (written fallback), the dialog still opens with the full list. The preview is hidden.
@@ -36,7 +38,9 @@ It holds no geometry of its own beyond the instrument it is showing, and it is d
 
 - Native `<dialog>` opened with `showModal()`: the background is inert, and Tab and Shift+Tab are kept inside the
   dialog.
-- Esc, the close button or a click on the backdrop closes it. Focus returns to the Instruments button.
+- Esc, the close button or a click on the backdrop closes it. A click in the dialog's own padding, or a drag that
+  only ends outside it, does not. However the dialog is closed (including `dialog.close()` from script), the same
+  clean-up runs once: the preview stops, its canvas leaves the page, and focus returns to the Instruments button.
 - Opening pauses playback; the timeline position is unchanged, so the simulator state is the same after closing.
 - Arabic pages are right-to-left, with the Arabic names first.
 - At 640 px wide or less, and on short landscape screens, the dialog fills the screen. The close button and list items
@@ -49,6 +53,10 @@ It holds no geometry of its own beyond the instrument it is showing, and it is d
   and after the close button.
 - The preview draws a real object (pixel variance), changes instrument and turns with the keys, and zooms.
 - No new WebGL context is created by opening, using and closing it; the viewer keeps exactly one canvas.
+- Closing releases the preview's GPU geometry (`render.geometries` returns to its value before opening) and no
+  preview frame is drawn afterwards (`instruments.previewFrames` stops growing).
+- A click in the padding and a drag ending outside keep it open; a backdrop click closes it; `dialog.close()` from
+  script cleans up and restores focus.
 - Every technique of every procedure lists exactly its own instruments; a stage without instruments says so.
 - Arabic: right-to-left with the expected Arabic and English names.
 - 390 × 844 and 844 × 390: the dialog fits the screen, has no sideways overflow, and its controls are at least 44 px tall.

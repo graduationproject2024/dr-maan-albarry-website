@@ -43,7 +43,8 @@
   first part to enter the frame and the last part to leave it.
 - **Pure geometry.** Every instrument has at least 3 parts and more than 900 triangles, is 10 to 90 mm long and under
   25 mm wide, and has its tip at the origin.
-- **Inspector.** Modal, focus trap, Esc, focus restore, content per procedure, Arabic, phone sizes, no WebGL.
+- **Inspector.** Modal, focus trap, Esc, focus restore, backdrop-only close, clean-up on any close (geometry
+  released, preview frames stop), content per procedure, Arabic, phone sizes, no WebGL.
 
 `tests/surgical-sim.spec.js` (unchanged, still green):
 - seek determinism
@@ -66,6 +67,10 @@ tests ran against the production build of code commit `35d06b7` on 2026-12-07, w
 | `tests/surgical-sim.spec.js` + `tests/surgical-sim-webkit.spec.js` | 63 passed, 0 failed |
 | `tests/surgical-instruments.spec.js` (new) | 20 passed, 0 failed |
 | `tests/cataract-sim.spec.js` + `tests/procedures.spec.js` (with a filtered set of surgical-sim tests in the same run) | 61 passed, 4 skipped, 0 failed (the skips are the existing evidence and perf tests that run only when an environment flag is set) |
+
+After the review fixes (code commit `ad394da`, production build, same settings, 2026-12-08):
+`surgical-sim.spec.js` + `surgical-sim-webkit.spec.js` 63 passed, 0 failed; `surgical-instruments.spec.js` 22 passed,
+0 failed.
 
 The first full run found two regressions, both fixed before the run above:
 - **Extra canvas.** The inspector's 2D preview canvas sat in the page while the dialog was closed, so the existing "one
