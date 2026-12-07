@@ -72,4 +72,37 @@ Verdict: **MERGE AFTER FIXES**.
 
 ## Fix rounds
 
-To be completed when the fix commits are reviewed and merged.
+The fixes were checked by the orchestrator (Opus) before each merge.
+
+| Branch | Fix commits | Builder's run | Merged |
+|---|---|---|---|
+| `wt/surg3` | `ad394da`, `96f5317` | instruments 22/22, surgical-sim + WebKit 63/63 | `799ecf5` |
+| `wt/lens3` | `56b0c79`, `d6e7749` | 8 Lens Lab specs, 210/210 | `dd91b10` |
+
+**Surgery fixes:**
+- The inspector closes only when both press and release land outside the dialog box, with a test for padding, drag and backdrop.
+- `closeInspector()` is idempotent and also runs on the dialog's `close` event and on destroy.
+- The preview reuses its vectors and survives a render failure.
+- Render stats are reset on teardown and context restore.
+- New tests:
+  - geometries return to their count before opening;
+  - preview frames stop after close;
+  - the canvas is described by the hint.
+
+**Lens Lab fixes:**
+- Walkers wait at the kerb, timed as a pure function of scene time. Model check: closest walker to car centre 2.22 m over 30 min; CPU test asserts more than 1.2 m over 300 s.
+- Pose and route functions write into reused objects.
+- Lamp halos fade out of sight behind the corner buildings and over the last 30 m of a route.
+- Reset keeps a visitor's pause.
+- There is a runtime reduced-motion listener.
+- The slow-device pause uses the median, ignores single hitches and is announced.
+- `aria-pressed` is removed from Play/Pause.
+- New GPU tests:
+  - blur keys do not change between scene times;
+  - a second identical rebuild round does not grow memory, and `destroy()` returns to 0;
+  - focus returns after Escape and Shift+Tab wraps;
+  - the clock pauses offscreen.
+- The new debug hooks (`blurKeys`, `lastBlurred`) exist only in debug mode (`o.debug`), like the existing ones.
+- After the merge, `git diff origin/main HEAD -- src/vision-sim/optics` is empty.
+
+**Open:** the doc 17 contact sheets were not re-captured after the walker change. The stills at t = 0 differ slightly from those sheets.
