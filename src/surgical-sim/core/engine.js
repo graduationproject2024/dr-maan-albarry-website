@@ -69,6 +69,8 @@ export async function mountEngine(host, def, opts = {}) {
   // instruments named for a stage (def.tools[variant or '*'][stageId]) and for the whole technique, in stage order
   const toolsOf = (i) => { const t = def.tools ? (def.tools[S.variant] || def.tools['*'] || {}) : {}; const st = stages[Math.max(0, i)]; return st ? (t[st.id] || []).filter((id) => CATALOGUE[id]) : []; };
   const allTools = () => { const out = []; stages.forEach((_, i) => toolsOf(i).forEach((id) => { if (!out.includes(id)) out.push(id); })); return out; };
+  let mainInfo = null;
+  const snapInfo = () => { const i = ctx.renderer.info; mainInfo = { render: { calls: i.render.calls, triangles: i.render.triangles } }; };
   const drawnTool = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
   const view = () => ({
     tools: toolsOf(Math.max(0, S.index)), allTools: allTools(), catalogue: CATALOGUE,
@@ -214,7 +216,7 @@ export async function mountEngine(host, def, opts = {}) {
     if (orbit.tick(dt)) busy = true;
     if (dirty || busy) {
       if (visible) {
-        ctx.renderer.render(ctx.scene, ctx.camera);
+        ctx.renderer.render(ctx.scene, ctx.camera); snapInfo();
         placeLabels();
         if (S.playing && S.quality === 'auto') quality.tick(now);
       }
@@ -396,7 +398,7 @@ export async function mountEngine(host, def, opts = {}) {
   // ---------- instrument inspector (3D preview through the viewer's own renderer: no second WebGL context) ----------
   let preview = null;
   function inspector(v) {
-    if (v.op === 'open') { pause(); if (ctx && model && v.canvas) { preview = preview || createPreview({ THREE, ctx, mats: model.mats, reducedMotion: reduced, restore: () => { if (ctx) ctx.renderer.render(ctx.scene, ctx.camera); } }); preview.attach(v.canvas); } return undefined; }
+    if (v.op === 'open') { pause(); if (ctx && model && v.canvas) { preview = preview || createPreview({ THREE, ctx, mats: model.mats, reducedMotion: reduced, restore: () => { if (ctx) { ctx.renderer.render(ctx.scene, ctx.camera); snapInfo(); } } }); preview.attach(v.canvas); } return undefined; }
     if (!preview) return undefined;
     if (v.op === 'show') preview.show(v.id);
     else if (v.op === 'rotate') preview.rotate(v.dx || 0, v.dy || 0);
@@ -440,7 +442,8 @@ export async function mountEngine(host, def, opts = {}) {
       showAnatomy: (id) => act('toggle', [id, true]),
       hideAnatomy: (id) => act('toggle', [id, false]),
       getState() {
-        const info = ctx ? ctx.renderer.info : null;
+        // the main scene's last frame (background shader warm-up and the inspector preview also use the renderer)
+        const info = ctx ? { render: (mainInfo || ctx.renderer.info).render, memory: ctx.renderer.info.memory } : null;
         return {
           procedure: def.slug, modelId: def.modelId, version: def.version, state: sm.state, playing: S.playing,
           variant: S.variant, stageIndex: Math.max(0, S.index), stageId: stages[Math.max(0, S.index)].id, stageCount: stages.length,
