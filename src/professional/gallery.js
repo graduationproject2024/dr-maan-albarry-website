@@ -13,6 +13,8 @@
 // Status: docs/implementation/phase-2-final-closure/13_PHOTO_GALLERY_STATUS.md
 // ============================================================
 
+import { isLandscape, yearsOf, collectionsOf } from '../gallery/derive.js';
+
 export const GALLERY_CATEGORIES = Object.freeze([
   { id: 'conferences', ar: 'المؤتمرات والمحافل العلمية', en: 'Conferences & Scientific Events' },
   { id: 'operating-room', ar: 'من داخل غرفة العمليات', en: 'Inside the Operating Room' },
@@ -273,27 +275,9 @@ export const publishedPhotos = () => GALLERY.filter(isPublishablePhoto);
 /** Categories that hold at least one published photo (an empty category never shows a filter). */
 export const galleryCategoriesInUse = () => GALLERY_CATEGORIES.filter(c => publishedPhotos().some(p => p.category === c.id));
 
-/** Landscape (wider than tall)? Used to keep portrait photographs out of the 3:2 home-page frames. */
-export const isLandscape = p => Boolean(p && p.width > p.height);
-/** Years that have at least one photograph, newest first (photos without a supplied year are never given one). */
-export const galleryYears = (list = publishedPhotos()) => [...new Set(list.map(p => p.year).filter(Boolean))].sort((a, b) => b - a);
-const slug = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** Event collections: photographs whose supplied event name is identical, when an event has at least `min` photos.
- *  Nothing is merged by guesswork; most photos first, then the newest. → [{ id, event{ar,en}, ids, years, cover }] */
-export function galleryCollections(list = publishedPhotos(), min = 2) {
-  const by = new Map();
-  for (const p of list) {
-    if (!p.event || !p.event.en) continue;
-    const id = `ev-${slug(p.event.en)}`;
-    if (!by.has(id)) by.set(id, { id, event: p.event, ids: [], years: new Set(), cover: p.id });
-    const c = by.get(id);
-    c.ids.push(p.id);
-    if (p.year) c.years.add(p.year);
-    if (!isLandscape(list.find(x => x.id === c.cover)) && isLandscape(p)) c.cover = p.id;
-  }
-  return [...by.values()].filter(c => c.ids.length >= min)
-    .map(c => ({ ...c, years: [...c.years].sort((a, b) => a - b) }))
-    .sort((a, b) => b.ids.length - a.ids.length || (b.years.at(-1) || 0) - (a.years.at(-1) || 0));
-}
+// The pure helpers live in src/gallery/derive.js (no data imports); the defaults here use the published list.
+export { isLandscape };
+export const galleryYears = (list = publishedPhotos()) => yearsOf(list);
+export const galleryCollections = (list = publishedPhotos(), min = 2) => collectionsOf(list, min);
 /** The collection id of a photograph ('' when its event has no collection). */
 export const photoCollection = (p, collections) => (collections.find(c => c.ids.includes(p.id)) || {}).id || '';

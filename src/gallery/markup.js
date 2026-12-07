@@ -5,7 +5,7 @@
 // a row of landscape and portrait photos shares one height and every photograph stays whole (never cropped), in reading
 // order. The first plate of the current selection is the lead: full width, with its caption in full beside it. Scales to
 // any number of photos; nothing here depends on the count.
-import { galleryCollections, galleryYears } from '../professional/gallery.js';
+import { collectionsOf, yearsOf } from './derive.js';
 
 export const GAL_T = {
   ar: {
@@ -68,7 +68,7 @@ export function galleryFilter(photos, categories, lang, current = 'all') {
 /** Year chips: every year that has a photograph (a photo without a supplied year shows under "All years" only). */
 export function galleryYearBar(photos, lang, current = 'all') {
   const t = GAL_T[lang];
-  const years = galleryYears(photos);
+  const years = yearsOf(photos);
   if (years.length < 2) return '';
   const chip = (y, label) => `<button type="button" class="gal-ychip" data-year="${y}" aria-pressed="${String(current) === String(y)}"><bdi>${label}</bdi></button>`;
   return `<div class="gal-years" role="group" aria-label="${t.years}">${chip('all', t.allYears)}${years.map((y) => chip(y, y)).join('')}</div>`;
@@ -77,7 +77,7 @@ export function galleryYearBar(photos, lang, current = 'all') {
 /** Event collections: one card per event with two or more photographs (identical supplied event names only). */
 export function galleryCollectionStrip(photos, lang, current = '') {
   const t = GAL_T[lang];
-  const cols = galleryCollections(photos);
+  const cols = collectionsOf(photos);
   if (!cols.length) return '';
   const span = (ys) => (ys.length ? `<bdi dir="ltr">${ys.length > 1 ? `${ys[0]}–${ys.at(-1)}` : ys[0]}</bdi>` : '');
   return `<section class="gal-cols" aria-labelledby="gal-cols-title">
@@ -91,7 +91,7 @@ export function galleryCollectionStrip(photos, lang, current = '') {
 
 /** The photographs of the current selection, in manifest order. */
 export function gallerySelection(photos, { category = 'all', year = 'all', collection = '' } = {}) {
-  const col = collection ? galleryCollections(photos).find((c) => c.id === collection) : null;
+  const col = collection ? collectionsOf(photos).find((c) => c.id === collection) : null;
   return photos.filter((p) => (category === 'all' || p.category === category)
     && (year === 'all' || String(p.year) === String(year))
     && (!col || col.ids.includes(p.id)));
