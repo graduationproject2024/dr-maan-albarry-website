@@ -57,8 +57,24 @@
 
 ## Results
 
-The test counts are recorded in the hand-off report for this branch and in the release PR. The GPU layer runs on a
-machine with a real GPU, as the test-layer policy requires.
+These results are from a local GPU run (Windows, Chromium on ANGLE/D3D11, plus WebKit for the WebKit spec). The
+tests ran against the production build of code commit `35d06b7` on 2026-12-07, with
+`PW_PORT=4731 PRERENDER_PORT=4736 TEST_LAYER=gpu`, 2 workers.
+
+| Spec | Result |
+|---|---|
+| `tests/surgical-sim.spec.js` + `tests/surgical-sim-webkit.spec.js` | 63 passed, 0 failed |
+| `tests/surgical-instruments.spec.js` (new) | 20 passed, 0 failed |
+| `tests/cataract-sim.spec.js` + `tests/procedures.spec.js` (with a filtered set of surgical-sim tests in the same run) | 61 passed, 4 skipped, 0 failed (the skips are the existing evidence and perf tests that run only when an environment flag is set) |
+
+The first full run found two regressions, both fixed before the run above:
+- **Extra canvas.** The inspector's 2D preview canvas sat in the page while the dialog was closed, so the existing "one
+  canvas" checks counted 2. The preview canvas now exists only while the dialog is open with 3D available.
+- **Wrong triangle count.** `getState().render` read the renderer's last call, which could be the background shader
+  warm-up rather than the scene, so the existing "real 3D scene" check saw 2 triangles. The state now reports the main
+  scene's last frame.
+
+This is not a release GPU run. The release still needs its own recorded GPU run, as the test-layer policy requires.
 
 ## Known limits
 
