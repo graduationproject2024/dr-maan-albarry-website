@@ -3,6 +3,7 @@
 // low-gloss materials so cross-sections read as tissue, not glass.
 import * as THREE from 'three';
 import { irisTexture, scleraTexture } from '../../cataract-sim/materials.js';
+import { instrumentMaterials, disposeInstrumentMaterials } from './instruments.js';
 
 // Collagen lamellae: fine wavy lines parallel to the corneal surface, for the stroma band of the cross-section.
 function lamellaeTexture() {
@@ -112,7 +113,10 @@ export function createMaterials(clipPlane) {
     uvBeam: new THREE.MeshBasicMaterial({ color: 0x8f7bff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
     rays: new THREE.LineBasicMaterial({ color: 0xffc45a, transparent: true, opacity: 0.9, depthTest: false }),
     raysAlt: new THREE.LineBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0.9, depthTest: false }),
-    marker: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false })
+    marker: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false }),
+    // instruments (surgery-v3): hand-held ones are never clipped; the large devices are cut away with the eye
+    inst: instrumentMaterials(null),
+    instCut: instrumentMaterials(clip)
   };
   return m;
 }
@@ -120,5 +124,6 @@ export function createMaterials(clipPlane) {
 /** Dispose every material and texture created above. */
 export function disposeMaterials(m) {
   for (const t of Object.values(m.tex)) t.dispose();
-  for (const [k, v] of Object.entries(m)) if (k !== 'tex' && v && v.dispose) v.dispose();
+  for (const [k, v] of Object.entries(m)) if (k !== 'tex' && k !== 'inst' && k !== 'instCut' && v && v.dispose) v.dispose();
+  disposeInstrumentMaterials(m.inst); disposeInstrumentMaterials(m.instCut);
 }

@@ -5,7 +5,7 @@
 // injection into the white of the eye with a very fine needle; a short check, then home the same day.
 // No condition is depicted: the "affected area" at the macula is a generic, illustrative overlay.
 import { EYE, POSTERIOR } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, bboxCentre, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit } from './common.js';
 
 // ---------------- Pure geometry of the injection (checked in Node) ----------------
 const CZ = EYE.scleraCenterZ;
@@ -21,6 +21,8 @@ export const AIM = (() => {
 })();
 const DEPTH_IN = 2.6;   // illustrative: how far the tip is drawn inside the wall (never shown as a number)
 const DEPTH_OUT = -5;   // start / end position, outside the eye
+const DEPTH_FAR = -45;  // where the syringe comes from and goes back to (outside the frame: it never appears in view)
+const BOTTLE_OUT = (() => { const d = [-0.5, 0.2, 0.84], l = Math.hypot(...d); return d.map((x) => x / l); })();
 export const tipAt = (d) => ENTRY.map((v, k) => v + AIM[k] * d);
 // The medicine: a few soft translucent puffs that start at the tip and drift towards the back of the eye.
 const PUFFS = [
@@ -45,7 +47,7 @@ const AREA_R = 1.9, AREA_H = 0.32; // generic affected area: a shallow dome over
 export const areaLift = (rho) => 0.02 + AREA_H * Math.pow(Math.max(0, 1 - (rho / AREA_R) ** 2), 2);
 
 const def = {
-  id: 'intravitreal', slug: 'intravitreal-injections', modelId: 'ssim-ivt', version: '2026.11-r1',
+  id: 'intravitreal', slug: 'intravitreal-injections', modelId: 'ssim-ivt', version: '2026.12-r2' /* r2 2026-12 surgery-v3: syringe with a fine needle, hub and plunger; drop bottle — needs re-review */,
   title: { ar: 'حقن العين داخل الجسم الزجاجي: إيصال الدواء إلى خلف العين', en: 'Intravitreal injections: bringing medicine to the back of the eye' },
   note: NOTE,
   objectives: [
@@ -66,7 +68,9 @@ const def = {
     drops: shot({ dir: [0.7, 0.35, 0.62], subject: [...SUBJECT.globe, [0, 0.3, EYE.corneaApexZ + 5]] }),
     // the injection: the whole eye in section, seen a little from below, with the needle (and its hub) through the white
     // of the eye behind the limbus into the vitreous — where it enters, relative to the lens and the retina
-    entry: shot({ dir: [0.96, -0.1, 0.24], subject: [...halfOf(SUBJECT.globe), ENTRY, tipAt(DEPTH_IN), tipAt(DEPTH_IN - 9)] })
+    // surgery-v3: the subject also holds the needle hub (12.5 mm out) so the syringe is seen, while the look-at point
+    // stays on the eye (the globe is centred; the syringe runs off the lower edge of the frame)
+    entry: shot({ dir: [0.96, -0.1, 0.24], target: [0, ...bboxCentre(halfOf(SUBJECT.globe)).slice(1)], subject: [...halfOf(SUBJECT.globe), ENTRY, tipAt(DEPTH_IN), tipAt(DEPTH_IN - 12.5)] })
   },
   toggles: [
     { id: 'vitreous', label: { ar: 'الجسم الزجاجي', en: 'Vitreous' }, parts: ['vitreous'] },
@@ -100,8 +104,10 @@ const def = {
     { ar: 'تُرسم النقرة على محور العين، وهي في الواقع منحرفة قليلاً نحو الصدغ.', en: 'The fovea is drawn on the eye’s axis; in reality it lies slightly towards the temple.' },
     { ar: 'الإبرة والمحقنة مرسومتان بشكل عام؛ موضع الحقن مرسوم أسفل القرنية ليظهر في المقطع، ويحدده الطبيب في الواقع.', en: 'The needle and syringe are drawn generically; the injection site is drawn below the cornea so it shows in the section, and is chosen by the doctor in reality.' },
     { ar: 'الدواء مرسوم كسحابة شفافة لتوضيح الفكرة؛ لا يمثل كميته أو طريقة انتشاره الفعلية.', en: 'The medicine is drawn as a translucent cloud to show the idea; it does not represent its amount or exact spread.' },
-    { ar: 'التعقيم موصوف في النص ولا يُرسم، والجفون غير مرسومة.', en: 'Cleaning is described in the text but not drawn, and the lids are not modelled.' }
+    { ar: 'التعقيم موصوف في النص ولا يُرسم، والجفون غير مرسومة.', en: 'Cleaning is described in the text but not drawn, and the lids are not modelled.' },
+    { ar: 'لا تُرسم الأداة التي تُبقي الجفون مفتوحة لأن الجفون نفسها غير مرسومة.', en: 'The instrument that holds the eyelids open is not drawn, because the eyelids themselves are not modelled.' }
   ],
+  tools: { '*': { numbing: ['dropBottle'], injection: ['syringe'], spread: ['syringe'] } },
 
   build({ THREE, lib, mats }) {
     const eye = standardEye({ THREE, lib, mats }, { posterior: true });
@@ -146,10 +152,11 @@ const def = {
     parts.drops = drops[0];
 
     // ---- needle ----
-    const needle = lib.buildNeedle(mats);
-    const up = new THREE.Vector3(0, 1, 0), back = new THREE.Vector3(-AIM[0], -AIM[1], -AIM[2]);
-    needle.object.quaternion.setFromUnitVectors(up, back);
-    root.add(needle.object); parts.needle = needle.object;
+    const T = toolkit(lib, mats, root);
+    const needle = T.add('syringe');
+    const bottle = T.add('dropBottle');
+    parts.needle = needle.object; parts.dropBottle = bottle.object;
+    const BACK = [-AIM[0], -AIM[1], -AIM[2]];
     const siteMat = new THREE.MeshBasicMaterial({ color: 0x8a2b22, transparent: true, opacity: 0, depthWrite: false }); own.push(siteMat);
     const site = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), siteMat);
     site.position.set(...ENTRY);
@@ -212,14 +219,21 @@ const def = {
           else { const f = Math.min(1, Math.max(0, flat)); d.position.set(off, 0.3 * k, apexZ - 0.3 * f); d.scale.set(mix(1, 3.2, f), mix(1, 3.2, f), mix(1, 0.12, f)); }
         });
         mats.drop.opacity = 0.55;
+        // the drop bottle is held above the eye while the two drops fall (it comes from outside the frame and leaves)
+        const bOut = i === 2 ? 40 * (1 - span(p, 0, 0.09)) + 40 * span(p, 0.8, 0.92) : 40;
+        bottle.object.visible = i === 2 && bOut < 39.9;
+        lib.aim(bottle.object, [0.1, 0.15, 12.6].map((v, k) => v + BOTTLE_OUT[k] * bOut), BOTTLE_OUT, [0, 1, 0]);
 
         // needle: in through the white of the eye, held briefly, out at the start of the next stage
-        let d = DEPTH_OUT;
-        if (i === 3) d = p < 0.15 ? DEPTH_OUT : mix(DEPTH_OUT, DEPTH_IN, span(p, 0.15, 0.55));
-        if (i === 4) d = mix(DEPTH_IN, DEPTH_OUT, span(p, 0.05, 0.3));
+        // the syringe comes in along the needle's own line from outside the frame, stops just outside the eye, passes
+        // in, holds while the plunger is pressed, then is withdrawn the same way
+        let d = DEPTH_FAR;
+        if (i === 3) d = p < 0.15 ? mix(DEPTH_FAR, DEPTH_OUT, span(p, 0, 0.15)) : mix(DEPTH_OUT, DEPTH_IN, span(p, 0.15, 0.55));
+        if (i === 4) d = p < 0.3 ? mix(DEPTH_IN, DEPTH_OUT, span(p, 0.05, 0.3)) : mix(DEPTH_OUT, DEPTH_FAR, span(p, 0.3, 0.45));
         const tip = tipAt(d);
-        needle.object.visible = (i === 3 && p > 0.05) || (i === 4 && p < 0.3);
-        needle.object.position.set(tip[0] - AIM[0] * 0.6, tip[1] - AIM[1] * 0.6, tip[2] - AIM[2] * 0.6);
+        needle.object.visible = (i === 3) || (i === 4 && p < 0.45);
+        lib.aim(needle.object, tip, BACK, [1, 0, 0]);
+        needle.setPlunger(i === 3 ? span(p, 0.6, 0.85) : i === 4 ? 1 : 0);
         site.visible = i === 3 || i === 4;
         siteMat.opacity = i === 3 ? 0.85 * span(p, 0.0, 0.15) : 0.85;
 
@@ -255,7 +269,8 @@ const def = {
           affectedOpacity: mats.fluid.opacity
         };
       },
-      dispose() { for (const m of own) m.dispose(); }
+      tools: T.map,
+      dispose() { for (const m of own) m.dispose(); T.dispose(); }
     };
     return model;
   }
