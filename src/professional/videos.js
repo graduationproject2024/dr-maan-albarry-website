@@ -6,6 +6,9 @@
 // is embedded or loaded by the site (no iframe, no script, no API). `thumb` is a local 16:9 image or null: V03's
 // YouTube preview shows a patient, so it gets the labelled fallback instead. `youtubeTitle` is the title on YouTube.
 // Held wording (unverified priority or award claims) is left out until it is verified.
+// `homeSafe`: the local preview image was reviewed (2026-12-06) and shows no surgical field (V02 a drawn paintbrush, V05 the
+// title slide), so it may appear on the home page. Every other preview shows the operated eye and stays on /videos/, behind
+// the viewing notice; the home page draws a typographic plate for those instead.
 // ============================================================
 
 export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -17,7 +20,7 @@ export function youtubeUrl(id) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-const v = (id, youtubeId, thumb, youtubeTitle, title, summary) => Object.freeze({ id, youtubeId, thumb, youtubeTitle, title: Object.freeze(title), summary: Object.freeze(summary), surgical: true });
+const v = (id, youtubeId, thumb, youtubeTitle, title, summary, { homeSafe = false } = {}) => Object.freeze({ id, youtubeId, thumb, youtubeTitle, title: Object.freeze(title), summary: Object.freeze(summary), surgical: true, homeSafe: Boolean(thumb && homeSafe) });
 
 export const VIDEOS = Object.freeze([
   v('V01', 'dan-NlZ-yj8', 'images/videos/dan-NlZ-yj8.webp', 'Novel removal of free floating iris cyst',
@@ -25,7 +28,7 @@ export const VIDEOS = Object.freeze([
     { ar: 'تقنية جراحية مبتكرة لإزالة كيس القزحية الحرّ العائم داخل العين.', en: 'An innovative surgical technique to remove a free-floating iris cyst inside the eye.' }),
   v('V02', 'X2RHuF1aGqk', 'images/videos/X2RHuF1aGqk.webp', 'Varieties of Uveitic cataract surgery management',
     { ar: 'الماء الأبيض لدى مرضى الالتهابات العنبية', en: 'Cataract surgery in patients with uveitis' },
-    { ar: 'تقنية جراحية لإزالة الماء الأبيض لدى مرضى الالتهابات العنبية، قدّمها د. معن في عدة مؤتمرات علمية دولية.', en: 'A surgical technique for removing cataract in patients with uveitis, which Dr. Maan has presented at several international scientific conferences.' }),
+    { ar: 'تقنية جراحية لإزالة الماء الأبيض لدى مرضى الالتهابات العنبية، قدّمها د. معن في عدة مؤتمرات علمية دولية.', en: 'A surgical technique for removing cataract in patients with uveitis, which Dr. Maan has presented at several international scientific conferences.' }, { homeSafe: true }),
   v('V03', 'vCjOnks3wkU', null, 'Management of Traumatic Aphakia by Fugo blade, optic capture and pinhole pupilloplasty',
     { ar: 'استعادة الإبصار بعد فقد عدسة العين إثر حادث', en: 'Restoring sight after losing the eye’s lens in an accident' },
     { ar: 'استعادة الإبصار لمريض فقد عدسة العين إثر حادث مروري، بزراعة عدسة داخل العين بتقنية احتجاز الجزء البصري للعدسة (Optic Capture) وإعادة ترميم حدقة العين (Pupilloplasty) في حالة إصابية معقدة.', en: 'Restoring sight for a patient who lost the eye’s lens in a road accident: a lens implant with optic capture and repair of the pupil (pupilloplasty) in a complex injury.' }),
@@ -34,8 +37,24 @@ export const VIDEOS = Object.freeze([
     { ar: 'تقنية جراحية جديدة لتثبيت العدسات أحادية القطعة في الصلبة دون خيوط جراحية (Flanged Scleral Fixation).', en: 'A new surgical technique to fix single-piece lens implants in the sclera without stitches (flanged scleral fixation).' }),
   v('V05', 'PhPSxuRjOQs', 'images/videos/PhPSxuRjOQs.webp', 'Simplified Double Flanged CTS (Ahmed segment)',
     { ar: 'إعادة تثبيت العدسة المزروعة المنزاحة', en: 'Re-fixing a dislocated lens implant' },
-    { ar: 'تقنية جراحية مبسّطة لإعادة تثبيت العدسة المزروعة المنزاحة إثر إصابة، باستخدام دعامة أحمد الجزئية لمحفظة العدسة (Ahmed CTS) وتقنية التثبيت مزدوج النهايات المتفلنجة (Double-Flanged Fixation).', en: 'A simplified technique to re-fix a lens implant that moved out of place after an injury, using the Ahmed capsular tension segment (Ahmed CTS) and double-flanged fixation.' })
+    { ar: 'تقنية جراحية مبسّطة لإعادة تثبيت العدسة المزروعة المنزاحة إثر إصابة، باستخدام دعامة أحمد الجزئية لمحفظة العدسة (Ahmed CTS) وتقنية التثبيت مزدوج النهايات المتفلنجة (Double-Flanged Fixation).', en: 'A simplified technique to re-fix a lens implant that moved out of place after an injury, using the Ahmed capsular tension segment (Ahmed CTS) and double-flanged fixation.' }, { homeSafe: true })
 ]);
 
 /** Videos whose ID is valid; each gets its canonical URL. */
 export const publishedVideos = () => VIDEOS.filter(x => YOUTUBE_ID.test(x.youtubeId)).map(x => ({ ...x, url: youtubeUrl(x.youtubeId) }));
+
+/** The video shown first in the library and on the home page (editorial choice; its preview must be home-safe). */
+export const VIDEO_FEATURED = 'V05';
+/** Library order: the featured video, then the rest in manifest order. */
+export function libraryVideos() {
+  const all = publishedVideos();
+  const f = all.find(x => x.id === VIDEO_FEATURED) || all[0];
+  return f ? [f, ...all.filter(x => x !== f)] : [];
+}
+/** Home page: the featured video (with a home-safe preview) and up to `n` supporting videos, home-safe previews first. */
+export function homeVideos(n = 2) {
+  const [first, ...rest] = libraryVideos();
+  const featured = first && first.homeSafe ? first : rest.find(x => x.homeSafe) || first || null;
+  const others = libraryVideos().filter(x => !featured || x.id !== featured.id);
+  return { featured, supporting: [...others.filter(x => x.homeSafe), ...others.filter(x => !x.homeSafe)].slice(0, n) };
+}
