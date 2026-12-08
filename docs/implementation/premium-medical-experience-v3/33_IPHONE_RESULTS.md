@@ -16,7 +16,7 @@ The script is `evidence/webkit/webkit-v3-smoke.spec.js.txt`. It was a throwaway 
 
 | Check | AR | EN |
 |---|---|---|
-| Home band: gallery, research and video previews | pass | pass |
+| Home band: gallery, research and video previews (band asserted visible: `.fade-in` elements have `visible`, first photo inside the viewport, computed opacity 1; screenshots re-taken) | pass | pass |
 | Gallery: viewer opens; zoom button on and off; arrow key; close | pass | pass |
 | Research: one h1, at least 15 PubMed/DOI links | pass | pass |
 | Videos: at least 5 YouTube watch links | pass | pass |

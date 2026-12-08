@@ -14,7 +14,7 @@ Code: `main.js` (`videoCard`, `renderVideosPage`, the home band), `src/professio
 
 Screenshots:
 - Before: `evidence/ui-v3/before/videos-…`
-- After: `evidence/ui-v3/after/videos-…`
+- After: `evidence/ui-v3/final/videos-…` The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
 - Home: `after/home-…`
 
 ## Rules (all tested)

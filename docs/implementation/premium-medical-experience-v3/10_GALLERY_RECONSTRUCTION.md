@@ -15,8 +15,8 @@ Code: `src/gallery/markup.js` (prerendered markup), `src/gallery/index.js` (view
 
 Screenshots:
 - Before: `evidence/ui-v3/before/gallery-{ar,en}-{1440,390,360}-{light,dark}.jpg`
-- After: `evidence/ui-v3/after/gallery-…`
-- Viewer: `evidence/ui-v3/after/viewer-*.jpg`
+- After: `evidence/ui-v3/final/gallery-…` The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
+- Viewer: `evidence/ui-v3/after/viewer-*.jpg` (viewer shots not re-taken)
 
 ## Data-driven and ready for about 30 to 60 photos
 

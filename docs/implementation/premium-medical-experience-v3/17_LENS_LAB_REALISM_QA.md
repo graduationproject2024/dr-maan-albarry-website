@@ -3,10 +3,13 @@
 Evidence (production build, internal harness and public pages, Chromium on a Windows GPU through ANGLE):
 
 - Before: `evidence/lens-lab-v3/before/_sheet-{d,m}-{en,ar}.jpg` (base `dd20f5d`).
-- After: `evidence/lens-lab-v3/after/_sheet-{d,m}-{en,ar}.jpg` — same matrix: desktop 1366×900 and phone 390×844,
+- After: `evidence/lens-lab-v3/after-final/_sheet-{d,m}-{en,ar}.jpg` — same matrix: desktop 1366×900 and phone 390×844,
   English and Arabic, monofocal and trifocal, near / intermediate / far, day and night (48 frames each).
-- Motion: `evidence/lens-lab-v3/after/motion/_sheet-motion-{d,m}.jpg` — the picture at scene times 0, 4, 8 and 12 s
+- Motion: `evidence/lens-lab-v3/after-final/motion/_sheet-motion-{d,m}.jpg` — the picture at scene times 0, 4, 8 and 12 s
   (day, night), comparison at 4 and 8 s, the near view at 4 and 9 s.
+
+- Final re-capture after the walker/lamp review fix `56b0c79`: `evidence/lens-lab-v3/after-final/` (sheets and motion sheets; sheets cover monofocal and trifocal x near/intermediate/far x day/night, 12 frames each) and the interaction video `evidence/lens-lab-v3/after-final/video/` (`node scripts/lens-lab-video.mjs <dir> 4711 motion=1`). The earlier `after/` sheets and `video/` clips predate `56b0c79` and are kept as history.
+- Seen in the final night frames (t = 0, 4, 8, 12 s, desktop): no lamp halo appears through the corner building on either side; the pedestrians stay on the pavements and none overlaps a car at those times. Judged by eye at 696x436 stills; not a pixel measurement.
 
 Commands: `LENSES=monofocal,trifocal DISTS=near,intermediate,far node scripts/lens-lab-shots.mjs --matrix <dir> 4711`;
 `VIEWS=d,m node scripts/lens-lab-motion-shots.mjs <dir> 4711 0,4,8,12 "lighting=day"` (and the other queries listed);

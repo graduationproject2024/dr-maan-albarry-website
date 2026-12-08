@@ -3,6 +3,8 @@
 Machine: Windows 11 laptop, Chromium (Playwright) with WebGL on the real GPU through ANGLE/Direct3D 11. Production
 build (`CSIM_HARNESS=1 npm run build`) served by `vite preview`. Branch `wt/lens3`.
 
+Visual evidence: the contact sheets, motion stills and interaction video were re-captured on the final build into `evidence/lens-lab-v3/after-final/` (sheets and `video/`; the two clips were re-encoded with VP9 CRF 40 to 1.7 MB and 0.7 MB, same size and length, to keep the public repository small). The earlier `after/` and `video/` sets predate the walker/lamp review fix `56b0c79`.
+
 ## 1. Mobile layout
 
 | Check | Result | Test |

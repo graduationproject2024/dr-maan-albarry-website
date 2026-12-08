@@ -4,7 +4,7 @@
 
 **Evidence.**
 - Before: `evidence/ui-v3/before/home-<lang>-<width>-<theme>.jpg` (base commit `dd20f5d`).
-- After: `evidence/ui-v3/after/home-<lang>-<width>-<theme>.jpg`.
+- After: `evidence/ui-v3/final/home-<lang>-<width>-<theme>.jpg`. The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
 - Both sets were captured by `scripts/ui-v3-shots.mjs` (1440 / 390 / 360 px, AR and EN, light and dark). Measurements are in each folder's `measurements.json`.
 
 ## What changed
