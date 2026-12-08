@@ -38,3 +38,11 @@ The audit was done by an independent Opus `security-auditor` on 2026-12-08: read
 ## Still to run on the PR
 
 CodeQL, Semgrep, Gitleaks (redacted), OSV-Scanner and the ZAP baseline run in GitHub Actions on the pull request (`verify.yml`). They are not installed locally. Their results will be added here when the PR is opened.
+
+## Pre-existing findings (not from v3), for the owner
+
+Found by the content review on 2026-12-08 (doc 37):
+- **Local user path:** 12 tracked files contain a Windows path with the local user name. They are already on `main` and therefore public. They are two Playwright `results.json` files (phase 0–1 and master redesign), `MOBILE_TEST_ENVIRONMENT.md` (phase 2), and three docs plus six generator scripts in `premium-experience-reconstruction`.
+  - A forward clean-up commit can remove the name from the current files, but not from history.
+  - Rewriting the history of `main` is the owner's call. It would change every published commit.
+- **Portrait metadata:** `public/images/doctor-portrait.jpg` (initial commit) carries Exif and XMP segments with Photoshop strings and no GPS. Re-saving it without metadata is a one-line fix. It goes with the portrait decision (doc 11).

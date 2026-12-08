@@ -106,3 +106,29 @@ The fixes were checked by the orchestrator (Opus) before each merge.
 - After the merge, `git diff origin/main HEAD -- src/vision-sim/optics` is empty.
 
 **Open:** the doc 17 contact sheets were not re-captured after the walker change. The stills at t = 0 differ slightly from those sheets.
+
+## Content: gallery 18 → 30 and research 13 → 15 (`1443104`, `6a3c322`; Opus → Sonnet review, 2026-12-08)
+
+Verdict: **CHANGES NEEDED (content only)**. Read-only review; it also checked R01, R02 and R17 against the public PubMed and Crossref APIs.
+
+**Confirmed:**
+- R01, R02 and R17 identifiers, and the page ranges of R03, R04, R08, R12, R13, R15, R18 and R19, match doc 12.
+- Held records R10, R11, R14 and R16 have no link, DOI or PMID.
+- The lead-author badge shows on R02, R03, R05, R08 and R17; not on R01, whose first author is someone else.
+- The 26 new gallery files (480 and 960 px) carry no EXIF or XMP.
+- No local path, username or private-folder name in the lines these commits add; photos 16, 17 and U30 are nowhere in Git history.
+- No test was weakened.
+
+**Should-fix, done in `504ca16`:**
+- Photo-30's "2024" had no stated basis in doc 08. The photo's overlay prints "Saudi 2024 Ophthalmology – The Red Sea", so the year stays. The event is now named as printed, in place of the Red Sea International conference, and the caption says "From …".
+- Photo-21: the alt text and the event disagreed. It is now named as printed, like photo-30.
+- Photos 24 and 32: the captions claimed participation and "fellow experts", but the people are not confirmed. Both now say "From …". Photo-24's backdrop prints 14–15 January 2023, so it gets that year.
+- A new data test guards both rules: photos with unconfirmed people never claim someone spoke or took part, and 25, 31 and 32 stay undated.
+
+**Nits, recorded rather than changed:**
+- The R02 and R05 lead-author badges rest on name forms the owner has not confirmed (doc 14; owner item O3).
+- Coverage gaps: there is no exact-count test for the gallery (counts come from the data), and no test of the R01/R02 identifiers or the lead-author set.
+
+**Pre-existing, outside v3:**
+- `public/images/doctor-portrait.jpg` carries Exif and XMP segments (Photoshop strings, no GPS).
+- Twelve older tracked files contain a local user path. They are Playwright `results.json` files, `MOBILE_TEST_ENVIRONMENT.md`, and docs and generator scripts in `premium-experience-reconstruction`. All are already on `main`; recorded in doc 29 for the owner.
