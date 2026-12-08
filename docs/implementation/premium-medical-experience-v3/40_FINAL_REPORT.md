@@ -1,7 +1,7 @@
 # 40 — Final report (Premium Medical Experience v3)
 
-**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. **Not pushed, merged or deployed.**
-**Phase 3 verdict:** **NO-GO now**; CONDITIONAL GO after B1–B6; GO after O1–O7 (doc 39).
+**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. Pushed on the owner's instruction; draft PR #9. **Not merged or deployed.**
+**Phase 3 verdict:** **CONDITIONAL GO**: B1–B6 met; GO after O1–O7 (doc 39).
 
 ## What the brief asked, and where it stands
 
@@ -46,8 +46,8 @@ Each build was reviewed by the other model; the content commits were reviewed by
 ## Open: blocking (B)
 
 - **B1: done.** The owner chose "Rewrite, then push". The commit that added the local path (then `dd20f5d`) was rewritten before the first push. The GPU-tested tree is unchanged (`d3ca092` → `e0d2410`), and the old → new hashes are in doc 31.
-- **B3:** push and open the PR, then record the CodeQL, Semgrep, Gitleaks, OSV and ZAP results in doc 29.
-- **Then:** final GPU and CPU runs on the merge commit, recorded in doc 31 and the PR.
+- **B3: done.** PR #9; all five scanners and the gate passed at `0ea8d2c` (doc 29).
+- **Final runs: done.** GPU 475/0 at `0ea8d2c` (2026-12-08, passed); CPU 640/0 at `418e1d2`, which changes one test only (doc 31).
 - **Done:** B2 (`ea45368`), B4 (`395ebe1`), B5 (this pass) and B6 (docs 34 and 35). The stale Trello ticks need the owner's hand.
 
 ## Open: owner and physician (O1–O7)

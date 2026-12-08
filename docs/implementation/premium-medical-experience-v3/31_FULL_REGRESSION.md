@@ -4,6 +4,25 @@ Machine: the owner's Windows 11 PC. Chromium uses the real GPU through ANGLE/Dir
 
 ## Final runs
 
+### Release candidate (after the history rewrite, 2026-12-08)
+
+| Layer | Commit | Result |
+|---|---|---|
+| GPU | `0ea8d2c` | **475 passed, 0 failed, 4 skipped** (23.5 min) |
+| CPU | `0ea8d2c` | 639 passed, **1 failed**, 20 skipped: `motion.spec` figure dialog. The test read the page lock one moment after the dialog closed (below) |
+| CPU | `418e1d2` (only that test changed) | **640 passed, 0 failed, 20 skipped** (7.4 min) |
+
+**GPU record (CLAUDE.md): commit `0ea8d2c`, 2026-12-08, passed.** `418e1d2` changes only `tests/motion.spec.js`, so the product code is the code the GPU layer passed on.
+
+The one extra CPU test, against 639 earlier, is the new gallery caption test.
+
+`motion.spec` "figure dialog … closes with Escape" is a pre-existing test; v3 did not change the dialog or the motion layer.
+- **Cause:** the dialog drops `html.dialog-open` in its `close` event. The motion layer restarts Lenis from a class observer after that, and the test read `lenis-stopped` in the same instant. This is the same pattern as the `plates-clarity` fix.
+- **Fix:** `expect.poll` on the same assertion.
+- **Check:** `motion.spec` passed 55/55 with `--repeat-each 5`.
+
+### Before the rewrite
+
 | Layer | Command | Commit | Result |
 |---|---|---|---|
 | CPU | `npm run test:cpu -- --workers 2` | `6a8becf` | **639 passed, 0 failed, 20 skipped** (7.2 min) |

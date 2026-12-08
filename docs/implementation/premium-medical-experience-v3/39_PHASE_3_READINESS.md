@@ -2,7 +2,7 @@
 
 ## Verdict
 
-**NO-GO today.** Phase 3 entry and the v3 release wait for the blocking items below.
+**CONDITIONAL GO** (2026-12-08). All blocking items B1–B6 are met, which is the condition the independent audit set (doc 38). This was not re-audited independently. Merge and deploy still need the owner's instruction.
 
 - It becomes **CONDITIONAL GO** when B1–B6 are met.
 - It becomes **GO** when O1–O7 are also resolved, or the owner defers them in writing.
@@ -15,12 +15,12 @@ Source: the independent acceptance audit (doc 38), updated with the work done si
 |---|---|---|---|
 | B1 | Decide the history of the commit that added a local path to an agent file (then `dd20f5d`). After a rewrite, prove the new tree equals the tested tree or re-run the GPU layer, and record it in doc 31 and the PR | owner decided; orchestrator executed | **done**: the owner chose "Rewrite, then push" (2026-12-08). Rewritten before the first push; the GPU-tested tree is unchanged (`d3ca092` → `e0d2410`, same tree; doc 31) |
 | B2 | Photo-31 year: confirmed by the owner, or removed | orchestrator | **done** (`ea45368`, removed) |
-| B3 | Push and open the PR so CodeQL, Semgrep, Gitleaks, OSV and ZAP run in `verify.yml`; record the results in doc 29 | owner authorizes the push; orchestrator | **open** (needs B1 first) |
+| B3 | Push and open the PR so CodeQL, Semgrep, Gitleaks, OSV and ZAP run in `verify.yml`; record the results in doc 29 | owner authorizes the push; orchestrator | **done**: PR #9; CodeQL, Semgrep, Gitleaks, OSV and ZAP all success at `0ea8d2c` (doc 29) |
 | B4 | Re-capture evidence on the final build: UI v3 (30 photos, 15 linked), Lens Lab sheets and video after `7bf4c22`, WebKit home band with a visibility check | test team (Sonnet) | **done** (`395ebe1`; doc 40) |
 | B5 | Docs 34, 35, 38, 39, 40; project state files and execution checkpoint; wording fixes in 07/08, 12, 14, 30, 36 | orchestrator | **done** (docs 34, 35, 38, 39, 40; state files) |
 | B6 | Trello: an evidence comment on every v3 card; stale "complete" flags cleared; nothing closed | orchestrator; owner for the flags | **done** (13 comments, read back); the four stale ticks need the owner (doc 34) |
 
-After B1, the final GPU and CPU runs are repeated on the commit that will be merged (or tree equality is shown), as CLAUDE.md requires.
+Final runs on the release candidate: GPU 475/0 at `0ea8d2c`; CPU 640/0 at `418e1d2`, which changes one test only (doc 31).
 
 ## Owner and physician items (O)
 

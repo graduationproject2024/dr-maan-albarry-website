@@ -1,6 +1,6 @@
 # Current execution state
 
-**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). **Not pushed.**
+**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). Pushed; draft PR #9.
 
 | Workstream | State | Doc |
 |---|---|---|
@@ -17,6 +17,6 @@
 | Android Emulator / WebKit | 26/26 + 37/37 / 5/5; no real devices | 32, 33 |
 | Acceptance audit | NO-GO at `ad71626`; conditions in doc 39 | 38, 39 |
 
-**Open blockers:** B1 done (history rewritten before the first push, doc 31); B3 (push and PR scanners), then a final GPU + CPU run on the commit to be merged. Owner and physician items O1–O7 in doc 39.
+**Verdict:** CONDITIONAL GO. B1–B6 are met: history rewritten, PR scanners green, GPU 475/0 at `0ea8d2c`, CPU 640/0 at `418e1d2` (docs 29, 31, 39). Owner and physician items O1–O7 are in doc 39.
 
-**Not authorized yet:** push, merge, deploy.
+**Not authorized yet:** merge, deploy.

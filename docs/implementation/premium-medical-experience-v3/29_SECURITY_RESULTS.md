@@ -35,9 +35,20 @@ The audit was done by an independent Opus `security-auditor` on 2026-12-08: read
 - **YouTube:** plain watch links only, with no iframe, embed, `ytimg` or API.
 - **Other:** no new redirects, no unsafe storage parsing, no prototype-pollution path.
 
-## Still to run on the PR
+## GitHub scanners on the PR (2026-12-08)
 
-CodeQL, Semgrep, Gitleaks (redacted), OSV-Scanner and the ZAP baseline run in GitHub Actions on the pull request (`verify.yml`). They are not installed locally. Their results will be added here when the PR is opened.
+Security scan run 48090509488 and CI run 48090509708 on PR #9 at `0ea8d2c` (2026-12-08), all **success**:
+
+| Job | Result |
+|---|---|
+| CodeQL (JavaScript) | success |
+| Semgrep | success |
+| Gitleaks (full history, redacted) | success |
+| OSV-Scanner + npm audit | success |
+| OWASP ZAP baseline (local production build) | success |
+| verify: type check, build, gate tests | success |
+
+Gitleaks scanned the full history after the rewrite (doc 31), so the removed path was not in what it read.
 
 ## Pre-existing findings (not from v3), for the owner
 
