@@ -259,12 +259,12 @@ export const GALLERY = Object.freeze([
   // the numbered photo of the same session; the others say only what the photo itself shows (backdrop, podium, screen).
   // year/event/location only where the photo or the matched numbered photo states them. Status: 08_PHOTO_PUBLICATION_STATUS.md
   photo(21, 960, 640, {
-    category: 'conferences', year: 2024, event: { ar: 'مؤتمر البحر الأحمر الدولي لطب العيون', en: 'Red Sea International Ophthalmology conference' },
-    title: { ar: 'المشاركة في مؤتمر البحر الأحمر لطب العيون', en: 'At the Red Sea Ophthalmology conference' },
-    caption: { ar: 'المشاركة في مؤتمر البحر الأحمر لطب العيون 2024.', en: 'Taking part in the Red Sea Ophthalmology conference 2024.' },
+    category: 'conferences', year: 2024, event: { ar: 'طب العيون السعودي 2024 – البحر الأحمر', en: 'Saudi Ophthalmology 2024 – The Red Sea' }, // name and year as printed on the photo's backdrop and overlay
+    title: { ar: 'من مؤتمر طب العيون السعودي 2024', en: 'From Saudi Ophthalmology 2024' },
+    caption: { ar: 'من مؤتمر طب العيون السعودي 2024 – البحر الأحمر.', en: 'From Saudi Ophthalmology 2024 – The Red Sea.' },
     alt: {
-      ar: 'متحدث أمام حاسوب محمول وميكروفون، وخلفه شعار مؤتمر طب العيون السعودي 2024',
-      en: 'A speaker at a laptop and microphone, with the Saudi 2024 ophthalmology conference backdrop behind'
+      ar: 'متحدث أمام حاسوب محمول وميكروفون، وخلفه شعار مؤتمر طب العيون السعودي 2024 – البحر الأحمر',
+      en: 'A speaker at a laptop and microphone, with the Saudi Ophthalmology 2024 – The Red Sea backdrop behind'
     }
   }),
   photo(22, 960, 720, {
@@ -292,11 +292,11 @@ export const GALLERY = Object.freeze([
     }
   }),
   photo(24, 960, 1280, {
-    category: 'conferences', event: { ar: 'مؤتمر مورفيلدز للعيون', en: 'Moorfields Eye Hospital conference' },
-    title: { ar: 'جلسة علمية في مؤتمر مورفيلدز الدولي الخامس', en: 'A session at the 5th Moorfields international conference' },
+    category: 'conferences', year: 2023, event: { ar: 'مؤتمر مورفيلدز للعيون', en: 'Moorfields Eye Hospital conference' }, // backdrop: 14–15 January 2023
+    title: { ar: 'من مؤتمر مورفيلدز الدولي الخامس', en: 'From the 5th Moorfields international conference' },
     caption: {
-      ar: 'المشاركة في جلسة علمية ضمن المؤتمر الدولي الخامس لطب العيون لمستشفيات مورفيلدز للعيون بالإمارات.',
-      en: 'Taking part in a scientific session at the 5th International Ophthalmology Conference of Moorfields Eye Hospitals UAE.'
+      ar: 'من المؤتمر الدولي الخامس لطب العيون لمستشفيات مورفيلدز للعيون بالإمارات، يناير 2023.',
+      en: 'From the 5th International Ophthalmology Conference of Moorfields Eye Hospitals UAE, January 2023.'
     },
     alt: {
       ar: 'متحدث على المنصة أمام خلفية المؤتمر الدولي الخامس لطب العيون لمستشفيات مورفيلدز بالإمارات',
@@ -352,9 +352,9 @@ export const GALLERY = Object.freeze([
     }
   }),
   photo(30, 960, 640, {
-    category: 'conferences', year: 2024, event: { ar: 'مؤتمر البحر الأحمر الدولي لطب العيون', en: 'Red Sea International Ophthalmology conference' },
-    title: { ar: 'في مؤتمر البحر الأحمر 2024', en: 'At the Red Sea conference 2024' },
-    caption: { ar: 'المشاركة في مؤتمر البحر الأحمر لطب العيون 2024.', en: 'Taking part in the Red Sea Ophthalmology conference 2024.' },
+    category: 'conferences', year: 2024, event: { ar: 'طب العيون السعودي 2024 – البحر الأحمر', en: 'Saudi Ophthalmology 2024 – The Red Sea' }, // name and year as printed on the photo's overlay
+    title: { ar: 'على منصة مؤتمر طب العيون السعودي 2024', en: 'At the podium, Saudi Ophthalmology 2024' },
+    caption: { ar: 'من مؤتمر طب العيون السعودي 2024 – البحر الأحمر.', en: 'From Saudi Ophthalmology 2024 – The Red Sea.' },
     alt: {
       ar: 'صورة مقرّبة لمتحدث أمام الميكروفون، وخلفه حروف «THE RED SEA»',
       en: 'A close-up of a speaker at the microphone, with the letters “THE RED SEA” behind'
@@ -371,8 +371,8 @@ export const GALLERY = Object.freeze([
   }),
   photo(32, 960, 720, {
     category: 'meetings', event: { ar: 'مؤتمر مورفيلدز للعيون', en: 'Moorfields Eye Hospital conference' },
-    title: { ar: 'مع الخبراء في مؤتمر مورفيلدز', en: 'With fellow experts at the Moorfields conference' },
-    caption: { ar: 'مع نخبة من الخبراء المشاركين في مؤتمر مستشفيات مورفيلدز للعيون بالإمارات.', en: 'With fellow experts taking part in the Moorfields Eye Hospitals UAE conference.' },
+    title: { ar: 'في قاعة مؤتمر مورفيلدز', en: 'In the Moorfields conference hall' },
+    caption: { ar: 'من مؤتمر مستشفيات مورفيلدز للعيون بالإمارات.', en: 'From the Moorfields Eye Hospitals UAE conference.' },
     alt: {
       ar: 'مجموعة من المشاركين يقفون في صف داخل قاعة المؤتمر',
       en: 'A group of participants standing in a line in the conference hall'

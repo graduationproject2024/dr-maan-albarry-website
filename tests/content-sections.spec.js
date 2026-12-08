@@ -85,6 +85,19 @@ test.describe('manifests', () => {
     expect(cols.find((c) => c.ids.includes('photo-01')).ids.length).toBe(GALLERY.filter((p) => p.event && p.event.en === 'EPOMEC conference').length);
   });
 
+  test('v3 photos whose people are not confirmed never claim that someone spoke or took part (doc 08)', () => {
+    // doc 08, "Owner to confirm" item 1: until the owner confirms who is pictured, these say only "From …" the event shown
+    const UNCONFIRMED = ['photo-21', 'photo-24', 'photo-25', 'photo-30', 'photo-31', 'photo-32'];
+    const claim = /taking part|took part|lecture|speaking|speaker|talk|expert|المشاركة|مشاركة|محاضرة|الخبراء/i;
+    for (const id of UNCONFIRMED) {
+      const p = GALLERY.find((x) => x.id === id);
+      expect(p, id).toBeTruthy();
+      for (const k of ['title', 'caption']) for (const lang of ['ar', 'en']) expect(p[k][lang], `${id}.${k}.${lang}`).not.toMatch(claim);
+    }
+    // no year unless the photo or the matched owner caption shows it: the two EPOMEC editions and the hall shot stay undated
+    for (const id of ['photo-25', 'photo-31', 'photo-32']) expect(GALLERY.find((x) => x.id === id).year, id).toBeNull();
+  });
+
   test('the two private photos exist nowhere: not in the source images, the manifest or anything built', () => {
     const re = new RegExp(HELD_PHOTOS.join('|'));
     for (const f of walk('public')) expect(re.test(f), f).toBe(false);
