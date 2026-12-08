@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "name": "icl: open sim and Start",
+      "ok": true,
+      "actual": "inspector button visible=1"
+    },
+    {
+      "name": "icl: open Instruments dialog",
+      "ok": true,
+      "actual": "{\"open\":true,\"canv\":2,\"items\":2,\"ins\":1}"
+    },
+    {
+      "name": "icl: rotate preview by swipe",
+      "ok": true,
+      "actual": "canvas hash 446685414 -> 1039927553"
+    },
+    {
+      "name": "icl: close by button",
+      "ok": true,
+      "actual": "{\"open\":false,\"ins\":0,\"canv\":1}"
+    },
+    {
+      "name": "icl: reopen, close by backdrop tap",
+      "ok": false,
+      "actual": "{\"rect\":{\"l\":0,\"t\":0,\"r\":360,\"b\":652,\"w\":360,\"h\":652,\"dpr\":2},\"tap\":[180,326],\"open\":true,\"ins\":1}"
+    }
+  ],
+  "errors": []
+}

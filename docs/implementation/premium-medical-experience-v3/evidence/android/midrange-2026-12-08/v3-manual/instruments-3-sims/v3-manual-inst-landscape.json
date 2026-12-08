@@ -1,0 +1,10 @@
+{
+  "results": [
+    {
+      "name": "landscape: inspector open, backdrop tap closes",
+      "ok": true,
+      "actual": "{\"rect\":{\"l\":20,\"t\":0,\"r\":712,\"b\":256,\"w\":732,\"h\":256,\"dpr\":2,\"open\":true},\"tapped\":[10,128],\"afterBackdrop\":{\"open\":false,\"ins\":0},\"afterCloseButton\":{\"open\":false}}"
+    }
+  ],
+  "errors": []
+}

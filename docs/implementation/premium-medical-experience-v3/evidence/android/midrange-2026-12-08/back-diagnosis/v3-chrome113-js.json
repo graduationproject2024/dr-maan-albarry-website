@@ -1,0 +1,91 @@
+{
+ "label": "v3-chrome113",
+ "mode": "js",
+ "chrome": "113.0.5672.136",
+ "start": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":1547}",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterOpen": {
+  "open": true,
+  "hl": 3,
+  "st": "{\"y\":1547,\"galViewer\":\"gal1\"}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3016,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":1547}",
+    "arg": "{\"y\":1547,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 3016,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":1547,\"galViewer\":\"gal1\"}"
+   }
+  ]
+ },
+ "afterBack1": {
+  "open": true,
+  "hl": 3,
+  "st": "{\"y\":1547,\"galViewer\":\"gal1\"}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3016,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":1547}",
+    "arg": "{\"y\":1547,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 3016,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":1547,\"galViewer\":\"gal1\"}"
+   }
+  ]
+ },
+ "afterBack2": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":1547}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3016,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":1547}",
+    "arg": "{\"y\":1547,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 3016,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":1547,\"galViewer\":\"gal1\"}"
+   },
+   {
+    "t": 8217,
+    "ev": "popstate",
+    "hl": 3,
+    "st": "{\"y\":1547}"
+   },
+   {
+    "t": 8238,
+    "ev": "close",
+    "hl": 3,
+    "st": "{\"y\":1547}",
+    "target": "gal-box"
+   }
+  ]
+ }
+}

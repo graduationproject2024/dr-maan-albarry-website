@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "name": "cataract-surgery: open sim and Start",
+      "ok": false,
+      "actual": "ERROR TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#procedure-3d-start').first()\u001b[22m\n"
+    },
+    {
+      "name": "cataract-surgery: open Instruments dialog",
+      "ok": false,
+      "actual": "ERROR TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ssim-insp-open').first()\u001b[22m\n"
+    },
+    {
+      "name": "cataract-surgery: rotate preview by swipe",
+      "ok": false,
+      "actual": "ERROR Error: page.evaluate: TypeError: Cannot read properties of null (reading 'getContext')\n    at eval (eval at evaluate (:370:30), <anonymous>:1:76)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<a"
+    },
+    {
+      "name": "cataract-surgery: close by button",
+      "ok": false,
+      "actual": "ERROR TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ssim-insp-close').first()\u001b[22m\n"
+    },
+    {
+      "name": "cataract-surgery: reopen, close by backdrop tap",
+      "ok": false,
+      "actual": "ERROR TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ssim-insp-open').first()\u001b[22m\n"
+    }
+  ],
+  "errors": []
+}

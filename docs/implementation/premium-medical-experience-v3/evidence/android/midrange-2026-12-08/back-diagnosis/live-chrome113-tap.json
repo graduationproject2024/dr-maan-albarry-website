@@ -1,0 +1,133 @@
+{
+ "label": "live-chrome113",
+ "mode": "tap",
+ "chrome": "113.0.5672.136",
+ "start": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":0}",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterOpen": {
+  "open": true,
+  "hl": 3,
+  "st": "{\"y\":619,\"galViewer\":\"gal1\"}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3046,
+    "ev": "replaceState",
+    "hl": 3,
+    "st": "{\"y\":0}",
+    "arg": "{\"y\":619}",
+    "activation": true
+   },
+   {
+    "t": 3047,
+    "ev": "post-replaceState",
+    "hl": 3,
+    "st": "{\"y\":619}"
+   },
+   {
+    "t": 5853,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":619}",
+    "arg": "{\"y\":619,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 5853,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":619,\"galViewer\":\"gal1\"}"
+   }
+  ]
+ },
+ "afterBack1": {
+  "open": true,
+  "hl": 3,
+  "st": "{\"y\":619,\"galViewer\":\"gal1\"}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3046,
+    "ev": "replaceState",
+    "hl": 3,
+    "st": "{\"y\":0}",
+    "arg": "{\"y\":619}",
+    "activation": true
+   },
+   {
+    "t": 3047,
+    "ev": "post-replaceState",
+    "hl": 3,
+    "st": "{\"y\":619}"
+   },
+   {
+    "t": 5853,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":619}",
+    "arg": "{\"y\":619,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 5853,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":619,\"galViewer\":\"gal1\"}"
+   }
+  ]
+ },
+ "afterBack2": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":619}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 3046,
+    "ev": "replaceState",
+    "hl": 3,
+    "st": "{\"y\":0}",
+    "arg": "{\"y\":619}",
+    "activation": true
+   },
+   {
+    "t": 3047,
+    "ev": "post-replaceState",
+    "hl": 3,
+    "st": "{\"y\":619}"
+   },
+   {
+    "t": 5853,
+    "ev": "pushState",
+    "hl": 3,
+    "st": "{\"y\":619}",
+    "arg": "{\"y\":619,\"galViewer\":\"gal1\"}",
+    "activation": true
+   },
+   {
+    "t": 5853,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"y\":619,\"galViewer\":\"gal1\"}"
+   },
+   {
+    "t": 10993,
+    "ev": "popstate",
+    "hl": 3,
+    "st": "{\"y\":619}"
+   },
+   {
+    "t": 11021,
+    "ev": "close",
+    "hl": 3,
+    "st": "{\"y\":619}",
+    "target": "gal-box"
+   }
+  ]
+ }
+}

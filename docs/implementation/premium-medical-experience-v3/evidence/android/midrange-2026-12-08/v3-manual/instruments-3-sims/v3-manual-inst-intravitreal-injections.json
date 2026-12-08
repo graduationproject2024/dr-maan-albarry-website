@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "name": "intravitreal-injections: open sim and Start",
+      "ok": true,
+      "actual": "inspector button visible=1"
+    },
+    {
+      "name": "intravitreal-injections: open Instruments dialog",
+      "ok": true,
+      "actual": "{\"open\":true,\"canv\":2,\"items\":2,\"ins\":1}"
+    },
+    {
+      "name": "intravitreal-injections: rotate preview by swipe",
+      "ok": true,
+      "actual": "canvas hash -1419574952 -> -402491198"
+    },
+    {
+      "name": "intravitreal-injections: close by button",
+      "ok": true,
+      "actual": "{\"open\":false,\"ins\":0,\"canv\":1}"
+    },
+    {
+      "name": "intravitreal-injections: reopen, close by backdrop tap",
+      "ok": false,
+      "actual": "{\"rect\":{\"l\":0,\"t\":0,\"r\":360,\"b\":652,\"w\":360,\"h\":652,\"dpr\":2},\"tap\":[180,326],\"open\":true,\"ins\":1}"
+    }
+  ],
+  "errors": []
+}
