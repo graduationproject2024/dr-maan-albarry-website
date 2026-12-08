@@ -40,8 +40,9 @@ Tests cover:
 
 ## Honesty rules kept
 
-- 19 topics and 13 verified records. The counts are computed from the data.
-- ScholarlyArticle JSON-LD is emitted for the 13 verified records only (unchanged and tested).
+- 19 topics and 15 verified records (13 when this page was built; R01 and R02 were linked in `1443104`, doc 12). The counts are computed from the data.
+- ScholarlyArticle JSON-LD is emitted for the verified records only (15 now; unchanged and tested).
+- The "first author" badge is a name match on the indexed surname (`/barr(y|i)/i`; "Al Barri" added for R01 in `1443104`). It is a heuristic: R05 shows the badge on the indexed name "Mann Barry", which the owner still has to confirm (doc 13). An explicit `firstAuthor` field in the data would be safer; proposed for the next content pass.
 - The 6 records being confirmed (R01, R02, R10, R11, R14, R16) show only Dr. Maan's topic summary, with no candidate title, DOI or link.
 - The supplied year places a record in the timeline. The published year is shown with the citation; for example, R15 is supplied as 2017 and published in 2018.
 

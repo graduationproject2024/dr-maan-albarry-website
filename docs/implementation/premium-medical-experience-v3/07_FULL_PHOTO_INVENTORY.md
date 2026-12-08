@@ -26,8 +26,8 @@
 | Re-encode or near-identical frame of a numbered photo | 5 | U07, U20, U24, U27, U28 |
 | Alternate frame of a published or another unnumbered scene | 19 | U03, U06, U08, U10, U12, U13, U14, U16, U17, U19, U21, U22, U23, U26, U31, U33, U35, U36, U37 (U36 is the exact copy of U16) |
 | Distinct photo, same session as a numbered photo | 3 | U02 (6), U04 (5), U11 (2) |
-| Distinct photo, event shown by the backdrop | 10 | U01, U05, U09, U15, U18, U25, U34, U38, U39, U32 |
-| Distinct photo, event not shown | 1 | U29 |
+| Distinct photo, event shown by the backdrop | 9 | U01, U05, U09, U15, U18, U25, U34, U38, U39 |
+| Distinct photo, event not shown | 2 | U29, U32 (corrected 2026-12-08 to match doc 08) |
 | Clinical scene with a patient | 1 | U30 |
 
 (U28 is listed as a near-duplicate: it is the same shot as photo 15 without the text label added later; see 09.)

@@ -306,7 +306,7 @@ export const GALLERY = Object.freeze([
   photo(25, 960, 720, {
     category: 'conferences', event: EPOMEC,
     title: { ar: 'على منصة مؤتمر الإيبوميك الحادي عشر', en: 'At the podium of the 11th EPOMEC' },
-    caption: { ar: 'المشاركة بمحاضرة في مؤتمر الإيبوميك (EPOMEC) الحادي عشر.', en: 'A lecture at the 11th EPOMEC conference.' },
+    caption: { ar: 'من مؤتمر الإيبوميك (EPOMEC) الحادي عشر.', en: 'From the 11th EPOMEC conference.' },
     alt: {
       ar: 'متحدث على منصة مؤتمر الإيبوميك الحادي عشر، وإلى جانبه أحد أعضاء الجلسة',
       en: 'A speaker at the 11th EPOMEC podium, with a panel member seated beside'
@@ -353,7 +353,7 @@ export const GALLERY = Object.freeze([
   }),
   photo(30, 960, 640, {
     category: 'conferences', year: 2024, event: { ar: 'مؤتمر البحر الأحمر الدولي لطب العيون', en: 'Red Sea International Ophthalmology conference' },
-    title: { ar: 'متحدثاً في مؤتمر البحر الأحمر 2024', en: 'Speaking at the Red Sea conference 2024' },
+    title: { ar: 'في مؤتمر البحر الأحمر 2024', en: 'At the Red Sea conference 2024' },
     caption: { ar: 'المشاركة في مؤتمر البحر الأحمر لطب العيون 2024.', en: 'Taking part in the Red Sea Ophthalmology conference 2024.' },
     alt: {
       ar: 'صورة مقرّبة لمتحدث أمام الميكروفون، وخلفه حروف «THE RED SEA»',
@@ -361,9 +361,9 @@ export const GALLERY = Object.freeze([
     }
   }),
   photo(31, 768, 1024, {
-    category: 'conferences', year: 2024, event: EPOMEC, location: DUBAI,
+    category: 'conferences', event: EPOMEC, location: DUBAI, // no year: the owner's captions for the 10th and 11th EPOMEC both say 2024 (doc 08)
     title: { ar: 'على منصة مؤتمر الإيبوميك العاشر', en: 'At the podium of the 10th EPOMEC' },
-    caption: { ar: 'المشاركة بمحاضرة في مؤتمر الإيبوميك (EPOMEC) العاشر بدبي 2024.', en: 'A lecture at the 10th EPOMEC conference in Dubai, 2024.' },
+    caption: { ar: 'من مؤتمر الإيبوميك (EPOMEC) العاشر بدبي.', en: 'From the 10th EPOMEC conference in Dubai.' },
     alt: {
       ar: 'متحدث على منصة مؤتمر الإيبوميك العاشر أمام شاشة بصورة أفق دبي',
       en: 'A speaker at the 10th EPOMEC podium in front of a screen showing the Dubai skyline'

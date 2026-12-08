@@ -35,7 +35,7 @@ The suite's first scenario measured v3 about 450 ms slower in both runs, so it w
   | v3 | 2180 | 2056 | 2172 |
   | main | 2624 | 2284 | 2084 |
 
-The only change on the critical path is the main entry chunk, +2.4 kB gzip (82.1 → 84.5) for the home band. The suite result is recorded as **inconclusive**, not as a proven regression. The likely cause is that this is the suite's first, cold scenario; that is not proven. It stays on the watch list for the next release.
+The only change on the critical path is the main entry chunk, +2.4 kB gzip (82.1 → 84.5) for the home band. A 16-load ABBA follow-up settled it: no regression (see Verdict).
 
 ## Bundles (gzip)
 
@@ -65,7 +65,14 @@ The Lens Lab throttled number moved from 2755 to 1539 between two v3 runs, so a 
 
 - No layout shift anywhere (CLS 0).
 - No interaction slowdown.
-- Unthrottled desktop loads are unchanged.
-- The only consistent cost is about 4.5 kB gzip of JS and CSS on first load for the new home band.
-- The heavier code (instruments, scene motion) loads only on the pages that use it.
-- One suite reading (Home AR 390) is inconclusive and is on the watch list.
+- Unthrottled desktop LCP is unchanged.
+
+The costs, as the table shows them:
+- About 4.5 kB gzip of JS and CSS on first load for the home band. Phone pages measure 104 → 110 KiB of JS transferred.
+- On the desktop home page, about +47 KiB of images: the band's photo previews. Total transfer goes from 770 to 826 KiB.
+- **Home AR 390, Fast 3G + 4× CPU:** the suite showed v3 slower in both runs, by 376 and 528 ms (it is the suite's first scenario).
+  - A 3-load probe did not reproduce it.
+  - A follow-up of 16 fresh loads (2026-12-08) alternated the two builds in ABBA order. The medians were **main 2394 ms and v3 2174 ms**; ranges 2124–2540 and 2092–2440 (`evidence/perf/lcp-home-ar-390-abba.json`).
+  - **No regression.** The suite reading came from run order, not from the build.
+
+The heavier code (instruments, scene motion) loads only on the pages that use it.

@@ -15,7 +15,7 @@ No package was added, removed or upgraded in v3: `package.json` and `package-loc
 ## Assets
 
 - Lens Lab V3 and the surgical instruments are fully procedural. No model, texture, HDRI, font or sound was added, so the asset-licence register stays empty.
-- The 12 new gallery photos and the clean photo-15 are the owner's own photographs (derivatives only, EXIF removed; doc 09).
+- The 12 new gallery photos and the clean photo-15 come from the owner's photo set (derivatives only, EXIF removed; doc 09). Some, like photo-20, 21 and 30, were taken by the event's photographer; credit is an open owner question (doc 08, item 6).
 - Video stills are the existing local files; nothing is loaded from YouTube.
 
 ## Services

@@ -24,7 +24,7 @@
 | photo-28 | U18 | conferences | screen: EPOMEC 2019 keratoconus symposium, name "Maan Al Barry" |
 | photo-29 | U25 | meetings | backdrop of 12 (ELITA and SILK launch, Riyadh 2025) |
 | photo-30 | U34 | conferences | backdrop: "THE RED SEA", same set as 20 |
-| photo-31 | U38 | conferences | podium: 10th EPOMEC, same event as 1–3 |
+| photo-31 | U38 | conferences | podium: 10th EPOMEC, Dubai skyline on the screen. **No year** (corrected 2026-12-08): the owner captioned photo-01 (11th EPOMEC podium) and photo-03 (10th EPOMEC stage) both "Dubai 2024", so the year of this edition cannot be told from the photos |
 | photo-32 | U39 | meetings | same hall as 4 (Moorfields conference) |
 
 Derivatives: `public/images/gallery/photo-NN-480.webp` and `-960.webp` (WebP quality 80, metadata not written, no upscaling; `photo-31` tops out at its native 768 px width). Sizes: 12–125 KB each.
@@ -42,9 +42,9 @@ Derivatives: `public/images/gallery/photo-NN-480.webp` and `-960.webp` (WebP qua
 
 ## Owner to confirm (does not block publication of the 12)
 
-1. That the speaker or group in photo-21, 24, 25, 27, 29, 30, 31 and 32 includes Dr. Maan. Alt texts stay neutral until then.
+1. That the speaker or group in photo-21, 24, 25, 27, 29, 30, 31 and 32 includes Dr. Maan. Alt texts stay neutral until then; captions 25 and 31 say only "From the … EPOMEC" and the title of 30 no longer says "Speaking" (2026-12-08). Captions 21, 24, 27 and 30 reuse the owner's caption of the same session ("Taking part in …").
 2. Third parties in group photos 29 and 32: acceptable to show (as in the already-published group photos 10 and 12).
-3. Year of the 11th EPOMEC (photo-25) and of the Moorfields conference in photo-24 and 32 (backdrop says "5th"; the owner's caption of 4 says 2023).
+3. Years of the 10th and 11th EPOMEC (photos 1, 3, 25, 31: the owner's captions give 2024 for both editions) and of the Moorfields conference in photo-24 and 32 (backdrop says "5th"; the owner's caption of 4 says 2023).
 4. U29 and U32: publish or not, and with which caption.
 5. U30: only with the patient's written consent.
 6. Credit for the event photographer's pictures (20, 21, 30), if wanted.
