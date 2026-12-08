@@ -22,6 +22,11 @@ const TOUR_ICON = {
   playing: 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z',
   done: 'M12 5a7 7 0 1 1-6.6 4.7l1.9.6A5 5 0 1 0 12 7v3L7.5 6 12 2z',
 };
+/** Scene-motion button (Lens Lab V3): pause bars while the scene moves, an outlined play mark while it is still. */
+const MOTION_ICON = {
+  playing: '<path d="M8.5 6.5v11M15.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  paused: '<path d="M8.5 6.2v11.6L18 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+};
 const BANDS = ['distance', 'intermediate', 'near'];
 // The simple row shows the four focusing designs (standard monofocal, enhanced monofocal, EDOF, trifocal; 2026-11-30 —
 // the enhanced monofocal is its own category, distinct from both monofocal and EDOF). Toric is not a fifth design but a
@@ -47,12 +52,12 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   root.className = `vsim${viewerOnly ? ' vsim--viewer' : ''}`;
   root.dataset.vsimInstance = String(n);
   host.appendChild(root);
-  let L = lang, canvas = null, fallbackShown = false, fallbackRetry = false, noteKey = null, expanded = false, more = false, loading = false, targetBox = null, closeUp = false, lastPreset = '', tourStatus = 'idle';
+  let L = lang, canvas = null, fallbackShown = false, fallbackRetry = false, noteKey = null, expanded = false, more = false, loading = false, targetBox = null, closeUp = false, lastPreset = '', tourStatus = 'idle', motionStatus = 'paused', guideKey = null, lastArgs = null, scrollBack = null;
   const ref = {};
 
-  const radios = (name, values, labelFn, checked, cls = '') => values.map((v) => {
+  const radios = (name, values, labelFn, checked, cls = '', group = name) => values.map((v) => {
     const id = `vsim${n}-${name}-${String(v).replace(/[^a-z0-9-]/gi, '_')}`;
-    return `<input class="vsim-radio" type="radio" name="vsim${n}-${name}" id="${id}" value="${v}" data-group="${name}" ${String(v) === String(checked) ? 'checked' : ''}><label for="${id}" class="vsim-seg-btn ${cls}">${labelFn(v)}</label>`;
+    return `<input class="vsim-radio" type="radio" name="vsim${n}-${name}" id="${id}" value="${v}" data-group="${group}" ${String(v) === String(checked) ? 'checked' : ''}><label for="${id}" class="vsim-seg-btn ${cls}">${labelFn(v)}</label>`;
   }).join('');
   const step = (k) => `<span class="vsim-step" aria-hidden="true">${fmt(L, k)}</span>`;
 
@@ -70,6 +75,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       <div class="vsim-divider" data-ref="divider" role="slider" tabindex="0" aria-label="${s.divider}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal" hidden><span class="vsim-divider-line"></span><span class="vsim-divider-knob" aria-hidden="true"></span></div>
       ${viewerOnly ? '' : `<button type="button" class="vsim-whole" data-ref="whole" dir="${root.dir}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${s.wholeScene}</span></button>`}
       ${viewerOnly ? '' : `<button type="button" class="vsim-tour" data-ref="tour" data-status="idle" aria-label="${s.tour.idle}" title="${s.tour.idle}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="tourIcon" d="${TOUR_ICON.idle}" fill="currentColor"/></svg><span class="vsim-tour-label" aria-hidden="true">${s.tourShort}</span></button>`}
+      <button type="button" class="vsim-motion" data-ref="motion" data-status="${motionStatus}" aria-label="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}" title="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" data-ref="motionIcon">${MOTION_ICON[motionStatus]}</svg></button>
       <button type="button" class="vsim-expand" data-ref="expand" aria-pressed="false" aria-label="${s.enlarge}" title="${s.enlarge}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="expandIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <p class="vsim-note" data-ref="note" role="status" hidden></p>
       <p class="vsim-rotate" dir="${root.dir}">${s.rotateHint}</p>
@@ -116,6 +122,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
           <div class="vsim-seg vsim-seg-3">${radios('lighting', LIGHTING_IDS, (k) => `<span class="vsim-seg-main">${s.lights[k]}</span>`, state.lighting)}</div>
         </fieldset>
         <div class="vsim-bench-actions">
+          <button type="button" class="vsim-action vsim-compare" data-ref="compareBtn" aria-pressed="${state.compare ? 'true' : 'false'}">${s.compareShort}</button>
           <button type="button" class="vsim-action vsim-more" data-ref="more" aria-expanded="${more ? 'true' : 'false'}" aria-controls="vsim${n}-adv"><span>${s.more}</span><span class="vsim-more-now" data-ref="moreNow" hidden></span><svg class="vsim-more-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" class="vsim-action vsim-reset" data-ref="reset">${s.reset}</button>
         </div>
@@ -202,6 +209,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (loading) showLoading(true);
     if (targetBox) setTarget(targetBox);
     if (ref.tour) setTour(tourStatus);
+    setMotion(motionStatus);
     if (ref.whole) ref.whole.hidden = !closeUp;
     root.dataset.closeUp = closeUp ? 'true' : 'false';
     applyExpanded();
@@ -283,6 +291,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   // Real full screen where the browser allows it (escapes any transformed host ancestor); otherwise a fixed overlay.
   function setExpanded(on) {
     if (expanded === on) return;
+    if (on) scrollBack = typeof window !== 'undefined' ? window.scrollY : null;
     expanded = on;
     applyExpanded();
     const fsEl = document.fullscreenElement;
@@ -293,6 +302,14 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     }
     if (ref.expand) ref.expand.focus({ preventScroll: true });
     if (handlers.expand) handlers.expand(on);
+    // closing returns the page to where the visitor was (full screen and the fixed overlay can both move it)
+    // (leaving browser full screen restores the page's own scroll later, so the return waits for that to finish)
+    if (!on && scrollBack != null) {
+      const y = scrollBack; scrollBack = null;
+      const back = () => requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); });
+      back();
+      if (fsEl) { let done = false; const once = () => { if (done) return; done = true; document.removeEventListener('fullscreenchange', once); back(); }; document.addEventListener('fullscreenchange', once); setTimeout(once, 600); }
+    }
   }
   // leaving browser full screen (Esc / back gesture) also closes the enlarged view
   listen(document, 'fullscreenchange', () => { if (expanded && !document.fullscreenElement) setExpanded(false); });
@@ -317,6 +334,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (ref.expand && e.target.closest('.vsim-expand')) setExpanded(!expanded);
     else if (ref.more && e.target.closest('.vsim-more')) setMore(!more);
     else if (ref.tour && e.target.closest('.vsim-tour')) handlers.tour();
+    else if (ref.motion && e.target.closest('.vsim-motion')) handlers.motion();
+    else if (ref.compareBtn && e.target.closest('.vsim-compare')) handlers.compare(ref.compareBtn.getAttribute('aria-pressed') !== 'true');
     else if (ref.reset && e.target.closest('.vsim-reset')) handlers.reset();
     else if (ref.whole && e.target.closest('.vsim-whole')) handlers.closeUp(false);
     // tapping the distance that is already chosen (no change event) still brings the closer view
@@ -339,6 +358,14 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   listen(root, 'pointercancel', end);
   listen(root, 'keydown', (e) => {
     if (e.key === 'Escape' && expanded) { e.preventDefault(); setExpanded(false); return; }
+    if (e.key === 'Tab' && expanded && ref.stage) { // the enlarged view keeps keyboard focus inside it
+      const items = [...ref.stage.querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
+      if (items.length) {
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !ref.stage.contains(document.activeElement))) { e.preventDefault(); last.focus(); return; }
+        if (!e.shiftKey && (document.activeElement === last || !ref.stage.contains(document.activeElement))) { e.preventDefault(); first.focus(); return; }
+      }
+    }
     if (e.target !== ref.divider) return;
     const cur = Number(ref.divider.getAttribute('aria-valuenow')) / 100;
     const step = { ArrowLeft: -0.05, ArrowDown: -0.05, ArrowRight: 0.05, ArrowUp: 0.05, PageDown: -0.2, PageUp: 0.2 }[e.key];
@@ -376,6 +403,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   };
 
   function update(state, view, viewB) {
+    lastArgs = [state, view, viewB];
     const s = STRINGS[L];
     const set = (group, value) => root.querySelectorAll(`input[data-group="${group}"]`).forEach((r) => { r.checked = String(r.value) === String(value); });
     const distText = formatDistance(L, state.distanceM);
@@ -383,6 +411,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.tagA.textContent = s.lenses[state.lens].short;
     ref.tagB.textContent = s.lenses[state.lensB].short;
     ref.tagB.hidden = !state.compare;
+    root.dataset.compare = state.compare ? 'true' : 'false';
     ref.divider.hidden = !state.compare;
     ref.divider.style.left = `${state.split * 100}%`;
     ref.divider.setAttribute('aria-valuenow', String(Math.round(state.split * 100)));
@@ -393,7 +422,9 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.canvasHost.setAttribute('aria-label', `${s.viewerLabel(s.lenses[state.lens].name, state.compare ? s.lenses[state.lensB].name : null)}. ${distText} · ${obj}. ${s.lights[state.lighting]}.`);
     if (viewerOnly) return;
     const level = levelText(state, view);
-    ref.caption.innerHTML = `<span class="vsim-caption-main">${distText} · ${obj} · ${s.lights[state.lighting]}</span>${level ? `<span class="vsim-caption-sub">${level}</span>` : ''}`;
+    const guide = guideKey ? `<span class="vsim-caption-guide">${s.guide.step(fmt(L, PRESET_KEYS.indexOf(guideKey) + 1), fmt(L, PRESET_KEYS.length))} · ${s.guide[guideKey]}</span>` : '';
+    ref.caption.innerHTML = `${guide}<span class="vsim-caption-main">${distText} · ${obj} · ${s.lights[state.lighting]}</span>${level ? `<span class="vsim-caption-sub">${level}</span>` : ''}`;
+    ref.compareBtn.setAttribute('aria-pressed', state.compare ? 'true' : 'false');
     // in a closer view of one lens the caption already names the lens: the tag would only cover the object
     ref.tagA.hidden = closeUp && !state.compare && !!level;
     placeWhole();
@@ -504,19 +535,25 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     // buttons overlapped (BUG-P2-07, Android Emulator 863 × 304).
     const vr = ref.viewport.getBoundingClientRect();
     const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
-    const buttons = [rel(ref.expand), rel(ref.tour)].filter(Boolean);
-    const lowButtons = buttons.filter((b) => b.t > vh / 2);
+    const buttons = [rel(ref.expand), rel(ref.tour), rel(ref.motion)].filter(Boolean);
+    // a portrait phone stacks tour, motion and enlarge on the left edge (styles.css), reaching into the lower half
+    const portraitStack = !expanded && typeof matchMedia === 'function' && matchMedia('(max-width: 480px) and (orientation: portrait)').matches;
+    const inStack = (b) => b.l < vw / 2 && (portraitStack || b.t < vh / 2);
+    const lowButtons = buttons.filter((b) => b.t > vh / 2 && !inStack(b));
     const clearExpand = lowButtons.length ? vh - Math.min(...lowButtons.map((b) => b.t)) + 8 : 0;
     const captionH = ref.caption ? ref.caption.offsetHeight : 0;
     const low = Math.max(62, captionH + 18, clearExpand);
     // a stack of buttons on the left edge moves down under "Whole scene" when that takes the top-left corner
-    const stack = buttons.filter((b) => b.l < vw / 2 && b.t < vh / 2);
+    const stack = buttons.filter(inStack);
     const stackH = stack.length ? Math.max(...stack.map((b) => b.b)) - Math.min(...stack.map((b) => b.t)) : 0;
     const others = buttons.filter((b) => !stack.includes(b));
     const leftTop = tagVisible ? 46 : 10;
     const rightTop = tagB ? 46 : 10;
+    // the scene-motion button holds the top-right corner on wide pictures: the top spot sits just left of it
+    const mo = rel(ref.motion);
+    const motionTopRight = mo && mo.l > vw / 2 && mo.t < vh / 2 ? mo.r - mo.l + 8 : 0;
     const spots = {
-      '': { l: vw - 10 - bw, t: rightTop },
+      '': { l: vw - 10 - bw - motionTopRight, t: rightTop },
       'is-left': { l: 10, t: leftTop },
       'is-low': { l: vw - 10 - bw, t: vh - low - bh },
     };
@@ -571,6 +608,21 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.tour.title = s.tour[status];
     ref.tourIcon.setAttribute('d', TOUR_ICON[status]);
   }
+  /** Scene-motion button: pause while the scene moves, play while it is still. */
+  function setMotion(status) {
+    motionStatus = status === 'playing' ? 'playing' : 'paused';
+    if (!ref.motion) return;
+    const s = STRINGS[L], label = motionStatus === 'playing' ? s.motion.pause : s.motion.play;
+    ref.motion.dataset.status = motionStatus;
+    ref.motion.setAttribute('aria-label', label);
+    ref.motion.title = label;
+    ref.motionIcon.innerHTML = MOTION_ICON[motionStatus];
+  }
+  /** Guided tour: the step being shown (a preset key) or null; it heads the caption with one short line. */
+  function setGuide(key) {
+    guideKey = PRESET_KEYS.includes(key) ? key : null;
+    if (lastArgs) update(...lastArgs);
+  }
   function showLoading(on) {
     loading = on;
     if (!ref.loading) return;
@@ -598,6 +650,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     setTarget,
     setCloseUp,
     setTour,
+    setMotion,
+    setGuide,
     measureBench,
     setExpanded,
     setMore,

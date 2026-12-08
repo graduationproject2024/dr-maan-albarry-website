@@ -1,0 +1,15 @@
+{
+  "results": [
+    {
+      "name": "gallery Back x2 diagnosis",
+      "ok": false,
+      "actual": "[[\"opened\",{\"open\":true,\"hl\":22,\"st\":\"{\\\"y\\\":1547,\\\"galViewer\\\":\\\"gal1\\\"}\",\"nav\":\"navigate\"}],[\"back1\",{\"open\":true,\"hl\":22,\"st\":\"{\\\"y\\\":1547,\\\"galViewer\\\":\\\"gal1\\\"}\",\"nav\":\"navigate\"}],[\"back2\",{\"open\":false,\"hl\":22,\"st\":\"{\\\"y\\\":1547}\",\"nav\":\"navigate\"}]]"
+    },
+    {
+      "name": "control: Back after navigating home -> gallery",
+      "ok": true,
+      "actual": "/en/gallery/ -> /en/"
+    }
+  ],
+  "errors": []
+}

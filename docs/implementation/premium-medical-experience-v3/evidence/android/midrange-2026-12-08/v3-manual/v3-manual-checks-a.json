@@ -1,0 +1,75 @@
+{
+  "results": [
+    {
+      "name": "home /en/ band: gallery/research/video previews",
+      "ok": true,
+      "actual": "{\"/gallery/\":4,\"/research/\":5,\"/videos/\":1} overflow 0"
+    },
+    {
+      "name": "gallery: tap opens viewer",
+      "ok": true,
+      "actual": "open=true"
+    },
+    {
+      "name": "gallery: swipe changes photo",
+      "ok": true,
+      "actual": "photo-01-960.webp -> photo-02-960.webp"
+    },
+    {
+      "name": "gallery: double tap zooms in, again zooms out",
+      "ok": true,
+      "actual": "zoomed=true then false"
+    },
+    {
+      "name": "gallery: single tap does not zoom",
+      "ok": true,
+      "actual": "zoomed=false"
+    },
+    {
+      "name": "gallery: zoom button toggles",
+      "ok": true,
+      "actual": "btn=1 zoomed true then false"
+    },
+    {
+      "name": "gallery: close button",
+      "ok": true,
+      "actual": "open=false"
+    },
+    {
+      "name": "gallery: Android Back closes the viewer",
+      "ok": false,
+      "actual": "open true -> true, /en/gallery/"
+    },
+    {
+      "name": "page /en/research/: loads, no overflow, no console errors",
+      "ok": true,
+      "actual": "{\"h1\":\"Research & Peer-Reviewed Publications\",\"len\":11149} overflow 0 errors 0 "
+    },
+    {
+      "name": "page /en/videos/: loads, no overflow, no console errors",
+      "ok": true,
+      "actual": "{\"h1\":\"Video Library\",\"len\":3837} overflow 0 errors 0 "
+    },
+    {
+      "name": "page /research/: loads, no overflow, no console errors",
+      "ok": true,
+      "actual": "{\"h1\":\"الأبحاث والدراسات العلمية المنشورة في المجلات الطب\",\"len\":10331} overflow 0 errors 0 "
+    },
+    {
+      "name": "page /videos/: loads, no overflow, no console errors",
+      "ok": true,
+      "actual": "{\"h1\":\"مكتبة الفيديوهات\",\"len\":3632} overflow 0 errors 0 "
+    },
+    {
+      "name": "page /gallery/: loads, no overflow, no console errors",
+      "ok": true,
+      "actual": "{\"h1\":\"محطات من مسيرتي العلمية والمهنية\",\"len\":5077} overflow 0 errors 0 "
+    },
+    {
+      "name": "lens lab: list Play/Pause/Compare controls",
+      "ok": true,
+      "actual": "[{\"t\":\"\",\"a\":\"Pause scene motion\",\"p\":null,\"c\":\"vsim-motion\",\"d\":\"\",\"id\":\"\"},{\"t\":\"Compare\",\"a\":\"\",\"p\":\"false\",\"c\":\"vsim-action vsim-compare\",\"d\":\"\",\"id\":\"\"}]"
+    }
+  ],
+  "errors": []
+}

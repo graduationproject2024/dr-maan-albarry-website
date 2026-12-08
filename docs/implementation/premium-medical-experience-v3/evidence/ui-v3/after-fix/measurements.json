@@ -1,0 +1,30 @@
+{
+  "gallery-ar-390-light": {
+    "h": 14282,
+    "ox": 0
+  },
+  "gallery-en-390-light": {
+    "h": 14600,
+    "ox": 0
+  },
+  "home-ar-1440-light": {
+    "h": 6895,
+    "ox": 0,
+    "band": 1374
+  },
+  "home-en-1440-light": {
+    "h": 6961,
+    "ox": 0,
+    "band": 1353
+  },
+  "home-ar-390-light": {
+    "h": 12530,
+    "ox": 0,
+    "band": 2298
+  },
+  "home-en-390-light": {
+    "h": 13335,
+    "ox": 0,
+    "band": 2382
+  }
+}

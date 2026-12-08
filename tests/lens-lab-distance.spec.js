@@ -476,7 +476,7 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
         await openPublic(page, 'en');
         const reach = await reachAll(page);
         // four focusing designs in the simple row since 2026-11-30 (enhanced monofocal moved up from More settings)
-        expect(reach.length, 'four distances (Screen 50 cm added 2026-11-26), four lenses, three lighting levels, More settings, Reset').toBe(13);
+        expect(reach.length, 'four distances (Screen 50 cm added 2026-11-26), four lenses, three lighting levels, Compare (2026-12-07), More settings, Reset').toBe(14);
         for (const v of reach) {
           expect(v.between, `"${v.name}" can be brought between the header and the booking bar`).toBe(true);
           expect(v.hit, `"${v.name}": the touch reaches the control, not ${v.receivedBy}`).toBe(true);
@@ -499,7 +499,7 @@ test.describe('short landscape 732×256 (360 × 800 Android phone sideways in Ch
       if (pct !== 100) await textScale(page, pct);
       await openPublic(page, 'en');
       const reach = await reachAll(page);
-      expect(reach.length).toBe(13); // four distances since 2026-11-26 (Screen 50 cm), four lenses since 2026-11-30
+      expect(reach.length).toBe(14); // four distances since 2026-11-26 (Screen 50 cm), four lenses since 2026-11-30, Compare since 2026-12-07
       for (const v of reach) {
         expect(v.between, `"${v.name}" can be brought between the header and the booking bar`).toBe(true);
         expect(v.hit, `"${v.name}": the touch reaches the control, not ${v.receivedBy}`).toBe(true);

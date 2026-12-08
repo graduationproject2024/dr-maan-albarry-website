@@ -15,9 +15,9 @@ import { createFeatureMount, hasFeature } from './src/feature-loaders.js';
 import { withTimeout, recoverStaleBuild } from './src/chunk-recovery.js';
 import { EMPLOYMENT, publicAchievements, achievementById, verifiedPublications, DEVICES, timelineItems, publishedPhotos, GALLERY_CATEGORIES } from './clinical-profile.js';
 import { createSectionPatterns } from './src/site/section-patterns.js';
-import { GALLERY_HIGHLIGHTS } from './src/professional/gallery.js';
-import { RESEARCH, RESEARCH_CATEGORIES, researchNewestFirst, researchYears, researchCategory, researchUrl, isVerifiedResearch, verifiedResearch } from './src/professional/research.js';
-import { publishedVideos, YOUTUBE_CHANNEL } from './src/professional/videos.js';
+import { GALLERY_HIGHLIGHTS, galleryYears, galleryCollections } from './src/professional/gallery.js';
+import { RESEARCH, RESEARCH_CATEGORIES, researchNewestFirst, researchYears, researchCategory, researchUrl, isVerifiedResearch, verifiedResearch, featuredResearch, researchIdentifiers, researchLocator, isLeadAuthor } from './src/professional/research.js';
+import { publishedVideos, libraryVideos, homeVideos, YOUTUBE_CHANNEL } from './src/professional/videos.js';
 import { professionalListItems } from './src/professional/structured-data.js';
 import { galleryMarkup } from './src/gallery/markup.js';
 
@@ -644,40 +644,82 @@ function renderExpertise() {
   </section>`;
 }
 
-// 04 (continued) — the professional journey: three compact teasers (gallery highlights, the newest research topics, video
-// titles as text: no surgical image on the home page). Each ends in a route to its page; a section that is not published
-// leaves its column out.
+// 04 (continued) — the professional journey (owner feedback 2026-12-06: one editorial system, not three thin columns).
+// Gallery: the featured photograph, a two-photo mosaic and its full caption. Research: one featured verified publication
+// (journal, year, field) and the next newest verified records, never truncated. Videos: the featured video with a
+// home-safe preview (no surgical field on the home page), supporting videos (a typographic plate where the preview shows
+// surgery), the library and the channel. No iframe; every image is lazy with its size reserved. A section that is not
+// published leaves its part out.
+const PLAY_DISC = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="31" class="pd-bg"/><path d="M26 21.5v21l17-10.5z" class="pd-fg"/></svg>';
+const YT_NOTE = () => `<span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span>`;
+const videoNo = v => `V.${v.id.slice(1)}`;
 function renderJourneyTeasers() {
-  const head = (id, title, key, all) => `<div class="jr-head"><h3 class="ledger-title" id="${id}">${title}</h3><a href="${P(key)}" data-nav class="jr-all"><span>${all}</span>${icon('arrow', 14)}</a></div>`;
-  const cols = [];
+  const head = (id, title, key, all) => `<div class="jr-head pb-head"><h3 class="ledger-title" id="${id}">${title}</h3><a href="${P(key)}" data-nav class="jr-all"><span>${all}</span>${icon('arrow', 14)}</a></div>`;
+  let gal = '';
+  const row = [];
   if (sectionPage('gallery')) {
     const all = publishedPhotos();
-    const photos = GALLERY_HIGHLIGHTS.map(id => all.find(p => p.id === id)).filter(Boolean);
-    cols.push(`
-        <section class="jr jr-gallery" aria-labelledby="jr-gallery-title">
-          ${head('jr-gallery-title', tr('معرض الصور', 'Photo Gallery'), 'gallery', tr(`كل الصور (${all.length})`, `All ${all.length} photos`))}
-          <ul class="jr-photos">${photos.map(p => `<li><a href="${P('gallery')}#${p.id}" data-nav class="jr-photo"><img src="${p.thumb}" width="${p.width}" height="${p.height}" alt="${esc(L(p.alt))}" loading="lazy" decoding="async"></a></li>`).join('')}</ul>
-        </section>`);
+    const [f, ...mosaic] = GALLERY_HIGHLIGHTS.map(id => all.find(p => p.id === id)).filter(Boolean);
+    const img = (p, sizes) => `<img src="${p.thumb}" srcset="${p.srcset}" sizes="${sizes}" width="${p.width}" height="${p.height}" alt="${esc(L(p.alt))}" loading="lazy" decoding="async">`;
+    if (f) {
+      const meta = [f.event ? L(f.event) : '', f.location ? L(f.location) : '', f.year ? String(f.year) : ''].filter(Boolean).map(esc).join(' · ');
+      gal = `
+        <section class="jr jr-gallery pb-gal" aria-labelledby="jr-gallery-title">
+          ${head('jr-gallery-title', tr('معرض الصور', 'Photo Gallery'), 'gallery', tr(`استكشف المعرض (${all.length})`, `Explore the gallery (${all.length})`))}
+          <a href="${P('gallery')}#${f.id}" data-nav class="jr-photo pb-gal-feat">${img(f, '(min-width: 1100px) 640px, (min-width: 700px) 62vw, 92vw')}</a>
+          <ul class="jr-photos pb-gal-mosaic">${mosaic.map(p => `<li><a href="${P('gallery')}#${p.id}" data-nav class="jr-photo">${img(p, '(min-width: 1100px) 320px, (min-width: 700px) 30vw, 46vw')}</a></li>`).join('')}</ul>
+          <div class="pb-gal-cap">
+            <p class="pb-label">${tr('صورة مختارة', 'Featured photograph')}</p>
+            <p class="pb-gal-title">${esc(L(f.title))}</p>
+            <p class="pb-gal-text">${esc(L(f.caption))}</p>
+            ${meta ? `<p class="pb-meta">${meta}</p>` : ''}
+          </div>
+        </section>`;
+    }
   }
   if (sectionPage('research')) {
-    cols.push(`
-        <section class="jr jr-research" aria-labelledby="jr-research-title">
-          ${head('jr-research-title', tr('أحدث الأبحاث', 'Latest research'), 'research', tr(`كل الأبحاث (${RESEARCH.length})`, `All ${RESEARCH.length} topics`))}
-          <ol class="jr-list">${researchNewestFirst().slice(0, 3).map(r => `<li><span class="jr-year"><bdi>${r.year}</bdi></span><a href="${P('research')}#${r.id}" data-nav class="jr-text">${esc(L(r.topic))}</a></li>`).join('')}</ol>
+    const feat = featuredResearch();
+    const rest = researchNewestFirst(verifiedResearch()).filter(r => !feat || r.id !== feat.id).slice(0, 3);
+    const cat = r => { const c = researchCategory(r.category); return c ? L(c) : ''; };
+    row.push(`
+        <section class="jr jr-research pb-res" aria-labelledby="jr-research-title">
+          ${head('jr-research-title', tr('الأبحاث المنشورة', 'Published research'), 'research', tr(`كل الأبحاث (${RESEARCH.length})`, `All research (${RESEARCH.length})`))}
+          ${feat ? `<article class="pb-res-feat" aria-labelledby="pb-res-feat-title">
+            <p class="pb-label">${tr('بحث مختار', 'Featured publication')}</p>
+            <p class="pb-res-meta"><span class="jr-year pb-year"><bdi>${feat.verified.year}</bdi></span><span class="pb-journal" lang="en" dir="ltr">${esc(feat.verified.journal)}</span><span class="pb-tag">${cat(feat)}</span>${isLeadAuthor(feat) ? `<span class="pb-tag">${tr('د. معن المؤلف الأول', 'Dr. Maan, first author')}</span>` : ''}</p>
+            <h4 class="pb-res-title" id="pb-res-feat-title"><a href="${P('research')}#${feat.id}" data-nav lang="en" dir="ltr">${esc(feat.verified.title)}</a></h4>
+            <p class="pb-res-topic">${esc(L(feat.topic))}</p>
+          </article>` : ''}
+          <ol class="jr-list pb-res-list">${rest.map(r => `<li><span class="jr-year pb-year"><bdi>${r.verified.year}</bdi></span><a href="${P('research')}#${r.id}" data-nav class="jr-text pb-res-link"><span class="pb-res-name">${esc(L(r.topic))}</span><span class="pb-res-src" lang="en" dir="ltr">${esc(r.verified.journal)}</span></a></li>`).join('')}</ol>
+          <dl class="pb-res-stats">
+            <div><dt>${tr('موضوعاً بحثياً بين', 'research topics,')} <bdi>${researchYears().at(-1)}</bdi>${tr(' و', '–')}<bdi>${researchYears()[0]}</bdi></dt><dd><bdi>${RESEARCH.length}</bdi></dd></div>
+            <div><dt>${tr('بسجل نشر موثّق في PubMed أو Crossref', 'with a verified record in PubMed or Crossref')}</dt><dd><bdi>${verifiedResearch().length}</bdi></dd></div>
+          </dl>
         </section>`);
   }
   if (sectionPage('videos')) {
-    const videos = publishedVideos();
-    cols.push(`
-        <section class="jr jr-videos" aria-labelledby="jr-videos-title">
-          ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`كل الفيديوهات (${videos.length})`, `All ${videos.length} videos`))}
-          <ul class="jr-list">${videos.slice(0, 3).map(v => `<li><a href="${v.url}" ${EXT} class="jr-video">${icon('play', 20)}<span class="jr-text">${esc(L(v.title))}</span><span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span></a></li>`).join('')}</ul>
+    const { featured: fv, supporting } = homeVideos(2);
+    const media = (v, cls = '') => `${v.homeSafe ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
+    if (fv) row.push(`
+        <section class="jr jr-videos pb-vid" aria-labelledby="jr-videos-title">
+          ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`مكتبة الفيديوهات (${publishedVideos().length})`, `Video library (${publishedVideos().length})`))}
+          <a href="${fv.url}" ${EXT} class="jr-video pb-vid-feat" data-video="${fv.id}">
+            <span class="pb-vid-media">${media(fv)}</span>
+            <span class="pb-vid-k"><bdi dir="ltr">${videoNo(fv)}</bdi><span aria-hidden="true"> · </span>${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
+            <span class="jr-text pb-vid-title">${esc(L(fv.title))}</span>
+            <span class="pb-vid-text">${esc(L(fv.summary))}</span>
+            <span class="pb-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span>${icon('external', 14)}</span>${YT_NOTE()}
+          </a>
+          <ul class="jr-list pb-vid-list">${supporting.map(v => `<li><a href="${v.url}" ${EXT} class="jr-video pb-vid-row" data-video="${v.id}"><span class="pb-vid-thumb">${media(v, 'is-sm')}</span><span class="jr-text pb-vid-name">${esc(L(v.title))}</span>${YT_NOTE()}</a></li>`).join('')}</ul>
+          <p class="pb-vid-channel"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="link-quiet">${glyph('youtube', 16)}<span>${tr('قناة د. معن على يوتيوب', 'Dr. Maan’s YouTube channel')}</span>${icon('external', 14)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
         </section>`);
   }
-  if (!cols.length) return '';
+  if (!gal && !row.length) return '';
   return `
-      <div class="journey fade-in" role="group" aria-label="${tr('المسيرة العلمية والمهنية', 'Scientific and professional journey')}">
-        <div class="journey-grid">${cols.join('')}</div>
+      <div class="journey pb fade-in" role="group" aria-labelledby="pb-title">
+        <p class="pb-kicker" id="pb-title">${tr('المسيرة العلمية والمهنية', 'Scientific and professional journey')}</p>
+        ${gal}
+        ${row.length ? `<div class="pb-row${row.length === 1 ? ' is-single' : ''}">${row.join('')}</div>` : ''}
       </div>`;
 }
 
@@ -1326,6 +1368,14 @@ function vsimFromUrl() {
   const q = new URLSearchParams(location.search);
   return vsimClean({ lens: q.get('lens'), dist: q.get('dist'), light: q.get('light') });
 }
+/**
+ * ?motion=1 / ?motion=0 turns the picture's ambient scene motion on or off for this visit (evidence recordings and
+ * tests: automated browsers start with it paused). Read once at mount; never stored or written back to the address.
+ */
+function vsimMotionFromUrl() {
+  const m = new URLSearchParams(location.search).get('motion');
+  return m === '1' ? { motion: true } : m === '0' ? { motion: false } : {};
+}
 function vsimOptions(c) {
   const o = {};
   if (c.lens) o.lens = c.lens;
@@ -1394,7 +1444,7 @@ async function loadVisionSim() {
     const mod = await withTimeout(import('./src/vision-sim/index.js'), VSIM_LOAD_TIMEOUT_MS);
     if (token !== vsim.token || vsim.host !== host || !host.isConnected) return; // visitor left the page while it loaded
     host.innerHTML = ''; // drop a previous load-error message
-    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }) });
+    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }) });
     if (token !== vsim.token || vsim.host !== host) { ctrl.destroy(); return; } // left during the mount: its WebGL context must not outlive the page
     vsim.ctrl = ctrl;
     vsim.ctrl.on('change', vsimRemember);
@@ -2721,7 +2771,7 @@ function renderGalleryPage() {
       after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
     <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
-      ${noJs('.gal-filter')}
+      ${noJs('.gal-tools, .gal-cols, .gal-reset')}
       <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
     ${renderClosing('gallery')}`;
@@ -2740,25 +2790,58 @@ async function mountGallery() {
   if (document.getElementById('gallery-host') !== host) mountGallery(); // the page re-rendered while the module loaded
 }
 
-// /research/ — 19 supplied topics; a link only for a verified publication record.
-const isMaan = name => /barry/i.test(name);
+// /research/ — an academic archive (UI v3): the featured publication, then every supplied topic in chronological order.
+// A verified record leads with its exact published title and shows only the bibliographic fields that are present
+// (journal, year, volume/issue/pages, PMID, DOI) and one link. A record still being confirmed shows Dr. Maan's topic
+// summary and says so: no link, no identifier, no download.
+const isMaan = name => /barr(y|i)\b/i.test(name); // indexed spellings incl. "Al Barri" (R01)
+const authorList = v => v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ');
+const researchHost = url => (url && url.includes('pubmed') ? 'PubMed' : 'DOI');
+function researchIdsList(r, cls = 'rs-ids') {
+  const ids = researchIdentifiers(r);
+  return ids.length ? `<dl class="${cls}" lang="en" dir="ltr">${ids.map(x => `<div><dt>${x.kind}</dt><dd><bdi>${esc(x.value)}</bdi></dd></div>`).join('')}</dl>` : '';
+}
 function researchItem(r) {
   const c = researchCategory(r.category);
   const v = isVerifiedResearch(r) ? r.verified : null;
   const url = v ? researchUrl(r) : null;
-  const host = url ? (url.includes('pubmed') ? 'PubMed' : 'DOI') : '';
+  const loc = v ? researchLocator(r) : '';
   return `
-            <li class="rs-item${v ? ' is-verified' : ''}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
-              <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span></p>
-              <h4 class="rs-topic">${esc(L(r.topic))}</h4>
+            <li class="rs-item${v ? ' is-verified' : ' is-pending'}" id="${r.id}" data-year="${r.year}" data-cat="${r.category}">
+              <p class="rs-k"><span class="rs-cat">${c ? L(c) : ''}</span><span class="rs-state">${v ? `${icon('check', 14)}<span>${tr('سجل نشر موثّق', 'Verified publication record')}</span>` : `${icon('clock', 14)}<span>${tr('قيد التأكيد', 'Being confirmed')}</span>`}</span></p>
               ${v ? `<div class="rs-pub">
-                <p class="rs-pub-label">${tr('البحث المنشور', 'Published as')}</p>
-                <p class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</p>
-                <p class="rs-pub-meta" lang="en" dir="ltr"><span class="rs-journal">${esc(v.journal)}</span> · <bdi>${v.year}</bdi></p>
-                <p class="rs-authors" lang="en" dir="ltr">${v.authors.map(a => isMaan(a) ? `<strong>${esc(a)}</strong>` : esc(a)).join(', ')}</p>
-                <a class="rs-link" href="${esc(url)}" ${EXT} aria-describedby="${r.id}-title"><span>${tr('عرض البحث', 'View publication')}</span><span class="rs-host" lang="en">${host}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a>
-              </div>` : `<p class="rs-pending">${icon('clock', 16)}<span>${tr('ملخص الموضوع كما قدّمه د. معن · جارٍ تأكيد بيانات النشر', 'Topic summary supplied by Dr. Maan · publication record being confirmed')}</span></p>`}
+                <h4 class="rs-pub-title" lang="en" dir="ltr" id="${r.id}-title">${esc(v.title)}</h4>
+                <p class="rs-pub-meta" lang="en" dir="ltr"><span class="rs-journal">${esc(v.journal)}</span> · <bdi>${v.year}</bdi>${loc ? ` · <bdi>${esc(loc)}</bdi>` : ''}</p>
+                <p class="rs-authors" lang="en" dir="ltr">${authorList(v)}</p>
+                <p class="rs-topic"><span class="rs-topic-k">${tr('باختصار:', 'In brief:')}</span> ${esc(L(r.topic))}</p>
+                <div class="rs-foot">
+                  ${researchIdsList(r)}
+                  <a class="rs-link" href="${esc(url)}" ${EXT} aria-describedby="${r.id}-title"><span>${tr('عرض البحث', 'View publication')}</span><span class="rs-host" lang="en">${researchHost(url)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a>
+                </div>
+              </div>` : `<h4 class="rs-topic-h">${esc(L(r.topic))}</h4>
+              <p class="rs-pending">${icon('info', 16)}<span>${tr('ملخص الموضوع كما قدّمه د. معن · جارٍ تأكيد بيانات النشر، لذلك لا يُعرض رابط أو معرّف بعد.', 'Topic summary supplied by Dr. Maan · publication record being confirmed, so no link or identifier is shown yet.')}</span></p>`}
             </li>`;
+}
+function researchFeature() {
+  const r = featuredResearch();
+  if (!r) return '';
+  const v = r.verified, url = researchUrl(r), c = researchCategory(r.category), loc = researchLocator(r);
+  return `
+        <article class="rs-feature" aria-labelledby="rs-feature-title">
+          <div class="rs-feature-side">
+            <p class="pb-label">${tr('بحث مختار', 'Featured publication')}</p>
+            <p class="rs-feature-year"><bdi>${v.year}</bdi></p>
+            <p class="rs-feature-journal" lang="en" dir="ltr">${esc(v.journal)}${loc ? ` · <bdi>${esc(loc)}</bdi>` : ''}</p>
+            <p class="rs-feature-tags">${c ? `<span class="pb-tag">${L(c)}</span>` : ''}${isLeadAuthor(r) ? `<span class="pb-tag">${tr('د. معن المؤلف الأول', 'Dr. Maan, first author')}</span>` : ''}</p>
+          </div>
+          <div class="rs-feature-main">
+            <h2 class="rs-feature-title" id="rs-feature-title" lang="en" dir="ltr">${esc(v.title)}</h2>
+            <p class="rs-feature-topic">${esc(L(r.topic))}</p>
+            <p class="rs-authors" lang="en" dir="ltr">${authorList(v)}</p>
+            ${researchIdsList(r, 'rs-ids rs-ids-lg')}
+            <p class="rs-feature-acts"><a class="btn btn-primary" href="${esc(url)}" ${EXT}><span class="btn-label">${tr(`فتح البحث (${researchHost(url)})`, `Open the publication (${researchHost(url)})`)}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a><a class="link-quiet" href="#${r.id}"><span>${tr('موقعه في التسلسل الزمني', 'Its place in the timeline')}</span>${icon('arrow', 16)}</a></p>
+          </div>
+        </article>`;
 }
 const rs = { ctrl: null, loading: false };
 function renderResearchPage() {
@@ -2782,9 +2865,10 @@ function renderResearchPage() {
           </dl>
           <p class="rs-note">${tr('كل بحث مرتبط تم التحقق منه في PubMed أو Crossref، ويظهر اسم د. معن بين مؤلفيه. أما بقية المواضيع فيُعرض وصفها كما قدّمه د. معن إلى أن يتم تأكيد بيانات نشرها.', 'Each linked paper was checked in PubMed or Crossref and lists Dr. Maan among its authors. The other topics show Dr. Maan’s own description until their publication record is confirmed.')}</p>
         </div>
+        ${researchFeature()}
         <form class="rs-tools" role="search" aria-label="${tr('البحث في الأبحاث', 'Search the research')}" data-rs-form>
           <div class="rs-field rs-field-q">
-            <label for="rs-q">${tr('ابحث بالموضوع أو العنوان أو السنة', 'Search by topic, title or year')}</label>
+            <label for="rs-q">${tr('ابحث بالموضوع أو العنوان أو المجلة أو السنة', 'Search by topic, title, journal or year')}</label>
             <span class="rs-input">${icon('search', 18)}<input id="rs-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="${tr('مثال: القرنية، Waardenburg، 2017', 'e.g. cornea, Waardenburg, 2017')}"></span>
           </div>
           <div class="rs-field">
@@ -2794,6 +2878,10 @@ function renderResearchPage() {
           <div class="rs-field">
             <label for="rs-cat">${tr('المجال', 'Field')}</label>
             <span class="rs-input rs-select"><select id="rs-cat"><option value="">${tr('كل المجالات', 'All fields')}</option>${usedCats.map(c => `<option value="${c.id}">${L(c)}</option>`).join('')}</select>${icon('chevron', 16)}</span>
+          </div>
+          <div class="rs-field">
+            <label for="rs-status">${tr('حالة السجل', 'Record')}</label>
+            <span class="rs-input rs-select"><select id="rs-status"><option value="">${tr('كل السجلات', 'All records')}</option><option value="verified">${tr('بسجل نشر موثّق', 'Verified publication')}</option><option value="pending">${tr('قيد التأكيد', 'Being confirmed')}</option></select>${icon('chevron', 16)}</span>
           </div>
           <div class="rs-field">
             <label for="rs-sort">${tr('الترتيب', 'Order')}</label>
@@ -2832,18 +2920,19 @@ async function mountResearch() {
 // /videos/ — every card is one real link to the video on YouTube (new tab). Nothing from YouTube loads on this site.
 // `lead`: the first card with a preview image is the page's LCP element (high priority, never lazy; preloaded by prerender).
 function videoCard(v, i, lead = false) {
-  const n = String(i + 1).padStart(2, '0');
+  const featured = i === 0;
   return `
-          <li class="vcard-item">
+          <li class="vcard-item${featured ? ' is-featured' : ''}">
             <a class="vcard" href="${v.url}" ${EXT} data-video="${v.id}">
               <span class="vcard-media${v.thumb ? '' : ' is-fallback'}">
-                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('صورة المعاينة', 'Preview image')}" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+                ${v.thumb ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" ${lead ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
                   : `<span class="vcard-fallback">${icon('eye', 30)}<span>${tr('لا تُعرض صورة المعاينة حفاظاً على خصوصية المريض', 'Preview image withheld to protect the patient’s privacy')}</span></span>`}
-                <span class="vcard-play" aria-hidden="true">${icon('play', 30)}</span>
+                <span class="pb-play vcard-play" aria-hidden="true">${PLAY_DISC}</span>
               </span>
               <span class="vcard-body">
-                <span class="vcard-n" aria-hidden="true"><bdi dir="ltr">V.${n}</bdi></span>
+                <span class="vcard-n">${featured ? `<span class="vcard-feat">${tr('فيديو مختار', 'Featured video')}</span>` : ''}<bdi dir="ltr" aria-hidden="true">${videoNo(v)}</bdi></span>
                 <span class="vcard-title">${esc(L(v.title))}</span>
+                <span class="vcard-yt-title"><span class="vcard-yt-k">${tr('العنوان على يوتيوب:', 'Title on YouTube:')}</span> <span lang="en" dir="ltr">${esc(v.youtubeTitle)}</span></span>
                 <span class="vcard-text">${esc(L(v.summary))}</span>
                 <span class="vcard-foot">
                   <span class="vcard-flag">${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span>
@@ -2854,7 +2943,7 @@ function videoCard(v, i, lead = false) {
           </li>`;
 }
 function renderVideosPage() {
-  const videos = publishedVideos();
+  const videos = libraryVideos();
   return `
     ${pageHero({
       kicker: tr('من قناة د. معن على يوتيوب', 'From Dr. Maan’s YouTube channel'),
@@ -2866,7 +2955,14 @@ function renderVideosPage() {
         <p class="vid-notice">${icon('info', 20)}<span><strong>${tr('قبل المشاهدة:', 'Before you watch:')}</strong> ${tr('تحتوي هذه المقاطع على لقطات جراحية حقيقية من داخل العين قد لا تناسب جميع المشاهدين. تُفتح المقاطع على يوتيوب في نافذة جديدة، ولا يُحمَّل أي محتوى من يوتيوب على هذا الموقع.', 'These videos contain real surgical footage of the eye, which may not suit every viewer. They open on YouTube in a new tab; nothing from YouTube loads on this site.')}</span></p>
         <h2 id="vid-list-title" class="sr-only">${tr('المقاطع', 'Videos')}</h2>
         <ul class="vid-grid">${videos.map((v, i, all) => videoCard(v, i, i === all.findIndex((x) => x.thumb))).join('')}</ul>
-        <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
+        <div class="vid-channel">
+          <span class="vid-channel-mark" aria-hidden="true">${glyph('youtube', 28)}</span>
+          <div class="vid-channel-text">
+            <p class="vid-channel-title">${tr('قناة د. معن على يوتيوب', 'Dr. Maan’s YouTube channel')}</p>
+            <p>${tr(`هذه المكتبة تعرض ${videos.length} مقاطع مختارة. تُنشر المقاطع على قناة د. معن الرسمية.`, `This library shows ${videos.length} selected videos. They are published on Dr. Maan’s official channel.`)}</p>
+          </div>
+          <p class="vid-more"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="btn btn-quiet">${glyph('youtube', 18)}<span class="btn-label">${tr('المزيد من الفيديوهات على يوتيوب', 'More videos on YouTube')}</span>${icon('external', 16)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
+        </div>
       </div>
     </section>
     ${renderClosing('videos')}`;

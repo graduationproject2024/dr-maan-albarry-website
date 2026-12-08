@@ -20,8 +20,8 @@
     }
   },
   "deployment": {
-    "liveCommit": "e87ca05",
-    "date": "2026-11-28",
+    "liveCommit": "bdfb9ec",
+    "date": "2026-12-06",
     "history": [
       {
         "commit": "9e1773f",
@@ -68,11 +68,19 @@
         "date": "2026-12-06",
         "authorization": "Owner in chat: 'Yes, push it', then 'MERGE IT AND DEPLOY IT TO SHOW IT TO CUSTOMER' (PR #8, pre-Phase-3 closure)",
         "gpuRun": "GPU layer 2026-12-06 on c83eac3 (Windows, RTX 2060 via ANGLE): 437 passed, 0 failed, 4 skipped (22.9 min). Later commit 05629d3 changes only the CSP-hash regex in prerender and its test; the built pages are byte-for-byte the same hashes (37/37 checked).",
-        "commit": "merge commit of PR #8 (recorded after the merge)",
-        "run": "deploy run of that merge (recorded after the merge)"
+        "commit": "bdfb9ec",
+        "run": "47656756373"
+      },
+      {
+        "pr": 9,
+        "date": "2026-12-08",
+        "authorization": "Owner in chat: 'Rewrite, then push', then 'Merge and deploy' (PR #9, Premium Medical Experience v3)",
+        "gpuRun": "GPU layer 2026-12-08 on 0ea8d2c (Windows, real GPU via ANGLE): 475 passed, 0 failed, 4 skipped (23.5 min). Later commit 418e1d2 changes only tests/motion.spec.js (CPU layer 640 passed, 0 failed, 20 skipped); later commits after that change docs and this file only.",
+        "commit": "pending (merge of PR #9)",
+        "run": "pending"
       }
     ],
-    "pending": "PR #8 authorized by the owner on 2026-12-06; merge and deploy in progress.",
+    "pending": "None. PR #8 merged and deployed on the owner's instruction of 2026-12-06.",
     "note": "Merging to main publishes after the gate passes. Each entry quotes the owner's own instruction in the Claude Code chat; no other authorization is recorded."
   }
 }

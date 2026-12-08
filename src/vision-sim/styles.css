@@ -353,7 +353,9 @@
 }
 .vsim-seg { position: relative; }
 
-.vsim-bench-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vsim-bench-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Compare is a primary control (Lens Lab V3): pressed, it looks like a chosen option */
+.vsim-compare[aria-pressed="true"] { background: var(--vsim-primary); color: var(--vsim-on-primary); border-color: transparent; }
 .vsim-action {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 10px;
   border: 1px solid var(--vsim-border-strong); background: var(--vsim-raised); color: var(--vsim-text); font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
@@ -555,7 +557,29 @@
    column into a row on a short picture) and keeps them apart. */
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
-  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: var(--vsim-stack-dx, 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; }
   .vsim-bench .vsim-tour, .vsim-bench .vsim-expand { transition: top 0.2s ease; }
   .vsim[data-reduced-motion="true"] .vsim-bench .vsim-tour, .vsim[data-reduced-motion="true"] .vsim-bench .vsim-expand { transition: none; }
 }
+
+/* Scene-motion pause / play (Lens Lab V3, 2026-12-07; WCAG 2.2.2): a square button like Enlarge, in the top-right corner
+   of wide pictures (below the B tag while comparing), in the left-hand stack between Tour and Enlarge on portrait phones (the screen order is the keyboard order). */
+.vsim-motion {
+  position: absolute; z-index: 4; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff; background: rgba(9, 18, 26, 0.72);
+}
+.vsim-motion:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
+.vsim[data-compare="true"] .vsim-motion { top: 46px; }
+.vsim--expanded .vsim-motion { top: 10px; right: 62px; }
+.vsim--fallback .vsim-motion { display: none; }
+.vsim[data-viewer="short"] .vsim-motion { top: 6px; right: 6px; }
+@media (max-width: 480px) and (orientation: portrait) {
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-motion {
+    left: var(--vsim-stack-dx, 10px); right: auto;
+    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; transition: top 0.2s ease;
+  }
+  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-motion { transition: none; }
+}
+/* guided tour: the step line heads the caption */
+.vsim-caption-guide { display: block; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.01em; opacity: 0.96; }

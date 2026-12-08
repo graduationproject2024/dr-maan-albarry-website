@@ -11,7 +11,9 @@
 // makes new materials and lights. buildStreet() dresses that layout for one lighting condition.
 import * as THREE from 'three';
 import { seeded, roundRect, mtx } from './kit.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PIXELS } from './pixels.js';
+import { FAR_Z, JUNCTION, LANES, MOVING_CARS, PEOPLE, carAt, personAt, swayAt } from './motion.js';
 
 export const EYE_HEIGHT = 1.25; // metres above the road (seated on a raised terrace)
 const E = EYE_HEIGHT;
@@ -20,7 +22,9 @@ const FACADE = { left: -9.2, right: 9.6 };
 const WALK_Y = -E + 0.15;
 const FLOOR_H = 3.3, SHOP_H = 4.4, ROAD_LEN = 420;
 const WIN = [{ w: 1.4, h: 1.8 }, { w: 1.1, h: 1.95 }, { w: 2.1, h: 1.7 }];
-const N_SHOP = 6, N_WALL = 8, N_AWNING = 4, N_PAINT = 5;
+const N_SHOP = 6, N_WALL = 8, N_AWNING = 4, N_PAINT = 8;
+/** Car bodies as scales of the sedan model (length, height, width): sedan, hatchback, SUV. */
+const CAR_BODIES = [[1, 1, 1], [0.84, 1.02, 0.97], [1.04, 1.2, 1.07]];
 const TOWER_TILE = { w: 48, h: 96 }; // metres of facade in one tower texture tile (24 floors of 4 m, 32 bays of 1.5 m)
 
 /** Box with UVs in metres / tile, so one tiling texture keeps the same scale everywhere. */
@@ -117,8 +121,18 @@ function* layoutStreet() {
   // ground, road, pavements, kerbs, crossing
   add('ground', plane(2400, 2400), mtx(0, -E - 0.03, -900, -Math.PI / 2));
   add('road', plane(ROAD.right - ROAD.left, ROAD_LEN, 1, ROAD_LEN / 20), mtx((ROAD.left + ROAD.right) / 2, -E, -ROAD_LEN / 2 + 2, -Math.PI / 2));
-  for (const [x0, x1] of [[FACADE.left, ROAD.left], [ROAD.right, FACADE.right]]) add('walk', plane(x1 - x0, ROAD_LEN, (x1 - x0) / 2, ROAD_LEN / 2), mtx((x0 + x1) / 2, WALK_Y, -ROAD_LEN / 2 + 2, -Math.PI / 2));
-  for (const x of [ROAD.left - 0.08, ROAD.right + 0.08]) add('kerb', metricBox(0.16, 0.16, ROAD_LEN, 3), mtx(x, -E + 0.08, -ROAD_LEN / 2 + 2));
+  // pavements and kerbs stop at the side street (motion.js JUNCTION), which crosses the street beyond the zebra crossing
+  const runs = [[2, JUNCTION.near], [JUNCTION.far, 2 - ROAD_LEN]];
+  for (const [za, zb] of runs) {
+    const len = za - zb, zc = (za + zb) / 2;
+    for (const [x0, x1] of [[FACADE.left, ROAD.left], [ROAD.right, FACADE.right]]) add('walk', plane(x1 - x0, len, (x1 - x0) / 2, len / 2), mtx((x0 + x1) / 2, WALK_Y, zc, -Math.PI / 2));
+    for (const x of [ROAD.left - 0.08, ROAD.right + 0.08]) add('kerb', metricBox(0.16, 0.16, len, 3), mtx(x, -E + 0.08, zc));
+  }
+  {
+    const zc = (JUNCTION.near + JUNCTION.far) / 2, d = JUNCTION.near - JUNCTION.far;
+    add('sideRoad', plane(26, d, 13, d / 2), mtx(ROAD.left - 13, -E + 0.002, zc, -Math.PI / 2));
+    add('sideRoad', plane(26, d, 13, d / 2), mtx(ROAD.right + 13, -E + 0.002, zc, -Math.PI / 2));
+  }
   for (let x = ROAD.left + 0.6; x < ROAD.right - 0.4; x += 1.0) add('zebra', plane(0.5, 3.4), mtx(x, -E + 0.004, -30, -Math.PI / 2));
   add('zebra', plane(3.3, 0.35), mtx(2.0, -E + 0.004, -27.6, -Math.PI / 2));
 
@@ -136,7 +150,10 @@ function* layoutStreet() {
     const rotY = n > 0 ? Math.PI / 2 : -Math.PI / 2;
     let z = side < 0 ? -8 : -5;
     while (z > -250) {
-      const W = 10 + Math.floor(rnd() * 8);
+      let W = 10 + Math.floor(rnd() * 8);
+      // the side street leaves a gap in both rows of buildings
+      if (z <= JUNCTION.near && z > JUNCTION.far) z = JUNCTION.far;
+      else if (z > JUNCTION.near && z - W < JUNCTION.near) { if (z - JUNCTION.near >= 6) W = z - JUNCTION.near; else z = JUNCTION.far; }
       const floors = 3 + Math.floor(rnd() * 4);
       const style = Math.floor(rnd() * 3);
       const H = SHOP_H + floors * FLOOR_H + 0.7, D = 14, cz = z - W / 2;
@@ -194,8 +211,11 @@ function* layoutStreet() {
   }
 
   yield;
-  // date palms
+  // date palms. Every frond keeps its crown point and palm number, so the fronds can sway about the crown (motion.js).
+  const sway = { frond: [], dead: [] };
+  let palmNo = 0;
   const palm = (x, z, h, seed) => {
+    const k = palmNo++;
     const r = seeded(seed);
     // each trunk leans a little its own way and each crown has its own size and number of fronds
     const tm = mtx(x, WALK_Y + h / 2, z, (r() - 0.5) * 0.09, r() * 6, (r() - 0.5) * 0.09, 1, h, 1);
@@ -206,17 +226,23 @@ function* layoutStreet() {
       const m = new THREE.Matrix4().makeRotationY((i / nf) * Math.PI * 2 + r() * 0.5)
         .multiply(new THREE.Matrix4().makeRotationZ(-0.15 + r() * 0.6 - (i % 3) * 0.12)).multiply(new THREE.Matrix4().makeRotationX((r() - 0.5) * 0.6)).multiply(S);
       m.setPosition(tp.x, tp.y, tp.z); put('frond', m);
+      sway.frond.push({ k, j: i, p: tp.clone() });
     }
     for (let i = 0, nd = 3 + Math.floor(r() * 5); i < nd; i++) {
       const m = new THREE.Matrix4().makeRotationY(i * 1.3 + r()).multiply(new THREE.Matrix4().makeRotationZ(-1.05 - r() * 0.3));
       m.setPosition(tp.x, tp.y - 0.3, tp.z); put('dead', m.scale(new THREE.Vector3(0.7, 0.7, 0.7)));
+      sway.dead.push({ k, j: i + 40, p: tp.clone() });
     }
   };
   const pr = seeded(4242);
   for (let i = 0; i < 9; i++) {
     const gap = i > 0 && pr() < 0.12; // the odd missing tree
-    if (!gap) palm(-5.3 + (pr() - 0.5) * 0.3, -22 - i * 24 + (pr() - 0.5) * 6, 5.9 + pr() * 2.2, 100 + i);
-    palm(6.6 + (pr() - 0.5) * 0.3, -11 - i * 24 + (pr() - 0.5) * 6, 6.0 + pr() * 2.3, 200 + i);
+    // (no palm in the mouth of the side street)
+    const clear = (z) => z > JUNCTION.near + 1.5 || z < JUNCTION.far - 1.5;
+    const zl = -22 - i * 24 + (pr() - 0.5) * 6, xl = -5.3 + (pr() - 0.5) * 0.3, hl = 5.9 + pr() * 2.2;
+    if (!gap && clear(zl)) palm(xl, zl, hl, 100 + i);
+    const xr = 6.6 + (pr() - 0.5) * 0.3, zr = -11 - i * 24 + (pr() - 0.5) * 6, hr = 6.0 + pr() * 2.3;
+    if (clear(zr)) palm(xr, zr, hr, 200 + i);
   }
 
   yield;
@@ -254,8 +280,7 @@ function* layoutStreet() {
   roof.moveTo(-0.66, 1.41); roof.quadraticCurveTo(-0.58, 1.455, -0.4, 1.455); roof.lineTo(0.2, 1.455); roof.quadraticCurveTo(0.34, 1.45, 0.4, 1.41);
   const ext = (shape, width, bevel) => { const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -(width - bevel * 2) / 2); g.clearGroups(); return g; };
   const carGeo = { body: ext(body, 1.8, 0.07), gh: ext(gh, 1.52, 0.05), roof: ext(roof, 1.46, 0.02) };
-  const carLights = [];
-  const car = (x, z, paint, dir, moving, [sl, sh, sw] = [1, 1, 1]) => { // dir −1: drives away (front towards −z); +1: oncoming
+  const car = (x, z, paint, dir, [sl, sh, sw] = [1, 1, 1]) => { // parked cars (still); dir −1: front towards −z
     const m = mtx(x, -E, z, 0, dir < 0 ? Math.PI / 2 : -Math.PI / 2, 0, sl, sh, sw);
     add(`paint${paint}`, carGeo.body, m);
     add(`paint${paint}`, carGeo.roof, m);
@@ -270,35 +295,38 @@ function* layoutStreet() {
       put('rim', mtx(p.x + Math.sign(p.x - x) * 0.01, p.y, p.z, 0, 0, Math.PI / 2));
     }
     put('blob', mtx(x, -E + 0.012, z, -Math.PI / 2, 0, 0, 2.3 * sw, 5.0 * sl, 1));
-    if (moving) for (const s of [-1, 1]) carLights.push(dir > 0 ? { p: new THREE.Vector3(x + s * 0.62 * sw, -E + 0.66 * sh, z + 2.36 * sl), head: true } : { p: new THREE.Vector3(x + s * 0.64 * sw, -E + 0.78 * sh, z + 2.38 * sl), head: false });
   };
-  const HATCH = [0.84, 1.02, 0.97], SUV = [1.04, 1.2, 1.07];
-  car(2.15, -24, 0, -1, true); car(2.1, -52, 2, -1, true, SUV); car(-0.95, -40, 1, 1, true, HATCH); car(-0.9, -84, 3, 1, true);
-  car(4.55, -36, 4, -1, false, HATCH); car(4.6, -62, 0, -1, false, SUV); car(-3.35, -47, 3, -1, false); car(-3.3, -72, 1, -1, false, HATCH); car(4.55, -96, 2, -1, false, SUV);
+  car(4.55, -49, 4, -1, CAR_BODIES[1]); car(4.6, -62, 0, -1, CAR_BODIES[2]); car(-3.35, -47, 3, -1, CAR_BODIES[0]); car(-3.3, -72, 1, -1, CAR_BODIES[1]); car(4.55, -96, 2, -1, CAR_BODIES[2]);
+  // the moving cars (motion.js) share one car model, drawn as instances and posed every motion frame
+  const I4 = new THREE.Matrix4();
+  const one = (g) => mergePlaced([[g, I4]]);
+  const wheelsOf = (r, w, off) => mergePlaced([[1.45, 0.8], [-1.45, 0.8], [1.45, -0.8], [-1.45, -0.8]].map(([wx, wz]) => [keep(`w${r}`, () => new THREE.CylinderGeometry(r, r, w, 22)), mtx(wx, 0.33, wz + Math.sign(wz) * off, Math.PI / 2, 0, 0)]));
+  const carModel = {
+    paint: mergePlaced([[carGeo.body, I4], [carGeo.roof, I4]]),
+    glass: one(carGeo.gh),
+    head: mergePlaced([-1, 1].map((s) => [box(0.08, 0.13, 0.34, 2.3, 0.66, s * 0.62), I4])),
+    tail: mergePlaced([-1, 1].map((s) => [box(0.08, 0.13, 0.34, -2.32, 0.78, s * 0.64), I4])),
+    tyres: wheelsOf(0.33, 0.23, 0),
+    rims: wheelsOf(0.2, 0.24, 0.01),
+  };
 
   yield;
-  // people on the pavements (simple standing / walking figures, deterministic): a long robe, or trousers and a shirt;
-  // each has its own height, heading and colours (c = index into the palettes in buildStreet)
-  const people = [];
-  const hr = seeded(7031);
-  for (let i = 0; i < 16; i++) {
-    const side = i % 2 ? 1 : -1;
-    const x = side < 0 ? FACADE.left + 1.4 + hr() * 2.6 : FACADE.right - 1.4 - hr() * 2.6;
-    const z = -13 - i * 5.2 - hr() * 4;
-    const k = 0.92 + hr() * 0.16, ry = hr() * Math.PI * 2, robe = hr() < 0.45, stride = (hr() - 0.5) * 0.5;
-    const up = new THREE.Vector3(0, 1, 0), base = new THREE.Vector3(x, WALK_Y, z);
-    const P0 = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyAxisAngle(up, ry).add(base);
-    const at = (v, rx = 0, sy = 1) => mtx(v.x, v.y, v.z, rx, ry, 0, 1, sy, 1);
-    const rc = hr() < 0.55 ? 0 : 1;
-    if (robe) { people.push({ part: 'robe', m: at(P0(0, 0.72 * k, 0), 0, k), c: rc }); people.push({ part: 'robeTop', m: at(P0(0, 1.3 * k, 0), 0, k * 0.7), c: rc }); }
-    else {
-      const legC = Math.floor(hr() * 3);
-      for (const sd of [-1, 1]) people.push({ part: 'leg', m: at(P0(sd * 0.09, 0.43 * k, 0), sd * stride, k), c: legC });
-      people.push({ part: 'torso', m: at(P0(0, 1.18 * k, 0), 0, k), c: 2 + Math.floor(hr() * 5) });
-    }
-    people.push(robe ? { part: 'headCover', m: at(P0(0, 1.63 * k, 0)), c: rc } : { part: 'head', m: at(P0(0, 1.62 * k, 0.01)), c: Math.floor(hr() * 3) });
-    put('blob', mtx(x, WALK_Y + 0.012, z, -Math.PI / 2, 0, 0, 0.7, 0.7, 1));
-  }
+  // people (motion.js PEOPLE): one set of body-part shapes, posed every motion frame (see posePeople in buildStreet)
+  const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg);
+  const figure = {
+    // ellipsoids (head, hair, head cover, hands): unit sphere scaled per part
+    round: new THREE.SphereGeometry(1, 14, 10),
+    // limbs and neck: a capsule 1 long (end to end) and 1 thick, hanging down from its joint at the origin
+    limb: new THREE.CapsuleGeometry(0.5, 1, 4, 10).scale(1, 0.5, 1).translate(0, -0.5, 0),
+    // torso, hip to shoulder line (unit height), shaped by a lathe: hips, waist, chest, shoulders, rounded top
+    torso: lathe([[0, 0], [0.84, 0], [0.86, 0.12], [0.78, 0.42], [0.9, 0.72], [0.98, 0.86], [0.86, 0.96], [0.5, 1], [0, 1]]),
+    // a long robe (thobe or abaya), shoulders to ankles (unit height), flaring a little towards the hem
+    robe: lathe([[0, 1], [0.5, 1], [0.86, 0.97], [0.98, 0.86], [0.92, 0.6], [0.98, 0.3], [1.12, 0], [0, 0]]),
+    // the back drape of a head cover (ghutra / scarf), from the crown down to the shoulders
+    drape: lathe([[0.95, 1], [1.05, 0.55], [1.25, 0]], 14),
+    // shoe: a small rounded box, toe towards −z
+    foot: new RoundedBoxGeometry(1, 1, 1, 2, 0.3),
+  };
 
   // the cafe terrace ends in a planter with a low hedge, between the table and the street (about 4 m from the eye)
   add('planter', metricBox(16, 0.5, 0.5, 3), mtx(0.6, -E + 0.25, -3.9));
@@ -318,8 +346,12 @@ function* layoutStreet() {
   for (const [name, list] of parts) { merged.set(name, mergePlaced(list)); for (const [g] of list) used.add(g); yield; }
   for (const g of used) g.dispose();
   return {
-    merged, inst, windows, lamps, signal, carLights, people,
-    dispose() { for (const g of merged.values()) g.dispose(); merged.clear(); },
+    merged, inst, windows, lamps, signal, sway, carModel, figure,
+    dispose() {
+      for (const g of merged.values()) g.dispose();
+      merged.clear();
+      for (const g of [...Object.values(carModel), ...Object.values(figure)]) g.dispose();
+    },
   };
 }
 
@@ -514,6 +546,7 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
   const M = {
     ground: std({ color: col('#b3a38a'), roughness: 1 }),
     road: std({ map: tx.road, roughness: 0.92 }),
+    sideRoad: std({ color: col('#57585a'), map: tx.stucco, roughness: 0.95 }),
     walk: std({ map: tx.pavers, roughness: 0.88 }),
     kerb: std({ color: col('#cfcac0'), map: tx.stucco, roughness: 0.8 }),
     zebra: std({ color: col('#e9e7e0'), roughness: 0.75 }),
@@ -546,7 +579,7 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
     M[`awning${i}`] = std({ map: t, roughness: 0.95, side: THREE.DoubleSide });
   }
   for (let i = 0; i < N_PAINT; i++) M[`paint${i}`] = std({ color: col(P.cars[i % P.cars.length]), roughness: 0.28, metalness: 0.55, envMapIntensity: 1.2 });
-  const SHADOWS = { hedge: [0, 1], planter: [0, 1], planterCap: [0, 1], tower: [0, 0], ground: [0, 1], road: [0, 1], walk: [0, 1], zebra: [0, 1], kerb: [1, 1], signalOff: [0, 0], signalGo: [0, 0], lampLens: [0, 0], headLamp: [0, 0], tailLamp: [0, 0] };
+  const SHADOWS = { hedge: [0, 1], planter: [0, 1], planterCap: [0, 1], tower: [0, 0], ground: [0, 1], road: [0, 1], sideRoad: [0, 1], walk: [0, 1], zebra: [0, 1], kerb: [1, 1], signalOff: [0, 0], signalGo: [0, 0], lampLens: [0, 0], headLamp: [0, 0], tailLamp: [0, 0] };
   for (const [name, g] of L.merged) {
     const [cast, receive] = SHADOWS[name] || [1, 1];
     scene.add(kit.mesh(g, M[name], { cast: !!cast, receive: !!receive, shared: true }));
@@ -566,27 +599,13 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
     g.computeVertexNormals();
     return kit.geo(g);
   })();
-  I('frond', frondGeo, std({ map: tx.frond, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75 }), { cast: true });
-  I('dead', frondGeo, std({ map: tx.frond, color: col('#b88f5a'), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95 }), { cast: true });
+  const frondMat = std({ map: tx.frond, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75 });
+  const deadMat = std({ map: tx.frond, color: col('#b88f5a'), alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.95 });
+  const fronds = L.inst.frond ? kit.instances(frondGeo, frondMat, L.inst.frond, { cast: true }) : null;
+  const dead = L.inst.dead ? kit.instances(frondGeo, deadMat, L.inst.dead, { cast: true }) : null;
+  for (const im of [fronds, dead]) if (im) scene.add(im);
   I('tyre', kit.geo(new THREE.CylinderGeometry(0.33, 0.33, 0.23, 22)), std({ color: col('#141516'), roughness: 0.85 }), { cast: true });
   I('rim', kit.geo(new THREE.CylinderGeometry(0.2, 0.2, 0.24, 14)), std({ color: col('#b9bdc1'), roughness: 0.25, metalness: 0.9 }));
-  { // people: one instanced mesh per body part, coloured per person
-    const PAL = {
-      robe: ['#f1efe9', '#1d1d22'], robeTop: ['#f1efe9', '#1d1d22'], headCover: ['#ecebe6', '#1d1d22'], leg: ['#2b2f38', '#5b5246', '#30425e'],
-      torso: ['#e8e4dc', '#8a3b2a', '#2f5d7c', '#c9a46a', '#4b5a3b', '#7a7f86', '#d9d4ca'], head: ['#c89a78', '#8d5f43', '#e0b79a'],
-    };
-    const GEO = {
-      robe: new THREE.CylinderGeometry(0.17, 0.26, 1.44, 12), leg: new THREE.CapsuleGeometry(0.075, 0.72, 4, 8),
-      torso: new THREE.CapsuleGeometry(0.19, 0.42, 4, 10), head: new THREE.SphereGeometry(0.115, 14, 10),
-      robeTop: new THREE.CapsuleGeometry(0.19, 0.42, 4, 10), headCover: new THREE.SphereGeometry(0.125, 14, 10),
-    };
-    for (const part of Object.keys(GEO)) {
-      const list = L.people.filter((q) => q.part === part);
-      if (!list.length) { GEO[part].dispose(); continue; }
-      const colors = list.map((q) => col(PAL[part][part === 'torso' ? q.c - 2 : q.c]));
-      scene.add(kit.instances(kit.geo(GEO[part]), std({ color: col('#ffffff'), roughness: part === 'head' ? 0.6 : 0.9 }), list.map((q) => q.m), { cast: true, receive: true, colors }));
-    }
-  }
   I('blob', unit, kit.basic({ map: tx.blob, transparent: true, depthWrite: false, opacity: night ? 0.55 : 0.7 }));
   if (P.windowsLit) { // after dark some rooms are lit, each lamp a little different
     const lit = L.windows.filter((w) => w.r < (night ? 0.38 : 0.22));
@@ -597,10 +616,203 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
     scene.add(kit.instances(unit, kit.basic({ map: tx.pool, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: night ? 0.34 : 0.16 }), pools));
     for (const lp of L.lamps) lights.push({ position: lp.head.clone(), color: [1.0, 0.8, 0.55], intensity: night ? 1 : 0.55, coreDeg: 0.16 });
   }
+  if (dark) lights.push({ position: L.signal.clone(), color: [0.25, 1, 0.6], intensity: night ? 0.7 : 0.4, coreDeg: 0.1 });
+
+  // ---------- things that move (motion.js): cars, people, palm fronds; posed by animate(t) ----------
+  // Moving parts never cast into the shadow maps (those are drawn once, for the still street); each has its own soft
+  // contact shadow that moves with it. Their instances are re-posed every motion frame, so they are never culled.
+  const moving = (geo, mat, count, colors = null) => {
+    const im = new THREE.InstancedMesh(geo, mat, Math.max(1, count));
+    im.count = count; im.frustumCulled = false; im.receiveShadow = true;
+    if (colors) colors.forEach((c, i) => im.setColorAt(i, c));
+    kit.track(im); scene.add(im);
+    return im;
+  };
+  const NC = MOVING_CARS.length;
+  const car = {
+    paint: moving(L.carModel.paint, std({ color: col('#ffffff'), roughness: 0.28, metalness: 0.55, envMapIntensity: 1.2 }), NC, MOVING_CARS.map((c) => col(P.cars[c.paint % P.cars.length]))),
+    glass: moving(L.carModel.glass, M.carGlass, NC),
+    head: moving(L.carModel.head, M.headLamp, NC),
+    tail: moving(L.carModel.tail, M.tailLamp, NC),
+    tyres: moving(L.carModel.tyres, std({ color: col('#141516'), roughness: 0.85 }), NC),
+    rims: moving(L.carModel.rims, std({ color: col('#b9bdc1'), roughness: 0.25, metalness: 0.9 }), NC),
+  };
+  // Car lamps after dark: the lamps facing the viewer (head lamps of oncoming cars, tail lamps of cars driving away) are
+  // halo sources for the optics, exactly like the still lamps; oncoming head lamps also light the road ahead of them.
+  const ONCOMING = MOVING_CARS.map((c) => LANES[c.lane].dir > 0);
+  const oncoming = (c) => ONCOMING[MOVING_CARS.indexOf(c)];
+  const carLamps = [];
   if (dark) {
-    lights.push({ position: L.signal.clone(), color: [0.25, 1, 0.6], intensity: night ? 0.7 : 0.4, coreDeg: 0.1 });
-    for (const c of L.carLights) lights.push(c.head ? { position: c.p.clone(), color: [1, 0.97, 0.9], intensity: night ? 1.4 : 0.8, coreDeg: 0.22 } : { position: c.p.clone(), color: [1, 0.12, 0.08], intensity: night ? 0.5 : 0.3, coreDeg: 0.14 });
+    MOVING_CARS.forEach((c, i) => {
+      for (const s of [-1, 1]) {
+        const lt = oncoming(c)
+          ? { position: new THREE.Vector3(), color: [1, 0.97, 0.9], intensity: night ? 1.4 : 0.8, coreDeg: 0.22 }
+          : { position: new THREE.Vector3(), color: [1, 0.12, 0.08], intensity: night ? 0.5 : 0.3, coreDeg: 0.14 };
+        lights.push(lt); carLamps.push({ i, s, lt, full: lt.intensity, on: ONCOMING[i] });
+      }
+    });
   }
+  const beams = dark ? moving(unit, kit.basic({ map: tx.pool, color: col('#fff4e2'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: night ? 0.3 : 0.12 }), MOVING_CARS.filter(oncoming).length) : null;
+  if (beams) beams.receiveShadow = false;
+
+  // people: every figure from the same few shapes, coloured per person (clothes, skin, hair)
+  const SKIN = ['#c89a78', '#8d5f43', '#e0b79a'], HAIR = ['#1b1612', '#3a2a1e', '#5a5550'];
+  const ROBES = ['#f1efe9', '#e9e3d6', '#1d1d22', '#26282e'], COVERS = ['#efeee9', '#f2efe6', '#1d1d22', '#26282e'];
+  const SHIRTS = ['#e8e4dc', '#8a3b2a', '#2f5d7c', '#c9a46a', '#4b5a3b', '#7a7f86', '#d9d4ca'], TROUSERS = ['#2b2f38', '#5b5246', '#30425e', '#8a8170'], SHOES = ['#1a1a1c', '#6b5240'];
+  const parts = { round: [], limb: [], torso: [], robe: [], drape: [], foot: [] }; // colours per instance, in pose order
+  for (const p of PEOPLE) {
+    const skin = col(SKIN[p.skin]), c = p.cloth;
+    const robe = col(ROBES[c % 4]), cover = col(COVERS[c % 4]);
+    const shirt = col(SHIRTS[c % 7]), trousers = col(TROUSERS[(c >> 3) % 4]), shoe = col(SHOES[(c >> 5) % 2]);
+    const sleeve = p.robe ? robe : shirt;
+    parts.round.push(skin, p.robe ? cover : col(HAIR[p.hair])); // head, hair or head cover
+    parts.limb.push(skin); // neck
+    for (let j = 0; j < 2; j++) { parts.limb.push(sleeve, sleeve); parts.round.push(skin); } // upper arm, forearm, hand
+    if (p.robe) { parts.robe.push(robe); parts.drape.push(cover); } else parts.torso.push(shirt);
+    for (let j = 0; j < 2; j++) { if (!p.robe) parts.limb.push(trousers, trousers); parts.foot.push(shoe); } // thigh, shin, shoe
+  }
+  const fig = {};
+  for (const k of Object.keys(parts)) fig[k] = moving(L.figure[k], std({ color: col('#ffffff'), roughness: k === 'round' ? 0.7 : 0.88 }), parts[k].length, parts[k]);
+  const blobs = moving(unit, kit.basic({ map: tx.blob, transparent: true, depthWrite: false, opacity: night ? 0.5 : 0.62 }), NC + PEOPLE.length);
+  blobs.receiveShadow = false;
+
+  const B = new THREE.Matrix4(), J = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), m = new THREE.Matrix4();
+  const qy = new THREE.Quaternion(), qf = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const idx = {};
+  const set = (k, mm) => fig[k].setMatrixAt(idx[k]++, mm);
+  // a limb hanging from joint (x, y, z) of the figure, swung forward by angle a (radians), length l, thickness d;
+  // returns the far joint (y, z)
+  // (the far joint goes into the scratch pair `jt`: posing allocates nothing per frame)
+  const jt = [0, 0];
+  const limb = (k, x, y, z, a, l, d) => {
+    m.copy(B).multiply(J.makeTranslation(x, y, z)).multiply(R.makeRotationX(a)).multiply(S.makeScale(d, l, d)); set(k, m);
+    jt[0] = y - l * Math.cos(a); jt[1] = z - l * Math.sin(a);
+    return jt;
+  };
+  const blob = (n, x, y, z, sx, sz) => { m.compose(v.set(x, y, z), qf, sc.set(sx, sz, 1)); blobs.setMatrixAt(n, m); };
+  // Proportions of a 1.75 m figure, scaled to each stature: hip joints 0.93 m, shoulders 1.43 m, head 0.22 m tall.
+  const LEG = [0.44, 0.42];
+  const SIDES = [-1, 1]; // left, right
+  const FIG_KEYS = Object.keys(fig), CAR_KEYS = Object.keys(car);
+  const q = {}, at = {}, th = [0, 0], kn = [0, 0];
+  function posePeople(t) {
+    for (let n = 0; n < FIG_KEYS.length; n++) idx[FIG_KEYS[n]] = 0;
+    for (let i = 0; i < PEOPLE.length; i++) {
+      const p = PEOPLE[i];
+      personAt(i, t, q);
+      const k = p.height / 1.75;
+      const s = Math.sin(2 * Math.PI * q.phase), c = Math.cos(2 * Math.PI * q.phase), w = q.swing;
+      th[0] = 0.42 * s * w; th[1] = -0.42 * s * w; // thighs (left, right)
+      kn[0] = w * (0.08 + 0.55 * Math.max(0, c)); kn[1] = w * (0.08 + 0.55 * Math.max(0, -c)); // the swinging leg bends at the knee
+      const ext0 = LEG[0] * Math.cos(th[0]) + LEG[1] * Math.cos(th[0] - kn[0]), ext1 = LEG[0] * Math.cos(th[1]) + LEG[1] * Math.cos(th[1] - kn[1]);
+      const drop = LEG[0] + LEG[1] - Math.max(ext0, ext1); // the standing foot stays on the ground
+      const ground = q.z < JUNCTION.near && q.z > JUNCTION.far ? -E : WALK_Y; // crossing the side street: road level
+      B.compose(v.set(q.x + q.sway, ground - drop * k, q.z), qy.setFromAxisAngle(Y, q.heading), sc.set(k, k, k));
+      m.copy(B).multiply(J.makeTranslation(0, 1.64, 0)).multiply(S.makeScale(0.078, 0.112, 0.095)); set('round', m); // head
+      if (p.robe) m.copy(B).multiply(J.makeTranslation(0, 1.665, 0.008)).multiply(S.makeScale(0.094, 0.122, 0.106)); // head cover
+      else m.copy(B).multiply(J.makeTranslation(0, 1.672, 0.012)).multiply(S.makeScale(0.082, 0.096, 0.098)); // hair
+      set('round', m);
+      limb('limb', 0, 1.57, 0.005, 0, 0.12, 0.1); // neck
+      // arms swing against the legs; the elbow bends a little more on the forward swing
+      for (let j = 0; j < 2; j++) {
+        const sx = SIDES[j], fwd = j ? -s : s;
+        const sh = -0.32 * fwd * w;
+        limb('limb', sx * 0.19, 1.43, 0, sh, 0.29, 0.092);
+        const ey = jt[0], ez = jt[1];
+        const fa = sh + 0.18 + 0.22 * w * Math.max(0, -fwd);
+        limb('limb', sx * 0.195, ey, ez, fa, 0.25, 0.076);
+        const wy = jt[0], wz = jt[1];
+        m.copy(B).multiply(J.makeTranslation(sx * 0.195, wy - 0.045 * Math.cos(fa), wz - 0.045 * Math.sin(fa))).multiply(R.makeRotationX(fa)).multiply(S.makeScale(0.038, 0.07, 0.03));
+        set('round', m); // hand
+      }
+      if (p.robe) {
+        m.copy(B).multiply(J.makeTranslation(0, 0.07, 0)).multiply(S.makeScale(0.2, 1.43, 0.135)); set('robe', m);
+        m.copy(B).multiply(J.makeTranslation(0, 1.36, 0.03)).multiply(S.makeScale(0.1, 0.32, 0.098)); set('drape', m);
+      } else {
+        m.copy(B).multiply(J.makeTranslation(0, 0.86, 0)).multiply(S.makeScale(0.19, 0.64, 0.112)); set('torso', m);
+      }
+      // legs (under a robe only the shoes show) and shoes
+      for (let j = 0; j < 2; j++) {
+        const sx = SIDES[j], sa = th[j] - kn[j];
+        let ay, az;
+        if (!p.robe) {
+          limb('limb', sx * 0.088, 0.93, 0, th[j], LEG[0], 0.14);
+          limb('limb', sx * 0.09, jt[0], jt[1], sa, LEG[1], 0.106);
+          ay = jt[0]; az = jt[1];
+        } else {
+          ay = 0.93 - LEG[0] * Math.cos(th[j]) - LEG[1] * Math.cos(sa);
+          az = -LEG[0] * Math.sin(th[j]) - LEG[1] * Math.sin(sa);
+        }
+        const fa = Math.max(-0.35, Math.min(0.5, sa * 0.6));
+        m.copy(B).multiply(J.makeTranslation(sx * 0.09, ay - 0.035, az)).multiply(R.makeRotationX(fa)).multiply(J.makeTranslation(0, 0, -0.06)).multiply(S.makeScale(0.096, 0.07, 0.25));
+        set('foot', m);
+      }
+      blob(NC + i, q.x + q.sway, ground + 0.012, q.z, 0.75, 0.75);
+    }
+    for (let n = 0; n < FIG_KEYS.length; n++) fig[FIG_KEYS[n]].instanceMatrix.needsUpdate = true;
+  }
+
+  const carM = MOVING_CARS.map(() => new THREE.Matrix4()), qb = new THREE.Quaternion();
+  // Lamp halos are drawn over the picture (no depth test), so a lamp is faded out where the car itself cannot be seen:
+  // in the side street behind the corner buildings (the line from the viewer past the corner, CORNER_FADE m wide) and
+  // over the last ROUTE_FADE m at the far end of a route, where cars appear and disappear in the haze.
+  const CORNER_FADE = 1.2, ROUTE_FADE = 30;
+  const lampVis = (x, z) => {
+    let f = Math.min(1, Math.max(0, (z - FAR_Z) / ROUTE_FADE));
+    if (z > JUNCTION.far && z < JUNCTION.near + 0.5) { // in the side street: hidden beyond the corner building's edge
+      const edge = (x < 0 ? -FACADE.left : FACADE.right) * (-z / -JUNCTION.near);
+      f *= Math.min(1, Math.max(0, (edge - Math.abs(x)) / CORNER_FADE));
+    }
+    return f;
+  };
+  function poseCars(t) {
+    let beam = 0;
+    for (let i = 0; i < NC; i++) {
+      const c = MOVING_CARS[i], body = CAR_BODIES[c.body], sl = body[0], sh = body[1], sw = body[2];
+      carAt(i, t, at);
+      m.compose(v.set(at.x, -E, at.z), qy.setFromAxisAngle(Y, at.yaw), sc.set(sl, sh, sw));
+      for (let n = 0; n < CAR_KEYS.length; n++) car[CAR_KEYS[n]].setMatrixAt(i, m);
+      carM[i].copy(m);
+      // contact shadow: 2.3 m x 5 m along the car's heading
+      blobs.setMatrixAt(i, J.makeTranslation(at.x, -E + 0.012, at.z).multiply(R.makeRotationY(Math.atan2(-at.fx, -at.fz))).multiply(S.makeRotationX(-Math.PI / 2)).multiply(B.makeScale(2.3 * sw, 5.0 * sl, 1)));
+      if (beams && at.oncoming) { // the lit patch of road ahead of an oncoming car, along its heading
+        const ahead = 2.3 * sl + 6.5;
+        m.compose(v.set(at.x + at.fx * ahead, -E + 0.016, at.z + at.fz * ahead), qb.setFromAxisAngle(Y, Math.atan2(-at.fx, -at.fz)).multiply(qf), sc.set(3.4, 11, 1));
+        beams.setMatrixAt(beam++, m);
+      }
+    }
+    for (let n = 0; n < CAR_KEYS.length; n++) car[CAR_KEYS[n]].instanceMatrix.needsUpdate = true;
+    if (beams) beams.instanceMatrix.needsUpdate = true;
+    // lamps facing the viewer: head lamps of oncoming cars, tail lamps of cars driving away (car model coordinates)
+    for (let n = 0; n < carLamps.length; n++) {
+      const cl = carLamps[n], lt = cl.lt;
+      if (cl.on) lt.position.set(2.36, 0.66, cl.s * 0.62); else lt.position.set(-2.38, 0.78, cl.s * 0.64);
+      lt.position.applyMatrix4(carM[cl.i]);
+      lt.intensity = cl.full * lampVis(lt.position.x, lt.position.z);
+    }
+  }
+
+  const SWAYING = [[fronds, L.inst.frond, L.sway.frond], [dead, L.inst.dead, L.sway.dead]].filter((g) => g[0]);
+  function poseFronds(t) {
+    for (let g = 0; g < SWAYING.length; g++) {
+      const im = SWAYING[g][0], base = SWAYING[g][1], list = SWAYING[g][2];
+      for (let n = 0; n < list.length; n++) {
+        const f = list[n], a = swayAt(f.k, f.j, t);
+        m.makeTranslation(f.p.x, f.p.y, f.p.z).multiply(R.makeRotationZ(a)).multiply(J.makeTranslation(-f.p.x, -f.p.y, -f.p.z)).multiply(base[n]);
+        im.setMatrixAt(n, m);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    }
+  }
+  /** Pose everything that moves for scene time t (seconds). Pure in t: the same t always gives the same pose. */
+  function animate(t) {
+    poseCars(t);
+    posePeople(t);
+    poseFronds(t);
+    blobs.instanceMatrix.needsUpdate = true;
+  }
+  animate(0);
 
   // ---------- overhead direction sign: the far reading target (size and place as before) ----------
   const sign = new THREE.Group();
@@ -626,5 +838,5 @@ export function buildStreet(kit, P, T, { lighting, detail }) {
   sign.position.set(0.6, -E + 5.0, -15);
   scene.add(sign);
 
-  return { scene, lights, target };
+  return { scene, lights, target, animate };
 }

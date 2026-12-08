@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "name": "lens lab: initial motion state",
+      "ok": true,
+      "actual": "{\"label\":\"Pause scene motion\",\"pressed\":null,\"cls\":\"vsim-motion\",\"rm\":false,\"txt\":\"\"}"
+    },
+    {
+      "name": "lens lab: tap motion button toggles label",
+      "ok": true,
+      "actual": "Pause scene motion -> Play scene motion -> Pause scene motion"
+    },
+    {
+      "name": "lens lab: Compare toggles",
+      "ok": true,
+      "actual": "false -> true -> false, overflow 0"
+    }
+  ],
+  "errors": []
+}

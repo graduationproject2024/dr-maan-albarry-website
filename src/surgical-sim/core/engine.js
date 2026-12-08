@@ -14,11 +14,13 @@ import { createAdaptiveQuality, observeVisibility } from '../../cataract-sim/per
 import * as lib from '../anatomy/build.js';
 import * as geo from '../anatomy/geometry.js';
 import { createMaterials, disposeMaterials } from '../anatomy/materials.js';
+import { CATALOGUE } from '../anatomy/instruments.js';
+import { createPreview } from './preview.js';
 import { createOrbit } from './orbit.js';
 import { createShell } from '../ui/shell.js';
 import { contentHash } from '../../sim-review/core.js';
 
-export const ENGINE_VERSION = 'ssim-engine-2026.11-r1';
+export const ENGINE_VERSION = 'ssim-engine-2026.12-r2';
 /** True on devices that report 2 GB of memory or less (Chrome / Android; other browsers report nothing). */
 export const lowMemory = () => typeof navigator !== 'undefined' && Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 2;
 
@@ -64,7 +66,15 @@ export async function mountEngine(host, def, opts = {}) {
   let raf = 0, last = 0, dirty = true, visible = true;
   const v3 = new THREE.Vector3();
 
+  // instruments named for a stage (def.tools[variant or '*'][stageId]) and for the whole technique, in stage order
+  const toolsOf = (i) => { const t = def.tools ? (def.tools[S.variant] || def.tools['*'] || {}) : {}; const st = stages[Math.max(0, i)]; return st ? (t[st.id] || []).filter((id) => CATALOGUE[id]) : []; };
+  const allTools = () => { const out = []; stages.forEach((_, i) => toolsOf(i).forEach((id) => { if (!out.includes(id)) out.push(id); })); return out; };
+  // the main scene's last frame stats (one object, updated in place; null until the first frame after a (re)start)
+  let mainInfo = null, previewFrames = 0;
+  const snapInfo = () => { const i = ctx.renderer.info; if (!mainInfo) mainInfo = { render: { calls: 0, triangles: 0 } }; mainInfo.render.calls = i.render.calls; mainInfo.render.triangles = i.render.triangles; };
+  const drawnTool = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
   const view = () => ({
+    tools: toolsOf(Math.max(0, S.index)), allTools: allTools(), catalogue: CATALOGUE,
     lang: S.lang, theme: S.theme, state: sm.state, playing: S.playing, index: Math.max(0, S.index), stages, progress: tl.progress,
     variant: S.variant, options: S.options, toggles: S.toggles, section: S.section, labels: S.labels, explore: S.explore, expanded: S.expanded, compare: S.compare,
     compareOn: !!def.compare && (!def.compare.variants || def.compare.variants.includes(S.variant)),
@@ -114,7 +124,7 @@ export async function mountEngine(host, def, opts = {}) {
         for (const sel of ['.ssim-viewtools', '.ssim-chip', '.ssim-details', '.ssim-hint']) { const el = shell.viewport.querySelector(sel); if (el) ro.observe(el); }
       }
       offs.push(track(canvas, 'webglcontextlost', (e) => { e.preventDefault(); sm.to('error'); shell.setNotice('lost'); }));
-      offs.push(track(canvas, 'webglcontextrestored', () => { shell.setNotice(null); sm.to(S.playing ? 'playing' : 'paused'); invalidate(); }));
+      offs.push(track(canvas, 'webglcontextrestored', () => { mainInfo = null; shell.setNotice(null); sm.to(S.playing ? 'playing' : 'paused'); invalidate(); }));
       resize();
       enterStage(0, true);
       applyTime();
@@ -124,6 +134,9 @@ export async function mountEngine(host, def, opts = {}) {
       sm.to('ready');
       shell.setLoading(false);
       invalidate();
+      // instruments and other parts first shown in later stages: their shaders are built in the background now, so a
+      // stage that brings an instrument in never stalls on a shader compile (the cataract simulator does the same)
+      setTimeout(() => { if (!S.destroyed && ctx) precompileScene(ctx.renderer, ctx.scene, ctx.camera, { hidden: true, alive: () => !S.destroyed && !!ctx }).then(() => invalidate()).catch(() => {}); }, 60);
       if (opts.autoplay) play();
     } catch (err) {
       console.warn('[surgical-sim] 3D view unavailable', err);
@@ -204,7 +217,7 @@ export async function mountEngine(host, def, opts = {}) {
     if (orbit.tick(dt)) busy = true;
     if (dirty || busy) {
       if (visible) {
-        ctx.renderer.render(ctx.scene, ctx.camera);
+        ctx.renderer.render(ctx.scene, ctx.camera); snapInfo();
         placeLabels();
         if (S.playing && S.quality === 'auto') quality.tick(now);
       }
@@ -378,11 +391,26 @@ export async function mountEngine(host, def, opts = {}) {
       case 'reset': S.compare = null; return reset();
       case 'compare': return compare(v);
       case 'close': emit('close'); return undefined;
+      case 'inspector': return inspector(v || {});
       default: return undefined;
     }
   }
 
+  // ---------- instrument inspector (3D preview through the viewer's own renderer: no second WebGL context) ----------
+  let preview = null;
+  function inspector(v) {
+    if (v.op === 'open') { pause(); if (ctx && model && v.canvas) { preview = preview || createPreview({ THREE, ctx, mats: model.mats, reducedMotion: reduced, restore: () => { if (ctx) { ctx.renderer.render(ctx.scene, ctx.camera); snapInfo(); } }, onRender: () => { previewFrames++; } }); preview.attach(v.canvas); } return undefined; }
+    if (!preview) return undefined;
+    if (v.op === 'show') preview.show(v.id);
+    else if (v.op === 'rotate') preview.rotate(v.dx || 0, v.dy || 0);
+    else if (v.op === 'zoom') preview.zoom(v.k || 1);
+    else if (v.op === 'close') { preview.dispose(); preview = null; invalidate(); }
+    return undefined;
+  }
+
   function teardown3D() {
+    if (preview) { preview.dispose(); preview = null; }
+    mainInfo = null;
     if (raf) cancelAnimationFrame(raf); raf = 0;
     if (ro) { ro.disconnect(); ro = null; }
     if (unobserve) { unobserve(); unobserve = null; }
@@ -416,7 +444,8 @@ export async function mountEngine(host, def, opts = {}) {
       showAnatomy: (id) => act('toggle', [id, true]),
       hideAnatomy: (id) => act('toggle', [id, false]),
       getState() {
-        const info = ctx ? ctx.renderer.info : null;
+        // the main scene's last frame (background shader warm-up and the inspector preview also use the renderer)
+        const info = ctx ? { render: (mainInfo || ctx.renderer.info).render, memory: ctx.renderer.info.memory } : null;
         return {
           procedure: def.slug, modelId: def.modelId, version: def.version, state: sm.state, playing: S.playing,
           variant: S.variant, stageIndex: Math.max(0, S.index), stageId: stages[Math.max(0, S.index)].id, stageCount: stages.length,
@@ -425,7 +454,21 @@ export async function mountEngine(host, def, opts = {}) {
           camera: orbit ? { ...orbit.spherical, target: orbit.target, moving: orbit.moving, preset: S.cam, stagePreset: stageCamera(), fit: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].fit || null : null, subject: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].subject || null : null, pad: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].pad ?? null : null, kind: S.cam && def.cameras[S.cam] ? def.cameras[S.cam].kind || null : null, fov: ctx ? ctx.camera.fov : null, userMoved: orbit.userMoved, ...orbit.limits, safe: { ...safe.safe }, view: [safe.w, safe.h] } : null,
           dpr: ctx ? ctx.renderer.getPixelRatio() : 0,
           render: info ? { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null,
-          probe: model && model.probe ? model.probe() : null
+          probe: model && model.probe ? model.probe() : null,
+          instruments: {
+            stage: toolsOf(Math.max(0, S.index)), procedure: allTools(),
+            visible: model && model.tools ? Object.keys(model.tools).filter((id) => drawnTool(model.tools[id].object)) : [],
+            // drawn instruments whose working tip (the object's origin) is inside the current camera frame
+            inView: model && model.tools && ctx ? Object.keys(model.tools).filter((id) => {
+              const o = model.tools[id].object;
+              if (!drawnTool(o)) return false;
+              o.updateWorldMatrix(true, false); ctx.camera.updateMatrixWorld();
+              const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).project(ctx.camera);
+              return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1;
+            }) : [],
+            preview: preview ? preview.state() : null,
+            previewFrames // every preview frame drawn so far (it must stop growing once the inspector closes)
+          }
         };
       },
       getReviewMetadata: () => reviewMetadata(def, S.variant),

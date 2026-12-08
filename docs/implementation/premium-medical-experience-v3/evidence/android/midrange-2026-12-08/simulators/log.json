@@ -1,0 +1,315 @@
+{
+  "label": "midrange-v3-2026-12-08",
+  "serial": "emulator-5556",
+  "startedAt": "2026-12-08T14:04:07.861Z",
+  "device": {
+    "android": "14",
+    "model": "sdk_gphone64_x86_64",
+    "chrome": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36"
+  },
+  "steps": [
+    {
+      "slug": "lens-implants",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "01-lens-implants-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "lens-implants",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.53 → 14.53",
+      "ok": true,
+      "shot": "02-lens-implants-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "lens-implants",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.71 → -0.78, scrollY 6789 → 6789",
+      "ok": true,
+      "shot": "03-lens-implants-swipe-sideways-on-the-model.jpg"
+    },
+    {
+      "slug": "lens-implants",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/6",
+      "ok": true,
+      "shot": "04-lens-implants-tap-next.jpg"
+    },
+    {
+      "slug": "lens-implants",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "05-lens-implants-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "lens-implants",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "06-lens-implants-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "07-icl-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.47 → 14.47",
+      "ok": true,
+      "shot": "08-icl-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.00 → -1.49, scrollY 5513 → 5513",
+      "ok": true,
+      "shot": "09-icl-swipe-sideways-on-the-model.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/7",
+      "ok": true,
+      "shot": "10-icl-tap-next.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "11-icl-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "icl",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "12-icl-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "13-laser-vision-correction-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.55 → 14.55",
+      "ok": true,
+      "shot": "14-laser-vision-correction-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.71 → -0.78, scrollY 6534 → 6534",
+      "ok": true,
+      "shot": "15-laser-vision-correction-swipe-sideways-on-the-mo.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/6",
+      "ok": true,
+      "shot": "16-laser-vision-correction-tap-next.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "17-laser-vision-correction-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "laser-vision-correction",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "18-laser-vision-correction-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "19-keratoconus-cxl-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.43 → 14.43",
+      "ok": true,
+      "shot": "20-keratoconus-cxl-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.71 → -0.78, scrollY 5726 → 5726",
+      "ok": true,
+      "shot": "21-keratoconus-cxl-swipe-sideways-on-the-model.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/5",
+      "ok": true,
+      "shot": "22-keratoconus-cxl-tap-next.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "23-keratoconus-cxl-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "keratoconus-cxl",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "24-keratoconus-cxl-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "25-corneal-transplant-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.62 → 14.62",
+      "ok": true,
+      "shot": "26-corneal-transplant-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.71 → -0.78, scrollY 6197 → 6197",
+      "ok": true,
+      "shot": "27-corneal-transplant-swipe-sideways-on-the-model.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/6",
+      "ok": true,
+      "shot": "28-corneal-transplant-tap-next.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "29-corneal-transplant-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "corneal-transplant",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "30-corneal-transplant-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "open and tap Start",
+      "expected": "viewer ready, one canvas",
+      "actual": "state=ready canvases=1 dpr=1",
+      "ok": true,
+      "shot": "31-intravitreal-injections-open-and-tap-start.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "tap Play, then Pause",
+      "expected": "time advances, then freezes",
+      "actual": "elapsed 14.67 → 14.67",
+      "ok": true,
+      "shot": "32-intravitreal-injections-tap-play-then-pause.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "swipe sideways on the model",
+      "expected": "the model turns; the page does not scroll away",
+      "actual": "theta 0.85 → -0.65, scrollY 6063.5 → 6063.5",
+      "ok": true,
+      "shot": "33-intravitreal-injections-swipe-sideways-on-the-mo.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "tap Next",
+      "expected": "stage 2",
+      "actual": "stage 4/6",
+      "ok": true,
+      "shot": "34-intravitreal-injections-tap-next.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "rotate to landscape",
+      "expected": "same stage, model and Play visible together, no overflow",
+      "actual": "stage 4 (was 4), 732x256, viewport 220px, overflow 0",
+      "ok": true,
+      "shot": "35-intravitreal-injections-rotate-to-landscape.jpg"
+    },
+    {
+      "slug": "intravitreal-injections",
+      "name": "full screen, then close",
+      "expected": "full screen fills the screen; close leaves no canvas",
+      "actual": "full=true, canvases after close=0",
+      "ok": true,
+      "shot": "36-intravitreal-injections-full-screen-then-close.jpg"
+    },
+    {
+      "slug": "site",
+      "name": "hardware Back",
+      "expected": "goes to the previous procedure page",
+      "actual": "/en/procedures/intravitreal-injections/ → /en/procedures/corneal-transplant/",
+      "ok": true,
+      "shot": "37-site-hardware-back.jpg"
+    }
+  ],
+  "errors": [],
+  "finishedAt": "2026-12-08T14:09:28.167Z",
+  "summary": {
+    "pass": 37,
+    "fail": 0,
+    "errors": 0
+  }
+}

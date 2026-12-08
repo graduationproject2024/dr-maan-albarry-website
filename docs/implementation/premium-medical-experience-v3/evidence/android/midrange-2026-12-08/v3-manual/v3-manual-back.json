@@ -1,0 +1,10 @@
+{
+  "results": [
+    {
+      "name": "gallery Back: fresh open then hardware Back",
+      "ok": false,
+      "actual": "h0=16 before={\"open\":true,\"hl\":17,\"st\":\"{\\\"y\\\":1547,\\\"galViewer\\\":\\\"gal1\\\"}\",\"url\":\"http://localhost:4174/en/gallery/\"} after={\"open\":true,\"hl\":17,\"st\":\"{\\\"y\\\":1547,\\\"galViewer\\\":\\\"gal1\\\"}\",\"url\":\"http://localhost:4174/en/gallery/\"}"
+    }
+  ],
+  "errors": []
+}

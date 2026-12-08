@@ -1,0 +1,26 @@
+{
+  "measuredAt": "2026-12-08T14:48:05.606Z",
+  "scenario": "home AR 390, Fast 3G + CPU 4x, fresh context per load, ABBA order",
+  "main": [
+    2540,
+    2188,
+    2420,
+    2392,
+    2448,
+    2124,
+    2164,
+    2396
+  ],
+  "v3": [
+    2152,
+    2372,
+    2408,
+    2440,
+    2092,
+    2196,
+    2152,
+    2116
+  ],
+  "medianMain": 2394,
+  "medianV3": 2174
+}

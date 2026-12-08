@@ -68,7 +68,9 @@ test.describe('Motion layer — desktop', () => {
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
     await expect(btn).toBeFocused();
-    expect(await page.evaluate(() => document.documentElement.classList.contains('lenis-stopped'))).toBe(false);
+    // the dialog drops html.dialog-open in its `close` event and the motion layer restarts Lenis from a class observer
+    // after that, so read the end state when it settles (same assertion; seen once in the full CPU run on 2026-12-08)
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('lenis-stopped'))).toBe(false);
   });
 
   test('reopening the dialog while it is still closing leaves it fully closable (review P1)', async ({ page }) => {

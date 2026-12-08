@@ -1,0 +1,91 @@
+{
+ "label": "v3-chrome113",
+ "mode": "ctl-push",
+ "chrome": "113.0.5672.136",
+ "start": {
+  "open": false,
+  "hl": 2,
+  "st": "null",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterOpen": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"ctl\":1}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 2784,
+    "ev": "replaceState",
+    "hl": 2,
+    "st": "null",
+    "arg": "{\"y\":0}",
+    "activation": true
+   },
+   {
+    "t": 2785,
+    "ev": "post-replaceState",
+    "hl": 2,
+    "st": "{\"y\":0}"
+   },
+   {
+    "t": 2791,
+    "ev": "pushState",
+    "hl": 2,
+    "st": "{\"y\":0}",
+    "arg": "{\"ctl\":1}",
+    "activation": true
+   },
+   {
+    "t": 2791,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"ctl\":1}"
+   }
+  ]
+ },
+ "afterBack1": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":0}",
+  "url": "/en/gallery/",
+  "log": [
+   {
+    "t": 2784,
+    "ev": "replaceState",
+    "hl": 2,
+    "st": "null",
+    "arg": "{\"y\":0}",
+    "activation": true
+   },
+   {
+    "t": 2785,
+    "ev": "post-replaceState",
+    "hl": 2,
+    "st": "{\"y\":0}"
+   },
+   {
+    "t": 2791,
+    "ev": "pushState",
+    "hl": 2,
+    "st": "{\"y\":0}",
+    "arg": "{\"ctl\":1}",
+    "activation": true
+   },
+   {
+    "t": 2791,
+    "ev": "post-pushState",
+    "hl": 3,
+    "st": "{\"ctl\":1}"
+   },
+   {
+    "t": 5373,
+    "ev": "popstate",
+    "hl": 3,
+    "st": "{\"y\":0}"
+   }
+  ]
+ },
+ "afterBack2": "ERR Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'slice')\n    at eval (eval at evaluate (:370:30), <anonymous>:1:254)\n   "
+}

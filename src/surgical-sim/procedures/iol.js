@@ -3,7 +3,16 @@
 // place inside the capsule during cataract surgery; lens designs look alike and differ in how they share focus.
 // The cataract operation itself is shown in detail by the cataract simulator; here it is summarised in two stages.
 import { EYE, lensAntZ, irisOnLensZ, corneaAntZ, corneaPostZ } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, shot, halfOf, ANCHOR, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit, travel } from './common.js';
+
+// Insertion (surgery-v3): through a small opening at the upper edge of the cornea, in the plane of the cross-section,
+// so the injector and the folded lens are seen in the cut instead of floating in the cut-away half (the opening's
+// position varies between surgeons; recorded as a simplification). INC: the opening, mid-way through the cornea.
+const INC_R = 5.3;
+export const INC = [0, INC_R, (corneaAntZ(INC_R) + corneaPostZ(INC_R)) / 2];
+export const INJ_OUT = (() => { const d = [0, 0.92, 0.4], l = Math.hypot(...d); return d.map((x) => x / l); })();
+/** Nozzle tip in the front chamber, just inside the opening. */
+export const INJ_TIP = INC.map((v, k) => v - INJ_OUT[k] * 1.0);
 
 const TYPES = [
   { id: 'monofocal', label: { ar: 'أحادية البؤرة', en: 'Monofocal' } },
@@ -19,7 +28,7 @@ const TYPE_TEXT = {
 };
 
 const def = {
-  id: 'iol', slug: 'lens-implants', modelId: 'ssim-iol', version: '2026.11-r1',
+  id: 'iol', slug: 'lens-implants', modelId: 'ssim-iol', version: '2026.12-r2' /* r2 2026-12 surgery-v3: injector with cartridge, insertion in the plane of the cut — needs re-review */,
   title: { ar: 'العدسة المزروعة داخل العين: أين توضع وكيف تختلف أنواعها', en: 'Lens implants: where the lens sits and how the types differ' },
   note: NOTE,
   objectives: [
@@ -67,17 +76,19 @@ const def = {
     { ar: 'إزالة العدسة المعتمة مختصرة هنا في مرحلة واحدة؛ تعرضها تجربة عملية الماء الأبيض بالتفصيل.', en: 'Removing the cloudy lens is summarised in one stage; the cataract simulator shows it in detail.' },
     { ar: 'مسارات الضوء رسم مبسط لفكرة توزيع التركيز، وليست محاكاة بصرية دقيقة.', en: 'Light paths are a simple drawing of how focus is shared, not an optical simulation.' },
     { ar: 'العدسة الممثلة عدسة عامة قطعة واحدة؛ تصاميم العدسات الفعلية متنوعة.', en: 'The implant shown is a generic one-piece lens; real designs vary.' },
-    { ar: 'زاوية محور عدسة التوريك في النموذج توضيحية؛ يُحدَّد المحور الفعلي لكل عين من قياساتها.', en: 'The toric lens axis shown is illustrative; the real axis is set for each eye from its measurements.' }
+    { ar: 'زاوية محور عدسة التوريك في النموذج توضيحية؛ يُحدَّد المحور الفعلي لكل عين من قياساتها.', en: 'The toric lens axis shown is illustrative; the real axis is set for each eye from its measurements.' },
+    { ar: 'تُرسم الفتحة الصغيرة عند الحافة العلوية للقرنية لتظهر في المقطع؛ يختلف موضعها في الواقع بحسب الجرّاح.', en: 'The small opening is drawn at the upper edge of the cornea so it shows in the cross-section; in reality its position varies between surgeons.' }
   ],
+  tools: { '*': { insert: ['iolInjector'] } },
 
   build({ THREE, lib, mats }) {
     const eye = standardEye({ THREE, lib, mats }, { capsule: true, posterior: true });
     const { root, parts } = eye;
     const iol = lib.buildIOL(mats);
     root.add(iol.object); parts.iol = iol.object;
-    const injector = lib.buildInjector(mats);
-    injector.object.position.set(6.2, 0, 1.05); injector.object.rotation.y = 0.2;
-    root.add(injector.object); parts.injector = injector.object;
+    const T = toolkit(lib, mats, root);
+    const injector = T.add('iolInjector');
+    parts.injector = injector.object;
     // ghost of the natural lens for comparison
     const ghost = new THREE.Mesh(eye.lens.mesh.geometry, new THREE.MeshBasicMaterial({ color: 0xc58a3a, wireframe: true, transparent: true, opacity: 0.22, clippingPlanes: [mats.lens.clippingPlanes[0]] }));
     root.add(ghost); parts.ghost = ghost;
@@ -123,14 +134,20 @@ const def = {
         const marginZ = mix(irisOnLensZ(pupil), EYE.irisPseudoZ, settle);
         eye.iris.set(pupil, marginZ);
         // implant: hidden → injected and unfolding → in the bag
+        // injector: slides in along its own axis to the opening, the folded lens leaves the nozzle, the injector leaves
         const ins = i < 3 ? -1 : i === 3 ? p : 1;
-        iol.object.visible = ins >= 0.25;
-        injector.object.visible = i === 3 && p < 0.85;
-        injector.object.position.x = 6.2 + 6 * (1 - span(p, 0, 0.25)) + 6 * span(p, 0.7, 0.85);
-        const u = span(ins, 0.25, 0.85);
-        iol.object.position.set(mix(3.6, 0, u), 0, mix(0.4, EYE.iolCentreZ, u));
-        iol.object.scale.set(1, mix(0.18, 1, span(ins, 0.4, 1)), 1);
-        iol.haptics.rotation.z = mix(0.9, 0, span(ins, 0.5, 1));
+        const back = i === 3 ? travel(p, 0, 0.22, 0.78, 0.94, 45) : 45;
+        injector.object.visible = i === 3 && back < 44.9;
+        lib.aim(injector.object, INJ_TIP.map((v, k) => v + INJ_OUT[k] * back), INJ_OUT, [1, 0, 0]);
+        injector.roll.visible = i === 3 && p < 0.32;
+        injector.roll.position.z = -2.2 * span(p, 0.22, 0.32);
+        // the folded lens: out of the nozzle and across the front chamber above the iris (0.30-0.55), down through the
+        // pupil into the bag (0.55-0.75), then it unfolds there (0.75-0.95)
+        iol.object.visible = ins >= 0.3;
+        const a = span(ins, 0.3, 0.55), b = span(ins, 0.55, 0.75), c = span(ins, 0.75, 0.95);
+        iol.object.position.set(0, mix(INJ_TIP[1] - 1.4, 0, a), b > 0 ? mix(0.25, EYE.iolCentreZ, b) : mix(INJ_TIP[2], 0.25, a));
+        iol.object.scale.set(mix(mix(0.18, 0.6, b), 1, c), mix(mix(0.32, 0.7, b), 1, c), mix(0.6, 1, c));
+        iol.haptics.rotation.z = mix(0.9, 0, c);
         iol.setDesign(s.options.type);
         // toric lenses are aligned to an axis (illustrative 30° here)
         iol.object.rotation.z = s.options.type === 'toric' && i >= 4 ? (30 * Math.PI) / 180 : 0;
@@ -159,7 +176,9 @@ const def = {
         }
         model.state = { cloud, gone, collapse, pupil, ins, type: s.options.type, rays: showRays };
       },
-      probe: () => ({ ...model.state, iolZ: iol.object.position.z, iolVisible: iol.object.visible, lensVisible: eye.lens.object.visible, corneaPostZ0: corneaPostZ(0) })
+      probe: () => ({ ...model.state, iolZ: iol.object.position.z, iolVisible: iol.object.visible, lensVisible: eye.lens.object.visible, corneaPostZ0: corneaPostZ(0) }),
+      tools: T.map,
+      dispose() { T.dispose(); }
     };
     return model;
   }

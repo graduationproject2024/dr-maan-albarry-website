@@ -193,6 +193,10 @@ export function createPipeline({ canvas, debug = false }) {
   const depthRT = () => new THREE.WebGLRenderTarget(W, H, { ...rtOpts(true), depthBuffer: true, samples: MSAA });
   const keys = { A: {}, B: {} };
   let srcVersion = 0, srcRendered = -1;
+  // Ambient scene motion (Lens Lab V3): a layer whose content moved is drawn again on its own (layerVersions), and only
+  // its blur is redone; the other layers keep their source and blurred results. Display only: blur math unchanged.
+  const layerSeen = { distance: null, intermediate: null, near: null };
+  const lightsPx = [], lightBuf = [];
   // Closer view (framing): the camera shows a sub-rectangle of the full picture, `zoom` times larger. Every angular
   // size is converted to pixels with the magnified focal length, so the result is the same picture seen closer:
   // the optics model, the blur angles and the light sizes do not change (see OPTICAL_MODEL_FINDINGS.md).
@@ -315,8 +319,8 @@ export function createPipeline({ canvas, debug = false }) {
    * frame: { zoom, x, y } — the part of the full picture the camera shows (x, y = top-left corner as a fraction of
    * the full picture; zoom 1 = the whole picture). The camera's view offset must already match it.
    */
-  function render({ views, scenes, camera, split = 0.5, taps = 12, sourceVersion = 0, frame = null, mix = 1 }) {
-    const stats = { passes: 0, reblurred: 0, sourced: false };
+  function render({ views, scenes, camera, split = 0.5, taps = 12, sourceVersion = 0, frame = null, mix = 1, layerVersions = null }) {
+    const stats = { passes: 0, reblurred: 0, sourced: false, moved: 0, blurred: [] };
     const nz = frame && frame.zoom > 1 ? frame.zoom : 1, nx = nz > 1 ? frame.x : 0, ny = nz > 1 ? frame.y : 0;
     if (nz !== zoom || nx !== frameX || ny !== frameY) { zoom = nz; frameX = nx; frameY = ny; srcRendered = -1; }
     if (sourceVersion !== srcRendered) {
@@ -332,27 +336,53 @@ export function createPipeline({ canvas, debug = false }) {
       srcRendered = sourceVersion;
       stats.sourced = true;
       for (const s of SLOTS) keys[s] = {};
+      for (const L of LAYERS) layerSeen[L] = layerVersions ? layerVersions[L] : null;
+    } else if (layerVersions) {
+      for (const L of LAYERS) {
+        if (layerSeen[L] === layerVersions[L]) continue;
+        renderer.setRenderTarget(src[L]);
+        const bg = scenes.scenes[L].background;
+        if (bg && bg.isColor) renderer.setClearColor(bg, 1); else renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, true, false);
+        renderer.render(scenes.scenes[L], camera); // shadow maps are static: drawn once per scene, never for motion
+        layerSeen[L] = layerVersions[L];
+        for (const s of SLOTS) delete keys[s][L];
+        stats.moved++;
+      }
     }
-    const lightsPx = scenes.lights.map((l) => {
+    // (screen-space lights go into reused objects: motion frames allocate nothing here; a light faded to 0 — a moving
+    // car's lamp out of sight — draws nothing and is left out)
+    lightsPx.length = 0;
+    for (const l of scenes.lights) {
+      if (!(l.intensity > 0)) continue;
       v3.copy(l.position).project(camera);
-      return { x: (v3.x * 0.5 + 0.5) * W, y: (v3.y * 0.5 + 0.5) * H, color: l.color, intensity: l.intensity, coreDeg: l.coreDeg, visible: v3.z < 1 };
-    }).filter((l) => {
+      const x = (v3.x * 0.5 + 0.5) * W, y = (v3.y * 0.5 + 0.5) * H;
       // A light is kept when it is inside the FULL picture (plus the usual 50 px margin there), so a closer view shows
       // the same lights, halos and glare as the matching part of the whole scene. v3.y points up; frameY counts from the top.
-      const fx = l.x / zoom + frameX * W, fy = l.y / zoom + (1 - frameY - 1 / zoom) * H;
-      return l.visible && fx > -50 && fx < W + 50 && fy > -50 && fy < H + 50;
-    });
+      const fx = x / zoom + frameX * W, fy = y / zoom + (1 - frameY - 1 / zoom) * H;
+      if (!(v3.z < 1 && fx > -50 && fx < W + 50 && fy > -50 && fy < H + 50)) continue;
+      const o = lightBuf[lightsPx.length] || (lightBuf[lightsPx.length] = {});
+      o.x = x; o.y = y; o.color = l.color; o.intensity = l.intensity; o.coreDeg = l.coreDeg; o.visible = true;
+      lightsPx.push(o);
+    }
     for (const slot of SLOTS) {
       const v = views[slot];
       if (!v) { if (slot === 'B') freeAcc('B'); continue; }
       ensureAcc(slot);
       for (const L of LAYERS) {
-        const layer = { ...v.layers[L], straylight: v.halo.straylight };
-        const key = JSON.stringify([layer.terms.map((t) => [t.weight, t.blurAxisArcmin.toFixed(3), t.blurPerpArcmin.toFixed(3), t.axisDeg]), layer.loss, layer.straylight, taps, L === 'distance' ? lightsPx.length : 0, zoom]);
-        if (keys[slot][L] === key) continue;
+        // The blur key: the same view object, taps, zoom and light count as last time means the same blur (checked
+        // without building a string); otherwise the key text decides, as before.
+        const nl = L === 'distance' ? lightsPx.length : 0;
+        const k = keys[slot][L];
+        if (k && k.view === v && k.taps === taps && k.zoom === zoom && k.nl === nl) continue;
+        const lv = v.layers[L];
+        const text = JSON.stringify([lv.terms.map((t) => [t.weight, t.blurAxisArcmin.toFixed(3), t.blurPerpArcmin.toFixed(3), t.axisDeg]), lv.loss, v.halo.straylight, taps, nl, zoom]);
+        if (k && k.text === text) { k.view = v; k.taps = taps; k.zoom = zoom; k.nl = nl; continue; }
+        const layer = { ...lv, straylight: v.halo.straylight };
         stats.passes += blurLayer(slot, L, layer, taps, L === 'distance' ? lightsPx : null);
         stats.reblurred++;
-        keys[slot][L] = key;
+        stats.blurred.push(`${slot}:${L}`);
+        keys[slot][L] = { view: v, taps, zoom, nl, text };
       }
     }
     const u = compMat.uniforms;
@@ -390,6 +420,8 @@ export function createPipeline({ canvas, debug = false }) {
     get halfFloat() { return TYPE === THREE.HalfFloatType; },
     get renderTargets() { return rtCount; },
     get shaderError() { return shaderError; },
+    /** The blur key text of every comparison slot and layer last drawn (tests: motion never changes the blur). */
+    blurKeys() { const o = {}; for (const sl of SLOTS) { o[sl] = {}; for (const L of LAYERS) o[sl][L] = keys[sl] && keys[sl][L] ? keys[sl][L].text : null; } return o; },
     /** Keep the view now on screen as the start of a cross-fade: the next frame draws into the other target. */
     /**
      * Keep the view now on screen as the start of a cross-fade; the next frame draws into a free target. During a fade

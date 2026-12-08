@@ -6,7 +6,14 @@
 // goal is to slow or stop progression; it does not return the cornea to a normal shape, so the cone stays in the model.
 // Education only: the cone, the colour map and the light paths are illustrative, never a diagnosis or a grading.
 import { EYE, CORNEA_A0, corneaDefaults, corneaRadii, corneaPoint, centralThickness } from '../anatomy/geometry.js';
-import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix } from './common.js';
+import { CAMERAS, SUBJECT, DIR, PAD, shot, halfOf, NOTE, COMMON_SIMPLIFICATIONS, standardEye, stage, span, mix, toolkit, travel } from './common.js';
+
+// Instruments (surgery-v3): drops are given from a bottle / dropper held above the eye (illustrative height); the UV
+// source sits above the cornea at an illustrative distance and is cut away with the eye in the cross-section.
+const UV_Z = EYE.corneaApexZ + 13;
+const unit3 = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+const BOTTLE_OUT = unit3([-0.8, 0.56, 0.2]); // tilted well to the side so its body does not cover the front view
+const DROPPER_OUT = unit3([-0.55, 0.2, 0.81]);
 
 // Illustrative cone: outward bulge and stromal thinning at the cone centre (mm). Drawn larger than typical so it can be
 // seen at the scale of the whole cornea; position, width and shape come from corneaDefaults() (below the centre).
@@ -27,7 +34,7 @@ const surfacePoint = (r, phi, k, which = 'ant', off = 0) => { const a = A_OF(r);
 const SURFACE_NOTE = { ar: 'تختلف طريقة التعامل مع الطبقة السطحية (الظهارة) بين الحالات، ولا تُعرض هنا.', en: 'How the surface layer (epithelium) is handled differs between cases and is not shown.' };
 
 const def = {
-  id: 'keratoconus-cxl', slug: 'keratoconus-cxl', modelId: 'ssim-cxl', version: '2026.11-r1',
+  id: 'keratoconus-cxl', slug: 'keratoconus-cxl', modelId: 'ssim-cxl', version: '2026.12-r2' /* r2 2026-12 surgery-v3: natural lens and ciliary body shown; drop bottle, riboflavin dropper, UV source — needs re-review */,
   title: { ar: 'القرنية المخروطية وتثبيت القرنية (CXL)', en: 'Keratoconus and corneal cross-linking (CXL)' },
   note: NOTE,
   objectives: [
@@ -53,7 +60,7 @@ const def = {
   toggles: [
     { id: 'compare', label: { ar: 'إطار القبة الطبيعية للمقارنة', en: 'Normal dome outline to compare' }, default: true },
     { id: 'map', label: { ar: 'الخريطة الملونة في كل المراحل (توضيحية)', en: 'Colour map in every stage (illustrative)' }, default: false },
-    { id: 'eye', label: { ar: 'أجزاء العين الأخرى', en: 'Rest of the eye' }, parts: ['sclera', 'iris'] }
+    { id: 'eye', label: { ar: 'أجزاء العين الأخرى', en: 'Rest of the eye' }, parts: ['sclera', 'iris', 'lens', 'ciliary'] }
   ],
   stages: (variant) => (variant === 'cxl' ? [
     stage('tomography', 7, 'front', { ar: 'التصوير الطبقي للقرنية', en: 'Corneal tomography' },
@@ -94,11 +101,14 @@ const def = {
     { ar: 'الخريطة الملونة رسم توضيحي لمكان البروز، وليست صورة تصوير طبقي حقيقية ولا تقييماً لدرجة الحالة.', en: 'The colour map is an illustration of where the cornea bulges, not a real tomography scan or a grading.' },
     { ar: 'مسارات الضوء رسم مبسط لفكرة الاستجماتيزم غير المنتظم، وليست محاكاة بصرية.', en: 'The light paths are a simple drawing of irregular astigmatism, not an optical simulation.' },
     SURFACE_NOTE,
-    { ar: 'اللون الأصفر للريبوفلافين، وحجم حزمة الأشعة، والجسور بين ألياف الكولاجين رسوم تخطيطية.', en: 'The yellow riboflavin tint, the size of the light beam and the bridges between the collagen fibres are schematic.' }
+    { ar: 'اللون الأصفر للريبوفلافين، وحجم حزمة الأشعة، والجسور بين ألياف الكولاجين رسوم تخطيطية.', en: 'The yellow riboflavin tint, the size of the light beam and the bridges between the collagen fibres are schematic.' },
+    { ar: 'القطّارة ومصدر الأشعة مرسومان بشكل عام، وارتفاعهما فوق العين توضيحي.', en: 'The dropper and the light source are drawn generically, and their height above the eye is illustrative.' }
   ],
+  tools: { cxl: { numbing: ['dropBottle'], riboflavin: ['riboDropper'], uv: ['uvSource'] } },
 
   build({ THREE, lib, mats }) {
-    const eye = standardEye({ THREE, lib, mats }, { cornea: false, lens: false, ciliary: false });
+    // the natural lens and the ciliary body are part of the eye in every view (they were missing before surgery-v3)
+    const eye = standardEye({ THREE, lib, mats }, { cornea: false });
     const { root, parts } = eye;
     const clip = mats.stroma.clippingPlanes; // the shared section plane (same array, so it follows the section switch)
     const own = []; // materials made here
@@ -164,9 +174,15 @@ const def = {
     // ---- controlled UV light (subtle cone onto the cornea; not clipped so it stays readable)
     // own normal-blended copy of the UV material: additive light washes out to white on the light theme
     const uvMat = mat(new THREE.MeshBasicMaterial({ color: 0x6b4fe0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    const uv = lib.buildBeam(uvMat, { radius: 4.4, length: 12 });
+    uvMat.clippingPlanes = clip; // cut away with the eye and the source in the cross-section
+    const uvG = new THREE.CylinderGeometry(3.0, 4.4, UV_Z - 1.4, 48, 1, true); uvG.rotateX(Math.PI / 2); uvG.translate(0, 0, (UV_Z - 1.4) / 2);
+    own.push(uvG);
+    const uv = new THREE.Mesh(uvG, uvMat); uv.renderOrder = 40;
     uv.position.z = 1.4; uv.name = 'uv';
     root.add(uv); parts.uv = uv;
+    const T = toolkit(lib, mats, root);
+    const bottle = T.add('dropBottle'), dropper = T.add('riboDropper'), uvSrc = T.add('uvSource');
+    Object.assign(parts, { dropBottle: bottle.object, riboDropper: dropper.object, uvSource: uvSrc.object });
 
     // ---- bandage contact lens: a thin shell following the treated (still conical) cornea
     const bandMat = mat(mats.bandage.clone()); bandMat.clippingPlanes = clip; bandMat.opacity = 0.3;
@@ -247,9 +263,20 @@ const def = {
         mats.crosslinks.opacity = links;
         for (const m of riboCaps) m.visible = ribo > 0.001;
         for (const m of linkCaps) m.visible = links > 0.001;
-        const uvOn = cxl && i === 3 && p > 0.04;
+        // the drop bottle (numbing) and the riboflavin dropper are held above the apex while their drops fall
+        const bOut = cxl && i === 1 ? travel(p, 0, 0.07, 0.92, 1, 40) : 40;
+        bottle.object.visible = cxl && i === 1 && bOut < 39.9;
+        lib.aim(bottle.object, [apex[0], apex[1], apex[2] + 7.4].map((v, k) => v + BOTTLE_OUT[k] * bOut), BOTTLE_OUT, [0, 1, 0]);
+        const dOut = cxl && i === 2 ? travel(p, 0, 0.06, 0.68, 0.8, 40) : 40;
+        dropper.object.visible = cxl && i === 2 && dOut < 39.9;
+        lib.aim(dropper.object, [apex[0], apex[1], apex[2] + 7.4].map((v, k) => v + DROPPER_OUT[k] * dOut), DROPPER_OUT, [0, 1, 0]);
+        // the UV source comes over the eye, shines for the stage, then moves away
+        const sOut = cxl && i === 3 ? travel(p, 0, 0.06, 0.94, 1, 30) : 30;
+        uvSrc.object.visible = cxl && i === 3 && sOut < 29.9;
+        lib.aim(uvSrc.object, [0, 0, UV_Z + sOut], [0, 0, 1], [0, 1, 0]);
+        const uvOn = cxl && i === 3 && p > 0.08 && p < 0.93;
         uv.visible = uvOn;
-        uvMat.opacity = uvOn ? 0.1 * span(p, 0.04, 0.14) : 0;
+        uvMat.opacity = uvOn ? 0.16 * span(p, 0.08, 0.16) * (1 - span(p, 0.88, 0.93)) : 0;
         // ---- bandage lens settles onto the cornea
         const band = !cxl || i < 4 ? -1 : i === 4 ? span(p, 0.1, 0.75) : 1;
         bandage.visible = band >= 0;
@@ -287,7 +314,8 @@ const def = {
           uvVisible: uv.visible, mapVisible: tomo.visible, ghostVisible: ghost.visible, bandageVisible: bandage.visible, raysVisible: rays.object.visible
         };
       },
-      dispose() { for (const m of own) m.dispose(); }
+      tools: T.map,
+      dispose() { for (const m of own) m.dispose(); T.dispose(); }
     };
     return model;
   }

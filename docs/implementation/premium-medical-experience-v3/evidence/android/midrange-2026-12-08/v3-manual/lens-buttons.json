@@ -1,0 +1,18 @@
+[
+ {
+  "t": "",
+  "a": "Pause scene motion",
+  "p": null,
+  "c": "vsim-motion",
+  "d": "",
+  "id": ""
+ },
+ {
+  "t": "Compare",
+  "a": "",
+  "p": "false",
+  "c": "vsim-action vsim-compare",
+  "d": "",
+  "id": ""
+ }
+]

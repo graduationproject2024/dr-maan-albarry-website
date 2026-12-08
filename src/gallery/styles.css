@@ -1,43 +1,69 @@
 /* Photo gallery viewer — follows the site tokens (style.css :root). The grid's own styles live in style.css (§ professional
-   journey) because the grid is prerendered; this file styles only what the viewer adds: the modal dialog. */
+   journey) because the grid is prerendered; this file styles only what the viewer adds: the modal dialog.
+   Phones and tablets: bar, photo, then the caption panel below it. 1024 px and wider: the caption panel sits beside the
+   photo at full height. The caption panel scrolls, so a long Arabic caption is never cut. */
 .gal-box {
   width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0;
   background: #0E0F11; color: #EFE9E0; overflow: hidden;
 }
 .gal-box::backdrop { background: #0E0F11; }
 .gal-box-in {
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%;
-  max-width: 1180px; margin-inline: auto; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "stage" "cap"; height: 100%;
+  max-width: 1440px; margin-inline: auto; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
-.gal-box-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
-.gal-pos { margin: 0; font-family: var(--f-num, Georgia, serif); font-size: 1rem; letter-spacing: .02em; color: rgba(239, 233, 224, .78); font-variant-numeric: lining-nums tabular-nums; }
-.gal-x, .gal-nav {
+.gal-box-bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.gal-box-acts { display: flex; gap: 8px; }
+.gal-pos { margin: 0; font-family: var(--f-num, Georgia, serif); font-size: 1.0625rem; letter-spacing: .02em; color: rgba(239, 233, 224, .82); font-variant-numeric: lining-nums tabular-nums; }
+.gal-x, .gal-nav, .gal-zoom {
   display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%;
-  border: 1px solid rgba(239, 233, 224, .32); background: rgba(14, 15, 17, .35); color: inherit; cursor: pointer;
+  border: 1px solid rgba(239, 233, 224, .32); background: rgba(14, 15, 17, .45); color: inherit; cursor: pointer;
   transition: border-color .2s, background-color .2s;
 }
-.gal-x:hover, .gal-nav:hover { border-color: rgba(239, 233, 224, .75); background: rgba(239, 233, 224, .08); }
-.gal-x:focus-visible, .gal-nav:focus-visible { outline: 2px solid #D99C6C; outline-offset: 3px; }
+.gal-x:hover, .gal-nav:hover, .gal-zoom:hover { border-color: rgba(239, 233, 224, .75); background: rgba(239, 233, 224, .08); }
+.gal-x:focus-visible, .gal-nav:focus-visible, .gal-zoom:focus-visible, .gal-box-cap:focus-visible { outline: 2px solid #D99C6C; outline-offset: 3px; }
+.gal-zoom[aria-pressed="true"] { background: #EFE9E0; color: #0E0F11; border-color: #EFE9E0; }
 .gal-nav[hidden] { display: none; }
 [dir="rtl"] .gal-nav svg { transform: scaleX(-1); }
-.gal-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 0; }
-.gal-box-fig { position: relative; margin: 0; min-height: 0; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+.gal-stage { grid-area: stage; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 0; }
+.gal-box-fig { position: relative; margin: 0; min-height: 0; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; direction: ltr; }
 /* centred and contained in whatever space is left between the bar and the caption: never cropped, never over the text */
-.gal-box-img { position: absolute; inset: 0; margin: auto; display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; -webkit-user-drag: none; }
+.gal-box-img { position: absolute; inset: 0; margin: auto; display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; -webkit-user-drag: none; cursor: zoom-in; transition: opacity .25s; }
+/* zoomed: the photo at twice its fitted size, panned inside the figure */
+.gal-box.is-zoomed .gal-box-fig { overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; cursor: grab; }
+.gal-box.is-zoomed .gal-box-fig:active { cursor: grabbing; }
+.gal-box.is-zoomed .gal-box-img { position: static; max-width: none; max-height: none; margin: 0; cursor: zoom-out; }
+.gal-box.is-zoomed .gal-nav { visibility: hidden; }
+/* loading: the previous frame is cleared and a quiet ring shows until the full-size file arrives */
+.gal-loading { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
+.gal-box-fig.is-loading .gal-loading { display: grid; }
+.gal-box-fig.is-loading .gal-box-img { opacity: .35; }
+.gal-spin { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(239, 233, 224, .2); border-top-color: #D99C6C; animation: gal-spin .9s linear infinite; }
+@keyframes gal-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gal-spin { animation: none; border-color: rgba(239, 233, 224, .45); } }
 /* phones: the arrows sit over the photo's lower corners, clear of the swipe area's centre */
 .gal-nav { position: absolute; bottom: 10px; z-index: 1; }
 .gal-prev { inset-inline-start: 6px; }
 .gal-next { inset-inline-end: 6px; }
+.gal-box-cap {
+  grid-area: cap; display: grid; align-content: start; gap: 6px; width: 100%; max-width: 72ch; max-height: min(34dvh, 15rem); margin-inline: auto;
+  padding: 14px 6px 6px; overflow-y: auto; overscroll-behavior: contain; text-align: start;
+  scrollbar-width: thin; scrollbar-color: rgba(239, 233, 224, .35) transparent;
+}
+.gal-box-k { margin: 0; font-size: .8125rem; color: #D99C6C; }
+.gal-box-title { margin: 0; font-family: var(--f-display, Georgia, serif); font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 600; line-height: 1.5; color: #EFE9E0; text-wrap: balance; }
+:root[lang="en"] .gal-box-title, .gal-box[lang="en"] .gal-box-title { font-weight: 500; line-height: 1.25; }
+.gal-box-text { margin: 0; font-size: .9375rem; line-height: 1.85; color: rgba(239, 233, 224, .88); }
+.gal-box[lang="en"] .gal-box-text { line-height: 1.65; }
+.gal-box-meta { margin: 0; padding-top: 6px; border-top: 1px solid rgba(239, 233, 224, .16); font-size: .8125rem; line-height: 1.6; color: rgba(239, 233, 224, .7); }
+.gal-box-meta[hidden] { display: none; }
 @media (min-width: 900px) {
   .gal-stage { grid-template-columns: 56px minmax(0, 1fr) 56px; column-gap: 16px; }
   .gal-nav { position: static; }
 }
-.gal-box-cap { display: grid; gap: 4px; max-width: 72ch; margin-inline: auto; padding: 14px 4px 4px; text-align: center; }
-.gal-box-k { margin: 0; font-size: .8125rem; color: #D99C6C; }
-.gal-box-title { margin: 0; font-family: var(--f-display, Georgia, serif); font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 600; line-height: 1.45; color: #EFE9E0; text-wrap: balance; }
-:root[lang="en"] .gal-box-title, .gal-box[lang="en"] .gal-box-title { font-weight: 500; line-height: 1.25; }
-.gal-box-text { margin: 0; font-size: .9375rem; line-height: 1.75; color: rgba(239, 233, 224, .86); max-height: 7.2em; overflow-y: auto; }
-.gal-box-meta { margin: 0; font-size: .8125rem; color: rgba(239, 233, 224, .62); }
-.gal-box-meta[hidden] { display: none; }
-@media (max-height: 560px) { .gal-box-text { max-height: 3.6em; } }
+@media (min-width: 1024px) {
+  .gal-box-in { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar bar" "stage cap"; column-gap: 32px; padding-inline: 24px; }
+  .gal-box-cap { align-self: stretch; max-height: none; max-width: none; margin: 0; padding: 8px 20px 24px; border-inline-start: 1px solid rgba(239, 233, 224, .16); align-content: safe center; }
+  .gal-box-title { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.625rem); }
+}
+@media (max-height: 560px) and (max-width: 1023px) { .gal-box-cap { max-height: 30dvh; } }
 html.gal-locked { overflow: hidden; }

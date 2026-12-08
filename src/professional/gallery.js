@@ -13,6 +13,8 @@
 // Status: docs/implementation/phase-2-final-closure/13_PHOTO_GALLERY_STATUS.md
 // ============================================================
 
+import { isLandscape, yearsOf, collectionsOf } from '../gallery/derive.js';
+
 export const GALLERY_CATEGORIES = Object.freeze([
   { id: 'conferences', ar: 'المؤتمرات والمحافل العلمية', en: 'Conferences & Scientific Events' },
   { id: 'operating-room', ar: 'من داخل غرفة العمليات', en: 'Inside the Operating Room' },
@@ -252,10 +254,134 @@ export const GALLERY = Object.freeze([
       ar: 'د. معن البري جالساً بين الحضور في مؤتمر البحر الأحمر لطب العيون 2024',
       en: 'Dr. Maan Al Barry seated in the audience at the Red Sea Ophthalmology conference 2024'
     }
+  }),
+  // ---- v3 additions (2026-12-06): distinct photos from the owner's unnumbered set. Matched photos reuse the caption of
+  // the numbered photo of the same session; the others say only what the photo itself shows (backdrop, podium, screen).
+  // year/event/location only where the photo or the matched numbered photo states them. Status: 08_PHOTO_PUBLICATION_STATUS.md
+  photo(21, 960, 640, {
+    category: 'conferences', year: 2024, event: { ar: 'طب العيون السعودي 2024 – البحر الأحمر', en: 'Saudi Ophthalmology 2024 – The Red Sea' }, // name and year as printed on the photo's backdrop and overlay
+    title: { ar: 'من مؤتمر طب العيون السعودي 2024', en: 'From Saudi Ophthalmology 2024' },
+    caption: { ar: 'من مؤتمر طب العيون السعودي 2024 – البحر الأحمر.', en: 'From Saudi Ophthalmology 2024 – The Red Sea.' },
+    alt: {
+      ar: 'متحدث أمام حاسوب محمول وميكروفون، وخلفه شعار مؤتمر طب العيون السعودي 2024 – البحر الأحمر',
+      en: 'A speaker at a laptop and microphone, with the Saudi Ophthalmology 2024 – The Red Sea backdrop behind'
+    }
+  }),
+  photo(22, 960, 720, {
+    category: 'conferences', year: 2019, event: EPOMEC,
+    title: { ar: 'مناظرة العدسات ثلاثية البؤر: لقطة من الجلسة', en: 'The trifocal lens debate: a view of the session' },
+    caption: {
+      ar: 'المشاركة والفوز في مناظرة علمية حول العدسات ثلاثية البؤر (Trifocal IOLs) مقابل العدسات ممتدة عمق التركيز (EDOF IOLs)، حيث تم الدفاع عن مزايا العدسات ثلاثية البؤر والفوز بتصويت الحضور – مؤتمر الإيبوميك (EPOMEC) 2019.',
+      en: 'Taking part in, and winning, a scientific debate on trifocal IOLs versus extended-depth-of-focus (EDOF) IOLs: arguing for the advantages of trifocal lenses and winning the audience vote – EPOMEC 2019.'
+    },
+    alt: {
+      ar: 'شريحة «Trifocal IOL Implantation» على الشاشة والمتحدث على المنصة وأعضاء الجلسة، مؤتمر الإيبوميك 2019',
+      en: 'The slide “Trifocal IOL Implantation” on screen, the speaker at the lectern and the panel, EPOMEC 2019'
+    }
+  }),
+  photo(23, 960, 720, {
+    category: 'conferences', year: 2019, event: { ar: 'مؤتمر البحر الأحمر', en: 'Red Sea conference' }, location: { ar: 'جدة', en: 'Jeddah' },
+    title: { ar: 'محاضرة MyoRing: شريحة العنوان', en: 'MyoRing lecture: the title slide' },
+    caption: {
+      ar: 'المشاركة بمحاضرة بعنوان: «زراعة حلقات MyoRing لمرضى القرنية المخروطية» – مؤتمر البحر الأحمر، جدة 2019.',
+      en: 'A lecture titled “MyoRing implantation for patients with keratoconus” – Red Sea conference, Jeddah 2019.'
+    },
+    alt: {
+      ar: 'شاشة مؤتمر البحر الأحمر الدولي الخامس لطب العيون تعرض شريحة «MyoRing implantation in advanced keratoconus»',
+      en: 'The screen of the 5th International Red Sea Ophthalmology Symposium showing the slide “MyoRing implantation in advanced keratoconus”'
+    }
+  }),
+  photo(24, 960, 1280, {
+    category: 'conferences', year: 2023, event: { ar: 'مؤتمر مورفيلدز للعيون', en: 'Moorfields Eye Hospital conference' }, // backdrop: 14–15 January 2023
+    title: { ar: 'من مؤتمر مورفيلدز الدولي الخامس', en: 'From the 5th Moorfields international conference' },
+    caption: {
+      ar: 'من المؤتمر الدولي الخامس لطب العيون لمستشفيات مورفيلدز للعيون بالإمارات، يناير 2023.',
+      en: 'From the 5th International Ophthalmology Conference of Moorfields Eye Hospitals UAE, January 2023.'
+    },
+    alt: {
+      ar: 'متحدث على المنصة أمام خلفية المؤتمر الدولي الخامس لطب العيون لمستشفيات مورفيلدز بالإمارات',
+      en: 'A speaker at the podium in front of the backdrop of the 5th International Ophthalmology Conference of Moorfields Eye Hospitals UAE'
+    }
+  }),
+  photo(25, 960, 720, {
+    category: 'conferences', event: EPOMEC,
+    title: { ar: 'على منصة مؤتمر الإيبوميك الحادي عشر', en: 'At the podium of the 11th EPOMEC' },
+    caption: { ar: 'من مؤتمر الإيبوميك (EPOMEC) الحادي عشر.', en: 'From the 11th EPOMEC conference.' },
+    alt: {
+      ar: 'متحدث على منصة مؤتمر الإيبوميك الحادي عشر، وإلى جانبه أحد أعضاء الجلسة',
+      en: 'A speaker at the 11th EPOMEC podium, with a panel member seated beside'
+    }
+  }),
+  photo(26, 960, 720, {
+    category: 'conferences', event: EPOMEC, location: DUBAI,
+    title: { ar: 'تثبيت القرنية لدى الأطفال: لقطة واسعة من الجلسة', en: 'Paediatric cross-linking: a wide view of the session' },
+    caption: {
+      ar: 'مشاركة في مؤتمر الإيبوميك (EPOMEC) بدبي بعنوان: «تثبيت القرنية: من الأدلة العلمية إلى اختيار البروتوكول العلاجي الأمثل لكل مريض».',
+      en: 'A talk at the EPOMEC conference in Dubai titled “Corneal cross-linking: from the scientific evidence to choosing the optimal treatment protocol for each patient”.'
+    },
+    alt: {
+      ar: 'مسرح مؤتمر الإيبوميك العاشر: المتحدث على المنصة وشريحة نتائج تثبيت القرنية لدى الأطفال وأعضاء الجلسة',
+      en: 'The 10th EPOMEC stage: the speaker at the podium, a slide on paediatric cross-linking results and the panel'
+    }
+  }),
+  photo(27, 960, 720, {
+    category: 'conferences', year: 2019, event: { ar: 'مؤتمر البحر الأحمر', en: 'Red Sea conference' }, location: { ar: 'جدة', en: 'Jeddah' },
+    title: { ar: 'على مسرح مؤتمر البحر الأحمر 2019', en: 'On stage at the Red Sea Symposium 2019' },
+    caption: { ar: 'المشاركة في مؤتمر البحر الأحمر الدولي الخامس لطب العيون (RSOS) – جدة 2019.', en: 'Taking part in the 5th International Red Sea Ophthalmology Symposium (RSOS) – Jeddah 2019.' },
+    alt: {
+      ar: 'متحدث على المسرح بجوار المنصة أمام خلفية مؤتمر البحر الأحمر RSOS 2019',
+      en: 'A speaker on stage beside the lectern, in front of the RSOS 2019 Red Sea Symposium backdrop'
+    }
+  }),
+  photo(28, 960, 720, {
+    category: 'conferences', year: 2019, event: EPOMEC,
+    title: { ar: 'ندوة القرنية المخروطية', en: 'The keratoconus symposium' },
+    caption: { ar: 'المشاركة في ندوة القرنية المخروطية – مؤتمر الإيبوميك (EPOMEC) 2019.', en: 'Taking part in the keratoconus symposium – EPOMEC 2019.' },
+    alt: {
+      ar: 'شاشة ندوة القرنية المخروطية في مؤتمر الإيبوميك 2019، وعليها صورة المتحدث واسم «Maan Al Barry»',
+      en: 'The keratoconus symposium screen at EPOMEC 2019, showing the speaker’s video with the name “Maan Al Barry”'
+    }
+  }),
+  photo(29, 960, 720, {
+    category: 'meetings', year: 2025, event: { ar: 'تدشين جهاز ELITA وتقنية SILK', en: 'Launch of ELITA and SILK' }, location: { ar: 'الرياض', en: 'Riyadh' },
+    title: { ar: 'مع الزملاء في تدشين ELITA وSILK', en: 'With colleagues at the ELITA and SILK launch' },
+    caption: { ar: 'مع الزملاء خلال تدشين جهاز ELITA وتقنية SILK – الرياض 2025.', en: 'With colleagues at the launch of ELITA and SILK – Riyadh 2025.' },
+    alt: {
+      ar: 'ثلاثة مشاركين أمام خلفية تدشين جهاز ELITA وتقنية SILK في الرياض',
+      en: 'Three participants in front of the ELITA and SILK launch backdrop in Riyadh'
+    }
+  }),
+  photo(30, 960, 640, {
+    category: 'conferences', year: 2024, event: { ar: 'طب العيون السعودي 2024 – البحر الأحمر', en: 'Saudi Ophthalmology 2024 – The Red Sea' }, // name and year as printed on the photo's overlay
+    title: { ar: 'على منصة مؤتمر طب العيون السعودي 2024', en: 'At the podium, Saudi Ophthalmology 2024' },
+    caption: { ar: 'من مؤتمر طب العيون السعودي 2024 – البحر الأحمر.', en: 'From Saudi Ophthalmology 2024 – The Red Sea.' },
+    alt: {
+      ar: 'صورة مقرّبة لمتحدث أمام الميكروفون، وخلفه حروف «THE RED SEA»',
+      en: 'A close-up of a speaker at the microphone, with the letters “THE RED SEA” behind'
+    }
+  }),
+  photo(31, 768, 1024, {
+    category: 'conferences', event: EPOMEC, location: DUBAI, // no year: the owner's captions for the 10th and 11th EPOMEC both say 2024 (doc 08)
+    title: { ar: 'على منصة مؤتمر الإيبوميك العاشر', en: 'At the podium of the 10th EPOMEC' },
+    caption: { ar: 'من مؤتمر الإيبوميك (EPOMEC) العاشر بدبي.', en: 'From the 10th EPOMEC conference in Dubai.' },
+    alt: {
+      ar: 'متحدث على منصة مؤتمر الإيبوميك العاشر أمام شاشة بصورة أفق دبي',
+      en: 'A speaker at the 10th EPOMEC podium in front of a screen showing the Dubai skyline'
+    }
+  }),
+  photo(32, 960, 720, {
+    category: 'meetings', event: { ar: 'مؤتمر مورفيلدز للعيون', en: 'Moorfields Eye Hospital conference' },
+    title: { ar: 'في قاعة مؤتمر مورفيلدز', en: 'In the Moorfields conference hall' },
+    caption: { ar: 'من مؤتمر مستشفيات مورفيلدز للعيون بالإمارات.', en: 'From the Moorfields Eye Hospitals UAE conference.' },
+    alt: {
+      ar: 'مجموعة من المشاركين يقفون في صف داخل قاعة المؤتمر',
+      en: 'A group of participants standing in a line in the conference hall'
+    }
   })
 ]);
 
-/** Shown on the home page (landscape photos, one per occasion). */
+/** Shown on the home page: the first is the featured photograph, the next two the mosaic. Landscape photos only (the home
+ *  page frames them 3:2), one per occasion. */
 export const GALLERY_HIGHLIGHTS = Object.freeze(['photo-01', 'photo-08', 'photo-14']);
 
 const bilingual = v => Boolean(v && typeof v.ar === 'string' && v.ar.trim() && typeof v.en === 'string' && v.en.trim());
@@ -271,3 +397,10 @@ export function isPublishablePhoto(p) {
 export const publishedPhotos = () => GALLERY.filter(isPublishablePhoto);
 /** Categories that hold at least one published photo (an empty category never shows a filter). */
 export const galleryCategoriesInUse = () => GALLERY_CATEGORIES.filter(c => publishedPhotos().some(p => p.category === c.id));
+
+// The pure helpers live in src/gallery/derive.js (no data imports); the defaults here use the published list.
+export { isLandscape };
+export const galleryYears = (list = publishedPhotos()) => yearsOf(list);
+export const galleryCollections = (list = publishedPhotos(), min = 2) => collectionsOf(list, min);
+/** The collection id of a photograph ('' when its event has no collection). */
+export const photoCollection = (p, collections) => (collections.find(c => c.ids.includes(p.id)) || {}).id || '';

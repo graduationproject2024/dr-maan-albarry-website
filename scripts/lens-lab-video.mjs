@@ -1,10 +1,10 @@
 // Lens Lab screen capture (brief 18.9): continuous motion (guided tour), lens switching and distance selection,
 // on a desktop (1366 x 900) and a phone (390 x 844), production build served by `vite preview`.
-// usage: node scripts/lens-lab-video.mjs <outDir> [port=4681]   → <outDir>/lens-lab-desktop-en.webm, lens-lab-phone-ar.webm
+// usage: node scripts/lens-lab-video.mjs <outDir> [port=4681] [extra query]   → <outDir>/lens-lab-desktop-en.webm, lens-lab-phone-ar.webm
 import { chromium } from '@playwright/test';
 import { mkdirSync, renameSync } from 'node:fs';
 
-const [outDir, port = '4681'] = process.argv.slice(2);
+const [outDir, port = '4681', extra = ''] = process.argv.slice(2); // extra: more page query, e.g. motion=1 (Lens Lab V3 scene motion)
 if (!outDir) { console.error('usage: node scripts/lens-lab-video.mjs <outDir> [port]'); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -13,7 +13,7 @@ for (const [tag, w, h, dpr, lang] of [['desktop-en', 1366, 900, 1, 'en'], ['phon
   const phone = w < 900;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: phone, isMobile: phone, recordVideo: { dir: outDir, size: { width: w, height: h } } });
   const page = await ctx.newPage();
-  await page.goto(`http://localhost:${port}${lang === 'en' ? '/en' : ''}/lens-lab/?lens=monofocal`);
+  await page.goto(`http://localhost:${port}${lang === 'en' ? '/en' : ''}/lens-lab/?lens=monofocal${extra ? `&${extra}` : ''}`);
   await page.locator(H).scrollIntoViewIfNeeded();
   await page.waitForFunction((host) => document.querySelector(`${host} canvas`) && !document.querySelector(`${host} .vsim-loading:not([hidden])`), H, { timeout: 45_000 });
   // the picture and its distance buttons on screen together, just under the header

@@ -6,9 +6,9 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import path from 'node:path';
-import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galleryCategoriesInUse, GALLERY_HIGHLIGHTS } from '../src/professional/gallery.js';
-import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch } from '../src/professional/research.js';
-import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL } from '../src/professional/videos.js';
+import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galleryCategoriesInUse, GALLERY_HIGHLIGHTS, isLandscape, galleryYears, galleryCollections } from '../src/professional/gallery.js';
+import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch, featuredResearch, researchIdentifiers, researchLocator, researchStatus, pubmedUrl, doiUrl, isLeadAuthor } from '../src/professional/research.js';
+import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL, libraryVideos, homeVideos, VIDEO_FEATURED } from '../src/professional/videos.js';
 import { SECTIONS, UNPUBLISHED, validateSections, headerNav, drawerNav, footerNav } from '../section-registry.js';
 import { createRouting, pathFor, breadcrumbFor, pageMeta } from '../site-routes.js';
 
@@ -16,10 +16,13 @@ const KEYS = ['gallery', 'research', 'videos'];
 const LANGS = ['ar', 'en'];
 const url = (lang, key) => `/${pathFor(lang, null, key)}`;
 const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(String(x))); return e; };
+// The first 18 approved photos (2026-11-30). More records are added later by appending to the manifest, so counts and
+// "n / N" labels below are derived from the publishable list, never written as literals.
 const PHOTO_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '18', '19', '20'].map((n) => `photo-${n}`);
+const N_PHOTOS = publishedPhotos().length;
 const HELD_PHOTOS = [16, 17].map((n) => `photo-${n}`); // private: never published (content decisions, 2026-11-30)
-const VERIFIED = ['R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
-const PENDING = ['R01', 'R02', 'R10', 'R11', 'R14', 'R16'];
+const VERIFIED = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
+const PENDING = ['R10', 'R11', 'R14', 'R16'];
 const VIDEO_IDS = ['dan-NlZ-yj8', 'X2RHuF1aGqk', 'vCjOnks3wkU', 'nobeI7h9b9o', 'PhPSxuRjOQs'];
 
 /** Width and height of a WebP file (VP8, VP8L and VP8X headers). */
@@ -34,9 +37,12 @@ function webpSize(file) {
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
 
 test.describe('manifests', () => {
-  test('gallery: the 18 approved photos, each publishable, with real files, sizes and bilingual text', () => {
-    expect(GALLERY.map((p) => p.id)).toEqual(PHOTO_IDS);
-    expect(publishedPhotos().map((p) => p.id)).toEqual(PHOTO_IDS);
+  test('gallery: the approved photos, each publishable, with real files, sizes and bilingual text', () => {
+    const ids = GALLERY.map((p) => p.id);
+    expect(new Set(ids).size, 'unique IDs').toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^photo-\d{2}$/);
+    expect(ids).toEqual(expect.arrayContaining(PHOTO_IDS)); // the first 18 stay published
+    expect(publishedPhotos().map((p) => p.id)).toEqual(ids);
     for (const p of GALLERY) {
       expect(isPublishablePhoto(p), p.id).toBe(true);
       for (const k of ['id', 'category', 'image', 'srcset', 'width', 'height', 'alt', 'caption', 'title', 'year', 'event', 'location', 'publicationStatus']) expect(p, `${p.id}.${k}`).toHaveProperty(k);
@@ -58,6 +64,38 @@ test.describe('manifests', () => {
     expect(galleryCategoriesInUse().map((c) => c.id)).toEqual(['conferences', 'meetings']);
     expect(GALLERY_CATEGORIES.map((c) => c.id)).toContain('operating-room');
     for (const id of GALLERY_HIGHLIGHTS) expect(PHOTO_IDS).toContain(id);
+    // the home page frames its highlights 3:2, so they must be landscape photographs
+    for (const id of GALLERY_HIGHLIGHTS) expect(isLandscape(GALLERY.find((p) => p.id === id)), id).toBe(true);
+  });
+
+  test('gallery years and event collections come from the supplied data only', () => {
+    const years = galleryYears();
+    expect(years).toEqual([...years].sort((a, b) => b - a));
+    expect(years).toEqual([...new Set(GALLERY.map((p) => p.year).filter(Boolean))].sort((a, b) => b - a));
+    const cols = galleryCollections();
+    expect(cols.length).toBeGreaterThan(0);
+    for (const c of cols) {
+      expect(c.ids.length).toBeGreaterThanOrEqual(2);
+      const photos = c.ids.map((id) => GALLERY.find((p) => p.id === id));
+      // one collection = one identical supplied event name, never a guessed merge
+      expect(new Set(photos.map((p) => p.event.en)).size, c.id).toBe(1);
+      expect(c.years).toEqual([...new Set(photos.map((p) => p.year).filter(Boolean))].sort((a, b) => a - b));
+      expect(c.ids).toContain(c.cover);
+    }
+    expect(cols.find((c) => c.ids.includes('photo-01')).ids.length).toBe(GALLERY.filter((p) => p.event && p.event.en === 'EPOMEC conference').length);
+  });
+
+  test('v3 photos whose people are not confirmed never claim that someone spoke or took part (doc 08)', () => {
+    // doc 08, "Owner to confirm" item 1: until the owner confirms who is pictured, these say only "From …" the event shown
+    const UNCONFIRMED = ['photo-21', 'photo-24', 'photo-25', 'photo-30', 'photo-31', 'photo-32'];
+    const claim = /taking part|took part|lecture|speaking|speaker|talk|expert|المشاركة|مشاركة|محاضرة|الخبراء/i;
+    for (const id of UNCONFIRMED) {
+      const p = GALLERY.find((x) => x.id === id);
+      expect(p, id).toBeTruthy();
+      for (const k of ['title', 'caption']) for (const lang of ['ar', 'en']) expect(p[k][lang], `${id}.${k}.${lang}`).not.toMatch(claim);
+    }
+    // no year unless the photo or the matched owner caption shows it: the two EPOMEC editions and the hall shot stay undated
+    for (const id of ['photo-25', 'photo-31', 'photo-32']) expect(GALLERY.find((x) => x.id === id).year, id).toBeNull();
   });
 
   test('the two private photos exist nowhere: not in the source images, the manifest or anything built', () => {
@@ -72,7 +110,7 @@ test.describe('manifests', () => {
     }
   });
 
-  test('research: 19 records, 13 verified with a safe link, 6 held without any link or DOI', () => {
+  test('research: 19 records, 15 verified with a safe link, 4 held without any link or DOI', () => {
     expect(RESEARCH.map((r) => r.id)).toEqual(Array.from({ length: 19 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`));
     expect(verifiedResearch().map((r) => r.id)).toEqual(VERIFIED);
     for (const r of RESEARCH) {
@@ -90,7 +128,8 @@ test.describe('manifests', () => {
       const v = r.verified;
       expect(v.title.length).toBeGreaterThan(10);
       expect(v.journal.length).toBeGreaterThan(3);
-      expect(v.authors.some((a) => /barry/i.test(a)), `${r.id} lists Dr. Maan`).toBe(true);
+      // Indexed spellings of his surname (doc 12): Albarry, Al-Barry, Barry, and "Al Barri" (R01, PubMed 41994238).
+      expect(v.authors.some((a) => /barr(y|i)\b/i.test(a)), `${r.id} lists Dr. Maan`).toBe(true);
       expect(researchUrl(r)).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|doi\.org\/10\.)/);
       if (v.pmid) expect(researchUrl(r)).toBe(`https://pubmed.ncbi.nlm.nih.gov/${v.pmid}/`);
       else expect(researchUrl(r)).toBe(`https://doi.org/${v.doi}`);
@@ -102,6 +141,31 @@ test.describe('manifests', () => {
     expect(RESEARCH.find((r) => r.id === 'R15').verified.year).toBe(2018);
     expect(RESEARCH.find((r) => r.id === 'R18').verified.year).toBe(2016);
     expect(researchNewestFirst().map((r) => r.year)).toEqual([...RESEARCH].map((r) => r.year).sort((a, b) => b - a));
+  });
+
+  test('research: optional bibliographic fields are null until verified and render only when present', () => {
+    for (const r of verifiedResearch()) {
+      for (const k of ['volume', 'issue', 'pages', 'doi', 'pmid']) expect(r.verified, `${r.id}.${k}`).toHaveProperty(k);
+      // nothing derived: identifiers listed are exactly the well-formed ones on the record
+      const ids = researchIdentifiers(r);
+      expect(ids.map((x) => x.kind)).toEqual([r.verified.pmid ? 'PMID' : null, r.verified.doi ? 'DOI' : null].filter(Boolean));
+      for (const x of ids) expect(x.url).toBe(x.kind === 'PMID' ? `https://pubmed.ncbi.nlm.nih.gov/${x.value}/` : `https://doi.org/${x.value}`);
+      if (!r.verified.volume && !r.verified.pages) expect(researchLocator(r)).toBe('');
+      expect(researchStatus(r)).toBe('verified');
+    }
+    for (const id of PENDING) { const r = RESEARCH.find((x) => x.id === id); expect(researchIdentifiers(r)).toEqual([]); expect(researchStatus(r)).toBe('pending'); }
+    // the shape renders volume, issue and pages when a verified record carries them
+    const withAll = { verified: { title: 't', journal: 'j', url: 'https://doi.org/10.1/x', authors: ['A'], volume: '16', issue: '2', pages: 'e0246607' } };
+    expect(researchLocator(withAll)).toBe('16(2):e0246607');
+    expect(researchLocator({ verified: { volume: '12' } })).toBe('12');
+    expect(researchLocator({ verified: { pages: '45-52' } })).toBe('pp. 45-52');
+    // malformed identifiers never become links
+    for (const bad of ['', 'abc', '123x', '1234567890', null]) expect(pubmedUrl(bad)).toBeNull();
+    for (const bad of ['', '10.1/x', 'doi:10.1000/x', '10.1000/x y', '10.1000/"x', null]) expect(doiUrl(bad)).toBeNull();
+    // the featured record is verified, and the first-author mark is read from the author list
+    const f = featuredResearch();
+    expect(researchStatus(f)).toBe('verified');
+    expect(isLeadAuthor(f)).toBe(/barry/i.test(f.verified.authors[0]));
   });
 
   test('research search folds Arabic letter forms, diacritics, digits and case', () => {
@@ -129,6 +193,14 @@ test.describe('manifests', () => {
     // held claims stay out of the public text
     const text = JSON.stringify(VIDEOS);
     expect(text).not.toMatch(/2014|ESCRS|الأولى من نوعها|best surgical/i);
+    // the library leads with the featured video; the home page shows only reviewed, home-safe previews
+    expect(libraryVideos()[0].id).toBe(VIDEO_FEATURED);
+    expect(libraryVideos().map((v) => v.id).sort()).toEqual(VIDEOS.map((v) => v.id).sort());
+    expect(VIDEOS.filter((v) => v.homeSafe).map((v) => v.id)).toEqual(['V02', 'V05']); // reviewed 2026-12-06: no surgical field
+    const home = homeVideos(2);
+    expect(home.featured.homeSafe).toBe(true);
+    expect(home.supporting.map((v) => v.id)).not.toContain(home.featured.id);
+    expect(VIDEOS.find((v) => v.id === 'V03').homeSafe).toBe(false);
   });
 
   test('registry: the three sections are published; a gallery without approved photos would leave every list', () => {
@@ -154,8 +226,13 @@ test.describe('photo gallery', () => {
     for (const lang of LANGS) {
       await page.goto(url(lang, 'gallery'));
       await expect(page.locator('main h1')).toHaveText(lang === 'ar' ? 'محطات من مسيرتي العلمية والمهنية' : 'Milestones from My Scientific and Professional Journey');
-      await expect(page.locator('.gal-item')).toHaveCount(18);
+      await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
       await expect(page.locator('.gal-filter')).toBeHidden(); // its buttons need JavaScript
+      await expect(page.locator('.gal-years')).toBeHidden();
+      await expect(page.locator('.gal-cols')).toBeHidden();
+      await expect(page.locator('.gal-item.is-lead')).toHaveCount(1);
+      await expect(page.locator('.gal-item').first()).toHaveClass(/is-lead/);
+      await expect(page.locator('.gal-item.is-lead .gal-lead-text')).toHaveText(GALLERY[0].caption[lang]);
       await expect(page.locator('.gal-box')).toHaveCount(0); // the viewer is never prerendered
       const imgs = await page.$$eval('.gal-item img', (xs) => xs.map((i) => ({ alt: i.alt, w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading, prio: i.getAttribute('fetchpriority'), srcset: i.srcset, sizes: i.sizes })));
       for (const [n, i] of imgs.entries()) { if (n === 0) expect(i.lazy).not.toBe('lazy'); else expect(i.lazy).toBe('lazy'); expect(i.prio).toBe(n === 0 ? 'high' : null); expect(i.alt.length).toBeGreaterThan(10); expect(+i.w).toBeGreaterThan(0); expect(+i.h).toBeGreaterThan(0); expect(i.srcset).toMatch(/ 480w, /); expect(i.sizes).toBeTruthy(); }
@@ -185,7 +262,92 @@ test.describe('photo gallery', () => {
     await expect(page.locator('.gal-pos')).toContainText(`1 / ${meetings}`);
     await page.keyboard.press('Escape');
     await page.locator('.gal-chip[data-cat="all"]').click();
-    await expect(page.locator('.gal-item')).toHaveCount(18);
+    await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
+    expect(errors).toEqual([]);
+  });
+
+  test('year index, event collections, combined filters, empty state and reset', async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(url('en', 'gallery'));
+    await page.locator('.gal.is-enhanced').waitFor();
+    // a chip for every year that has a photo, plus "All years"
+    expect(await page.locator('.gal-ychip').evaluateAll((xs) => xs.map((x) => x.dataset.year))).toEqual(['all', ...galleryYears().map(String)]);
+    const y = galleryYears()[1];
+    const inYear = GALLERY.filter((p) => p.year === y);
+    await page.locator(`.gal-ychip[data-year="${y}"]`).click();
+    await expect(page.locator(`.gal-ychip[data-year="${y}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`.gal-ychip[data-year="${y}"]`)).toBeFocused();
+    expect(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id))).toEqual(inYear.map((p) => p.id));
+    await expect(page.locator('.gal-status')).toHaveText(`${inYear.length} ${inYear.length === 1 ? 'photo' : 'photos'}`);
+    await expect(page.locator('.gal-reset')).toBeVisible();
+    // category and year combine; a combination without photos says so and offers the way back
+    const cats = galleryCategoriesInUse().map((c) => c.id);
+    const emptyCombo = galleryYears().flatMap((yy) => cats.map((c) => [yy, c])).find(([yy, c]) => !GALLERY.some((p) => p.year === yy && p.category === c));
+    if (emptyCombo) {
+      await page.locator(`.gal-ychip[data-year="${emptyCombo[0]}"]`).click();
+      await page.locator(`.gal-chip[data-cat="${emptyCombo[1]}"]`).click();
+      await expect(page.locator('.gal-item')).toHaveCount(0);
+      await expect(page.locator('.gal-empty')).toBeVisible();
+    }
+    await page.locator('.gal-reset').click();
+    await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
+    await expect(page.locator('.gal-reset')).toBeHidden();
+    await expect(page.locator('.gal-chip[data-cat="all"]')).toBeFocused();
+    // an event collection: only its photos, the viewer walks them, a second press returns to all
+    const col = galleryCollections()[0];
+    await page.locator(`.gal-col[data-col="${col.id}"]`).click();
+    await expect(page.locator(`.gal-col[data-col="${col.id}"]`)).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id))).toEqual(col.ids);
+    await expect(page.locator('.gal-ychip[data-year="all"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.gal-thumb').last().click();
+    await expect(page.locator('.gal-pos')).toContainText(`${col.ids.length} / ${col.ids.length}`);
+    await page.keyboard.press('Escape');
+    await page.locator(`.gal-col[data-col="${col.id}"]`).click();
+    await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
+    expect(errors).toEqual([]);
+  });
+
+  test('viewer zoom: button, keyboard and double click; Escape fits first, then closes; the full caption is always reachable', async ({ page }) => {
+    const errors = errorsOf(page);
+    for (const [w, h] of [[1280, 800], [360, 640]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(url('ar', 'gallery'));
+      await page.locator('.gal.is-enhanced').waitFor();
+      // the longest Arabic caption
+      const longest = publishedPhotos().reduce((a, p, i, all) => (p.caption.ar.length > all[a].caption.ar.length ? i : a), 0);
+      const opener = page.locator('.gal-thumb').nth(longest);
+      await opener.scrollIntoViewIfNeeded();
+      await opener.click();
+      await expect(page.locator('.gal-box-text')).toHaveText(publishedPhotos()[longest].caption.ar);
+      await page.locator('.gal-box-fig:not(.is-loading)').waitFor();
+      // caption never cut: scrolled to its end, the last line is inside the panel
+      const cap = await page.evaluate(() => { const c = document.querySelector('.gal-box-cap'); c.scrollTop = c.scrollHeight; const t = document.querySelector('.gal-box-text').getBoundingClientRect(); const r = c.getBoundingClientRect(); return { tBottom: t.bottom, cBottom: r.bottom, oy: getComputedStyle(c).overflowY, vh: innerHeight }; });
+      expect(cap.tBottom).toBeLessThanOrEqual(cap.cBottom + 1);
+      expect(cap.cBottom).toBeLessThanOrEqual(cap.vh);
+      expect(cap.oy).toBe('auto');
+      const fitted = (await page.locator('.gal-box-img').boundingBox()).width;
+      const zoom = page.locator('.gal-zoom');
+      await zoom.click();
+      await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.gal-box')).toHaveClass(/is-zoomed/);
+      expect((await page.locator('.gal-box-img').boundingBox()).width).toBeGreaterThan(fitted * 1.8);
+      await page.keyboard.press('Escape'); // first Escape: back to the fitted view
+      await expect(page.locator('.gal-box')).not.toHaveClass(/is-zoomed/);
+      await expect(page.locator('.gal-box')).toBeVisible();
+      await page.keyboard.press('+');
+      await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('-');
+      await expect(zoom).toHaveAttribute('aria-pressed', 'false');
+      if (w > 800) {
+        await page.locator('.gal-box-img').dblclick();
+        await expect(page.locator('.gal-box')).toHaveClass(/is-zoomed/);
+        await page.locator('.gal-box-img').dblclick();
+        await expect(page.locator('.gal-box')).not.toHaveClass(/is-zoomed/);
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.gal-box')).toBeHidden();
+      await expect(opener).toBeFocused();
+    }
     expect(errors).toEqual([]);
   });
 
@@ -202,23 +364,25 @@ test.describe('photo gallery', () => {
       await expect(box).toHaveJSProperty('open', true);
       await expect(page.locator('.gal-x')).toBeFocused();
       await expect(box).toHaveAttribute('aria-labelledby', /-title$/);
-      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`2 / ${N_PHOTOS}`);
       await expect(page.locator('.gal-box-title')).toHaveText(GALLERY[1].title[lang]);
       await expect(page.locator('.gal-box-text')).toHaveText(GALLERY[1].caption[lang]);
       await expect(page.locator('.gal-box-img')).toHaveAttribute('alt', GALLERY[1].alt[lang]);
       // the image is whole, inside the viewport, and does not cover the caption
-      const geo = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const c = document.querySelector('.gal-box-cap').getBoundingClientRect(); return { iBottom: i.bottom, cTop: c.top, iTop: i.top, vh: innerHeight }; });
-      expect(geo.iBottom).toBeLessThanOrEqual(geo.cTop + 1);
-      expect(geo.iTop).toBeGreaterThanOrEqual(0);
+      const geo = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const c = document.querySelector('.gal-box-cap').getBoundingClientRect(); return { i: { l: i.left, r: i.right, t: i.top, b: i.bottom }, c: { l: c.left, r: c.right, t: c.top, b: c.bottom }, vh: innerHeight, vw: innerWidth }; });
+      const apart = geo.i.b <= geo.c.t + 1 || geo.i.r <= geo.c.l + 1 || geo.c.r <= geo.i.l + 1; // below, or beside (either direction)
+      expect(apart, JSON.stringify(geo)).toBe(true);
+      expect(geo.i.t).toBeGreaterThanOrEqual(0);
+      expect(geo.i.b).toBeLessThanOrEqual(geo.vh);
       // "next" is ArrowRight in English and ArrowLeft in Arabic
       await page.keyboard.press(lang === 'ar' ? 'ArrowLeft' : 'ArrowRight');
-      await expect(page.locator('.gal-pos')).toContainText('3 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`3 / ${N_PHOTOS}`);
       await page.keyboard.press(lang === 'ar' ? 'ArrowRight' : 'ArrowLeft');
-      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`2 / ${N_PHOTOS}`);
       await page.keyboard.press('End');
-      await expect(page.locator('.gal-pos')).toContainText('18 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`${N_PHOTOS} / ${N_PHOTOS}`);
       await page.locator('.gal-next').click();
-      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`1 / ${N_PHOTOS}`);
       await page.keyboard.press('Home');
       // Tab and Shift+Tab never leave the viewer
       for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
@@ -260,19 +424,103 @@ test.describe('photo gallery', () => {
       await page.goto(url(lang, 'gallery'));
       await page.locator('.gal.is-enhanced').waitFor();
       await page.locator('.gal-thumb').nth(0).click();
-      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`1 / ${N_PHOTOS}`);
       const f = await page.locator('.gal-box-fig').boundingBox();
       const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
       const drag = async (dx) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx / 2, cy, { steps: 4 }); await page.mouse.move(cx + dx, cy, { steps: 4 }); await page.mouse.up(); };
       await drag(forwardDx);
-      await expect(page.locator('.gal-pos')).toContainText('2 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`2 / ${N_PHOTOS}`);
       await drag(-forwardDx);
-      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`1 / ${N_PHOTOS}`);
       await drag(forwardDx / 8); // 20 px: not a swipe
-      await expect(page.locator('.gal-pos')).toContainText('1 / 18');
+      await expect(page.locator('.gal-pos')).toContainText(`1 / ${N_PHOTOS}`);
       await page.keyboard.press('Escape');
     }
   });
+
+  test('touch: a double tap zooms and stays zoomed; a swipe followed by a tap does not zoom', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(url('en', 'gallery'));
+    await page.locator('.gal.is-enhanced').waitFor();
+    await page.locator('.gal-thumb').nth(0).click();
+    await page.locator('.gal-box-fig:not(.is-loading)').waitFor();
+    const box = page.locator('.gal-box');
+    const img = page.locator('.gal-box-img');
+    const b = await img.boundingBox();
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    // a touch pointer: down, optional movement, up at the end point; the browser would also fire a synthesized dblclick
+    const touch = (dx = 0) => page.evaluate(([x, y, dx]) => {
+      const el = document.querySelector('.gal-box-img');
+      const ev = (type, px) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: px, clientY: y }));
+      ev('pointerdown', x);
+      if (dx) ev('pointermove', x + dx);
+      ev('pointerup', x + dx);
+    }, [cx, cy, dx]);
+    const synthDblclick = () => page.evaluate(([x, y]) => document.querySelector('.gal-box-img').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: x, clientY: y })), [cx, cy]);
+    // the viewer opens fitted
+    await expect(box).not.toHaveClass(/is-zoomed/);
+    // swipe (too short to change photo), then a single tap right after: no zoom
+    await touch(40);
+    await touch();
+    await page.waitForTimeout(100);
+    await expect(box).not.toHaveClass(/is-zoomed/);
+    await page.waitForTimeout(400);
+    // two quick still taps: zoom on, and a synthesized dblclick must not toggle it back off
+    await touch();
+    await touch();
+    await synthDblclick();
+    await expect(box).toHaveClass(/is-zoomed/);
+    await page.waitForTimeout(500);
+    await expect(box).toHaveClass(/is-zoomed/);
+  });
+});
+
+// Regression (CPU run 2026-12-08): "no earlier tap" was stored as 0, so in the page's first 300 ms (performance.now() < 300)
+// a single tap counted as the second tap of a double tap and zoomed. The page clock is reset to 0 just before the taps so
+// this case runs every time instead of only when the page happens to load fast.
+test('gallery: a single tap in the first 300 ms of the page is not a double tap', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    let base = 0;
+    performance.now = () => real() - base;
+    window.__restartClock = () => { base = real(); };
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(url('en', 'gallery'));
+  await page.locator('.gal.is-enhanced').waitFor();
+  await page.locator('.gal-thumb').nth(0).click();
+  await page.locator('.gal-box-fig:not(.is-loading)').waitFor();
+  const b = await page.locator('.gal-box-img').boundingBox();
+  const zoomed = await page.evaluate(([x, y]) => {
+    window.__restartClock();
+    const el = document.querySelector('.gal-box-img');
+    const ev = (type, px) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: px, clientY: y }));
+    ev('pointerdown', x); ev('pointerup', x); // one still tap at t < 300 ms
+    const one = document.querySelector('.gal-box').classList.contains('is-zoomed');
+    ev('pointerdown', x); ev('pointermove', x + 40); ev('pointerup', x + 40); // a swipe, then one still tap
+    ev('pointerdown', x); ev('pointerup', x);
+    return [one, document.querySelector('.gal-box').classList.contains('is-zoomed'), performance.now() < 300];
+  }, [b.x + b.width / 2, b.y + b.height / 2]);
+  expect(zoomed[2], 'the taps ran inside the first 300 ms of the page clock').toBe(true);
+  expect(zoomed[0], 'one tap').toBe(false);
+  expect(zoomed[1], 'a swipe then one tap').toBe(false);
+});
+
+test.describe('gallery on a phone', () => {
+  for (const lang of LANGS) {
+    test(`${lang}: landscape plates are wide (median >= 300px), titles >= 16px`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(url(lang, 'gallery'));
+      await page.locator('.gal-item').first().waitFor();
+      const r = await page.evaluate(() => ({
+        w: [...document.querySelectorAll('.gal-item:not(.is-portrait):not(.is-lead)')].map((e) => e.getBoundingClientRect().width).sort((a, b) => a - b),
+        t: [...document.querySelectorAll('.gal-item .gal-title')].map((e) => parseFloat(getComputedStyle(e).fontSize)),
+      }));
+      expect(r.w.length).toBeGreaterThan(10);
+      expect(r.w[Math.floor(r.w.length / 2)]).toBeGreaterThanOrEqual(300);
+      expect(Math.min(...r.t)).toBeGreaterThanOrEqual(16);
+    });
+  }
 });
 
 test.describe('research', () => {
@@ -284,7 +532,7 @@ test.describe('research', () => {
     expect(await page.$$eval('.rs-year', (xs) => xs.map((x) => +x.dataset.year))).toEqual([2025, 2023, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2013]);
     expect(await shownIds(page)).toEqual(researchNewestFirst().map((r) => r.id));
     await expect(page.locator('.rs-stats dd').nth(0)).toHaveText('19');
-    await expect(page.locator('.rs-stats dd').nth(1)).toHaveText('13');
+    await expect(page.locator('.rs-stats dd').nth(1)).toHaveText(String(VERIFIED.length));
     const links = await page.$$eval('.rs-link', (xs) => xs.map((a) => ({ id: a.closest('.rs-item').id, href: a.href, target: a.target, rel: a.rel })));
     expect(links.map((l) => l.id).sort()).toEqual([...VERIFIED].sort());
     for (const l of links) {
@@ -304,6 +552,34 @@ test.describe('research', () => {
     await expect(page.locator('#R15 .rs-pub-title')).toHaveText(r15.verified.title);
     await expect(page.locator('#R15 .rs-pub-meta')).toContainText('2018');
     await expect(page.locator('#R15').locator('xpath=ancestor::li[contains(@class,"rs-year")]')).toHaveAttribute('data-year', '2017');
+  });
+
+  test('featured publication, identifiers exactly as on the record, honest status and the record filter', async ({ page }) => {
+    await ready(page, 'en');
+    const f = featuredResearch();
+    const feat = page.locator('.rs-feature');
+    await expect(feat.locator('.rs-feature-title')).toHaveText(f.verified.title);
+    await expect(feat.locator('.rs-feature-year')).toHaveText(String(f.verified.year));
+    await expect(feat.locator('.rs-feature-journal')).toContainText(f.verified.journal);
+    expect(await feat.locator('.rs-ids dt').allInnerTexts()).toEqual(researchIdentifiers(f).map((x) => x.kind));
+    await expect(feat.locator('a.btn')).toHaveAttribute('href', researchUrl(f));
+    await expect(feat.locator('a.btn')).toHaveAttribute('rel', /noopener/);
+    for (const r of RESEARCH) {
+      const item = page.locator(`#${r.id}`);
+      expect(await item.locator('.rs-ids dt').allInnerTexts(), r.id).toEqual(researchIdentifiers(r).map((x) => x.kind));
+      expect(await item.locator('.rs-ids dd').allInnerTexts(), r.id).toEqual(researchIdentifiers(r).map((x) => x.value));
+      await expect(item.locator('.rs-state'), r.id).toHaveText(researchStatus(r) === 'verified' ? 'Verified publication record' : 'Being confirmed');
+      // no empty links, no download buttons
+      expect(await item.locator('a').evaluateAll((xs) => xs.filter((a) => !a.textContent.trim() || a.hasAttribute('download')).length), r.id).toBe(0);
+    }
+    await page.locator('#rs-status').selectOption('verified');
+    expect(await shownIds(page)).toEqual(researchNewestFirst(verifiedResearch()).map((r) => r.id));
+    await page.locator('#rs-status').selectOption('pending');
+    expect((await shownIds(page)).sort()).toEqual([...PENDING].sort());
+    await expect(page.locator('.rs-count')).toHaveText(`Showing ${PENDING.length} of ${RESEARCH.length}`);
+    await page.locator('.rs-bar .rs-reset').click();
+    await expect(page.locator('#rs-status')).toHaveValue('');
+    expect(await shownIds(page)).toHaveLength(RESEARCH.length);
   });
 
   test('search in Arabic and English, year and field filters, sort, live count, empty state', async ({ page }) => {
@@ -355,7 +631,7 @@ test.describe('research', () => {
     expect(await shownIds(page)).toHaveLength(19);
   });
 
-  test('ScholarlyArticle structured data only for the 13 verified records', async ({ request }) => {
+  test('ScholarlyArticle structured data only for the 15 verified records', async ({ request }) => {
     for (const lang of LANGS) {
       const html = await (await request.get(url(lang, 'research'))).text();
       const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
@@ -375,13 +651,16 @@ test.describe('video library', () => {
     const cards = page.locator('a.vcard');
     await expect(cards).toHaveCount(5);
     const meta = await cards.evaluateAll((xs) => xs.map((a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel })));
-    expect(meta.map((m) => m.href)).toEqual(VIDEO_IDS.map((id) => `https://www.youtube.com/watch?v=${id}`));
+    expect(meta.map((m) => m.href)).toEqual(libraryVideos().map((v) => `https://www.youtube.com/watch?v=${v.youtubeId}`));
+    expect(meta.map((m) => m.href).sort()).toEqual(VIDEO_IDS.map((id) => `https://www.youtube.com/watch?v=${id}`).sort());
+    await expect(page.locator('.vcard-item').first()).toHaveClass(/is-featured/);
+    await expect(page.locator('.vcard-item.is-featured a.vcard')).toHaveAttribute('data-video', VIDEO_FEATURED);
     for (const m of meta) { expect(m.target).toBe('_blank'); expect(m.rel).toContain('noopener'); expect(m.rel).toContain('noreferrer'); }
     for (const v of VIDEOS) await expect(page.getByRole('link', { name: new RegExp(`${v.title.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*YouTube.*new tab`) })).toHaveCount(1);
     // the whole card is the target: its image, title and footer all belong to the link
     for (const sel of ['.vcard-media', '.vcard-title', '.vcard-foot']) {
       const hit = await page.locator(`a.vcard >> nth=1`).locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return at && at.closest('a.vcard') && at.closest('a.vcard').getAttribute('href'); });
-      expect(hit, sel).toBe(`https://www.youtube.com/watch?v=${VIDEO_IDS[1]}`);
+      expect(hit, sel).toBe(libraryVideos()[1].url);
     }
     // V03: the labelled fallback instead of an image of a patient
     await expect(page.locator('a.vcard[data-video="V03"] img')).toHaveCount(0);
@@ -393,6 +672,8 @@ test.describe('video library', () => {
     await expect(page.locator('iframe')).toHaveCount(0);
     expect(await page.$$eval('script[src], img[src], link[href]', (xs) => xs.map((x) => x.src || x.href).filter((u) => /youtube|ytimg|google/.test(u)))).toEqual([]);
     await expect(page.locator('.vid-more a')).toHaveAttribute('href', YOUTUBE_CHANNEL);
+    // every YouTube link on the page is a canonical watch URL or the channel: no tracking parameters, no autoplay
+    for (const h of await page.$$eval('a[href*="youtube.com"]', (xs) => xs.map((a) => a.getAttribute('href')))) expect(h).toMatch(/^https:\/\/www\.youtube\.com\/(watch\?v=[A-Za-z0-9_-]{11}|@drmaanalbarry3195)$/);
     expect(errors).toEqual([]);
   });
 
@@ -401,27 +682,85 @@ test.describe('video library', () => {
     await page.goto(url('ar', 'videos'));
     const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('a.vcard').first().locator('.vcard-title').click()]);
     await popup.waitForLoadState();
-    expect(popup.url()).toBe(`https://www.youtube.com/watch?v=${VIDEO_IDS[0]}`);
+    expect(popup.url()).toBe(libraryVideos()[0].url);
     expect(await popup.evaluate(() => window.opener)).toBeNull();
     await expect(page.locator('main')).toHaveAttribute('data-page', 'videos');
   });
 });
 
-test.describe('home page teasers', () => {
-  test('one compact band in chapter 04: three photos, the three newest topics, video titles without images', async ({ page }) => {
+test.describe('home page professional band (UI v3)', () => {
+  test('one band in chapter 04: featured photo and mosaic, featured verified publication, featured home-safe video, all linked', async ({ page }) => {
     for (const lang of LANGS) {
       await page.goto(lang === 'en' ? '/en/' : '/');
       const j = page.locator('#profile .journey');
       await expect(j).toHaveCount(1);
-      await expect(j.locator('.jr-photo img')).toHaveCount(3);
-      expect(await j.locator('.jr-research .jr-year').allInnerTexts()).toEqual(['2025', '2023', '2021']);
-      await expect(j.locator('.jr-videos img')).toHaveCount(0);
-      const vids = await j.locator('.jr-videos a.jr-video').evaluateAll((xs) => xs.map((a) => [a.getAttribute('href'), a.target, a.rel]));
-      expect(vids).toHaveLength(3);
-      for (const [href, target, rel] of vids) { expect(href).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/); expect(target).toBe('_blank'); expect(rel).toContain('noopener'); }
+      // gallery: the highlights in order, each lazy with its size reserved, linking to its plate on the gallery page
+      const photos = await j.locator('.pb-gal .jr-photo').evaluateAll((xs) => xs.map((a) => ({ href: a.getAttribute('href'), img: a.querySelector('img').getAttribute('src'), lazy: a.querySelector('img').loading, w: a.querySelector('img').getAttribute('width') })));
+      expect(photos.map((p) => p.href.split('#')[1])).toEqual(GALLERY_HIGHLIGHTS);
+      for (const p of photos) { expect(p.lazy).toBe('lazy'); expect(+p.w).toBeGreaterThan(0); }
+      const f = GALLERY.find((p) => p.id === GALLERY_HIGHLIGHTS[0]);
+      await expect(j.locator('.pb-gal-text')).toHaveText(f.caption[lang]);
+      // research: the featured verified publication (exact title, journal, year), then the next newest verified records
+      const fr = featuredResearch();
+      await expect(j.locator('.pb-res-title')).toHaveText(fr.verified.title);
+      await expect(j.locator('.pb-res-meta')).toContainText(fr.verified.journal);
+      await expect(j.locator('.pb-res-meta')).toContainText(String(fr.verified.year));
+      const next = researchNewestFirst(verifiedResearch()).filter((r) => r.id !== fr.id).slice(0, 3);
+      expect(await j.locator('.pb-res-list a').evaluateAll((xs) => xs.map((a) => a.getAttribute('href').split('#')[1]))).toEqual(next.map((r) => r.id));
+      expect(await j.locator('.pb-res-name').allInnerTexts()).toEqual(next.map((r) => r.topic[lang]));
+      await expect(j.locator('.pb-res-stats dd').nth(0)).toHaveText(String(RESEARCH.length));
+      await expect(j.locator('.pb-res-stats dd').nth(1)).toHaveText(String(verifiedResearch().length));
+      // videos: canonical links in a new tab; images only for reviewed home-safe previews (no surgical field), plates otherwise
+      const { featured, supporting } = homeVideos(2);
+      const vids = await j.locator('.pb-vid a.jr-video').evaluateAll((xs) => xs.map((a) => ({ id: a.dataset.video, href: a.getAttribute('href'), target: a.target, rel: a.rel, img: a.querySelector('img') && a.querySelector('img').getAttribute('src') })));
+      expect(vids.map((v) => v.id)).toEqual([featured.id, ...supporting.map((v) => v.id)]);
+      for (const v of vids) {
+        const rec = VIDEOS.find((x) => x.id === v.id);
+        expect(v.href).toBe(`https://www.youtube.com/watch?v=${rec.youtubeId}`);
+        expect(v.target).toBe('_blank');
+        expect(v.rel).toContain('noopener');
+        expect(v.rel).toContain('noreferrer');
+        expect(v.img, v.id).toBe(rec.homeSafe ? rec.thumb : null);
+      }
+      await expect(j.locator('.pb-vid-feat')).toContainText(lang === 'en' ? 'Contains surgical footage' : 'يحتوي على لقطات جراحية');
+      await expect(j.locator('.pb-vid-channel a')).toHaveAttribute('href', YOUTUBE_CHANNEL);
       for (const k of KEYS) await expect(j.locator(`a.jr-all[href$="${pathFor(lang, null, k)}"]`)).toHaveCount(1);
+      await expect(j.locator('iframe')).toHaveCount(0);
     }
   });
+
+  for (const w of [1440, 390, 360]) {
+    test(`band layout at ${w}px (AR and EN): hierarchy, no truncation, no overflow, reserved image frames`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 900 });
+      for (const lang of LANGS) {
+        await page.goto(lang === 'en' ? '/en/' : '/');
+        const j = page.locator('#profile .journey');
+        await j.scrollIntoViewIfNeeded();
+        const g = await page.evaluate(() => {
+          const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+          const clipped = [...document.querySelectorAll('#profile .journey :is(.pb-res-title, .pb-res-name, .pb-vid-title, .pb-vid-name, .pb-gal-title, .pb-gal-text)')]
+            .filter((e) => { const cs = getComputedStyle(e); const hides = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'; return (hides && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) || cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none'; }) // text that is cut: clipped overflow, an ellipsis or a line clamp
+            .map((e) => e.className);
+          const imgs = [...document.querySelectorAll('#profile .journey img')].map((i) => { const b = i.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+          return { feat: r('.pb-gal-feat'), mosaic: r('.pb-gal-mosaic'), tile: r('.pb-gal-mosaic .jr-photo'), res: r('.pb-res'), vid: r('.pb-vid'), clipped, imgs, sw: document.documentElement.scrollWidth, vw: innerWidth };
+        });
+        expect(g.sw, `${lang} overflow`).toBeLessThanOrEqual(g.vw);
+        expect(g.clipped, `${lang} truncated text`).toEqual([]);
+        expect(g.imgs.every(Boolean), `${lang} image frames`).toBe(true);
+        // the featured photograph is the largest image of the band
+        expect(g.feat.w * g.feat.h).toBeGreaterThan(2 * g.tile.w * g.tile.h);
+        if (w >= 1100) {
+          expect(Math.abs(g.feat.h - g.mosaic.h), `${lang} mosaic matches the featured photo`).toBeLessThanOrEqual(2);
+          expect(Math.abs(g.res.t - g.vid.t), `${lang} research and videos side by side`).toBeLessThanOrEqual(2);
+          expect(g.res.w).toBeGreaterThan(g.vid.w); // research leads
+          expect(g.feat.w / g.feat.h).toBeCloseTo(1.5, 1);
+        } else {
+          expect(g.vid.t, `${lang} stacked`).toBeGreaterThan(g.res.b - 1);
+          expect(g.feat.w).toBeGreaterThan(w * 0.8); // full-width featured photo on a phone
+        }
+      }
+    });
+  }
 });
 
 test.describe('navigation, breadcrumbs, sitemap and hreflang', () => {

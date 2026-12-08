@@ -1,0 +1,29 @@
+{
+ "label": "v3-chrome113",
+ "mode": "ctl-dialog",
+ "chrome": "113.0.5672.136",
+ "start": {
+  "open": false,
+  "hl": 3,
+  "st": "{\"y\":1547}",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterOpen": {
+  "open": true,
+  "ctlopen": true,
+  "hl": 3,
+  "st": "{\"y\":1547}",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterBack1": {
+  "open": true,
+  "ctlopen": true,
+  "hl": 3,
+  "st": "{\"y\":1547}",
+  "url": "/en/gallery/",
+  "log": []
+ },
+ "afterBack2": "ERR Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'slice')\n    at eval (eval at evaluate (:370:30), <anonymous>:1:254)\n   "
+}
