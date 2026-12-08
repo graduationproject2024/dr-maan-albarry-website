@@ -8,4 +8,4 @@
 3. The owner's instruction to merge and deploy, quoted in `release-status.json`.
 4. A live check after deploy: routes return 200, private photos absent, no console errors.
 
-The v3 status and verdict will be in `docs/implementation/premium-medical-experience-v3/39_PHASE_3_READINESS.md`.
+**v3 (not released):** branch `feat/premium-medical-experience-v3`, not pushed. Verdict NO-GO now, CONDITIONAL GO after B1–B6: `docs/implementation/premium-medical-experience-v3/39_PHASE_3_READINESS.md`. Final report: `40_FINAL_REPORT.md` in the same folder.

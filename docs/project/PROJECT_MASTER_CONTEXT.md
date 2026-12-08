@@ -16,15 +16,15 @@ Read this first in a new session. It says what the project is, where things live
 | Area | Code | Status |
 |---|---|---|
 | Home, profile, procedures | `src/site`, `src/procedures`, `doctor-data.js`, `clinical-profile.js` | design approved (Premium Medical Editorial + anatomical atlas) |
-| Gallery, research, videos | `src/professional`, `src/gallery`, `src/research` | live since PR #8; owner asked for a richer v3 |
-| Lens Lab (vision simulator) | `src/vision-sim`, `src/lens-lab` | owner asked for v3 realism and UX |
+| Gallery, research, videos | `src/professional`, `src/gallery`, `src/research` | v3 on branch `feat/premium-medical-experience-v3` (30 photos, 15 linked papers, direct YouTube links); not released |
+| Lens Lab (vision simulator) | `src/vision-sim`, `src/lens-lab` | v3 scene motion and compare on the branch; optics unchanged; realism acceptance with the owner |
 | Cataract simulator | `src/cataract-sim` | quality benchmark |
-| Other surgical simulators | `src/surgical-sim` | owner asked for model and instrument uplift |
+| Other surgical simulators | `src/surgical-sim` | v3 instruments and inspector on the branch; physician review pending |
 | Light Journey | `src/light-journey` | live |
 
 **Private material** (owner content, raw captions, source photos, consent records, intake registers) is kept outside Git in a private folder on the owner's machine. Never commit it. Photos 16 and 17 are private (a patient's treatment); they must not appear anywhere public.
 
 **Where the history is**
 - Phase reports: `docs/implementation/<phase>/`. The latest closure is `phase-2-final-closure/` (00–36).
-- Current work: `docs/implementation/premium-medical-experience-v3/`.
+- Current work: `docs/implementation/premium-medical-experience-v3/` (00–40; verdict in 39).
 - State and next steps: `CURRENT_EXECUTION_STATE.md` (this folder).

@@ -1,16 +1,22 @@
 # Current execution state
 
-**Updated:** 2026-12-06. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`).
+**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). **Not pushed.**
 
-| Workstream | Team (model) | Where | State |
-|---|---|---|---|
-| Photo inventory, 39 unnumbered photos, portrait shortlist, branding audit | asset team (Sonnet) | private folder only | running |
-| Research: six missing links, journal metadata, video check | research team (Sonnet) | private folder only | running |
-| Creative direction + homepage, gallery, research and video pages | frontend team (Opus) | worktree `C:\w\ui3`, branch `wt/ui3` | running |
-| Lens Lab v3 | 3D team (Opus) | worktree `C:\w\lens3`, branch `wt/lens3` | running |
-| Surgical simulators + instrument inspector | 3D team (Opus) | worktree `C:\w\surg3`, branch `wt/surg3` | running |
-| Trello requirements matrix | orchestrator | `docs/implementation/premium-medical-experience-v3/03_TRELLO_REQUIREMENTS_MATRIX.md` | 32 cards read |
+| Workstream | State | Doc |
+|---|---|---|
+| Home band, gallery, research and video pages (UI v3) | merged; Sonnet-reviewed; fixes in `ce8d9b5` | 06, 10, 14, 15, 37 |
+| Photos: 59 files inventoried; gallery 18 → 30; photo-15 label removed | merged (`1443104`, `6a3c322`); identity, credit, U29/U32 with the owner | 07–09 |
+| Portrait | unchanged; shortlist waits for the owner | 11 |
+| Research: 15 linked, 4 held without links | merged; three name forms and four citations with the owner | 12–14 |
+| Videos: direct YouTube links, local stills | merged | 15 |
+| Lens Lab V3 (scene motion, compare, UX); optics unchanged | merged (`dd91b10`) after review fixes | 16–19 |
+| Surgical instruments and inspector | merged (`799ecf5`) after review fixes; physician review pending | 20–26 |
+| Security | local checks pass; PR scanners not run (no PR yet) | 29 |
+| Performance | no regression; costs stated | 30 |
+| Full regression | CPU 639/0 at `9bc4020`; GPU 475/0 at `d3ca092` | 31 |
+| Android Emulator / WebKit | 26/26 + 37/37 / 5/5; no real devices | 32, 33 |
+| Acceptance audit | NO-GO at `7daa439`; conditions in doc 39 | 38, 39 |
 
-**Next:** review each team's result (Opus work by Sonnet, Sonnet work by Opus), merge the team branches into the v3 branch, add the new photos and research metadata, then security, performance, full regression (GPU + CPU), devices, Trello and acceptance.
+**Open blockers:** B1 (history decision on `dd20f5d`), B3 (push and PR scanners), then a final GPU + CPU run on the commit to be merged. Owner and physician items O1–O7 in doc 39.
 
-**Not authorised yet:** push, merge, deploy.
+**Not authorized yet:** push, merge, deploy.

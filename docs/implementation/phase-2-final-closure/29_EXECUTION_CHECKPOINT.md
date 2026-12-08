@@ -82,3 +82,10 @@ Branch `feat/pre-phase-3-closure`. Nothing pushed, merged to `main` or deployed.
 - Rewritten: 25 (gates), 26 (§48), 27 (§49), new 36 (handover, §50 verdicts, audit findings, owner decisions). Local paths removed from 02, 17, 29.
 - Trello: evidence comments on #26, #10, #29, #30, #4, #5, #2, #32, #22, #27; full read-back in 22; nothing closed.
 - Verdict: CONDITIONAL — Phase 3 waits for the owner's push / merge / deploy authorization (36 §8).
+
+## Update 2026-12-08 — v3 (Premium Medical Experience)
+Branch `feat/premium-medical-experience-v3`, not pushed. State: `docs/project/CURRENT_EXECUTION_STATE.md`; reports: `docs/implementation/premium-medical-experience-v3/`.
+- Merged after cross-model review: UI v3, Lens Lab V3 (`dd91b10`), surgical instruments (`799ecf5`), gallery 30 / research 15 (`1443104`, `6a3c322`).
+- CPU 639/0 at `9bc4020`; GPU 475/0 at `d3ca092` (2026-12-08); Android Emulator 26/26 + 37/37; WebKit 5/5.
+- Acceptance audit: NO-GO at `7daa439`; CONDITIONAL GO after B1–B6 (doc 39). Open: history decision on `dd20f5d`, push + PR scanners, final GPU + CPU on the merge commit, owner items O1–O7.
+- Trello: evidence comments, nothing closed (doc 34).

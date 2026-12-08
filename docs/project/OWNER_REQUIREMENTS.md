@@ -24,3 +24,5 @@ A summary of the standing owner rules. The raw briefs stay private.
 8. Surgical simulators: better anatomy, instruments, materials and animation; an optional instrument inspector. Cataract is the benchmark.
 9. Global UI/UX refinement, accessibility, security, performance, full regression, Android and iPhone checks.
 10. Close actionable Trello work truthfully. Issue a GO / CONDITIONAL / NO-GO for Phase 3.
+
+**Decisions since the brief:** `DECISION_LOG.md` (this folder). Open owner items O1–O7: `docs/implementation/premium-medical-experience-v3/39_PHASE_3_READINESS.md`.

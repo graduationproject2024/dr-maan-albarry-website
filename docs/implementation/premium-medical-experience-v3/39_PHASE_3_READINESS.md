@@ -1,0 +1,48 @@
+# 39 — Phase 3 readiness (v3)
+
+## Verdict
+
+**NO-GO today.** Phase 3 entry and the v3 release wait for the blocking items below.
+
+- It becomes **CONDITIONAL GO** when B1–B6 are met.
+- It becomes **GO** when O1–O7 are also resolved, or the owner defers them in writing.
+
+Source: the independent acceptance audit (doc 38), updated with the work done since.
+
+## Blocking items (B)
+
+| # | Condition | Who | State |
+|---|---|---|---|
+| B1 | Decide the `dd20f5d` history (a local path in an agent file, removed again in `d3ca092`). Rewriting is recommended. After a rewrite, every later hash changes, so either prove the new tree equals the tested tree or re-run the GPU layer, and record commit, date and result in doc 31 and the PR | owner decides; orchestrator executes | **open** |
+| B2 | Photo-31 year: confirmed by the owner, or removed | orchestrator | **done** (`6a3c322`, removed) |
+| B3 | Push and open the PR so CodeQL, Semgrep, Gitleaks, OSV and ZAP run in `verify.yml`; record the results in doc 29 | owner authorizes the push; orchestrator | **open** (needs B1 first) |
+| B4 | Re-capture evidence on the final build: UI v3 (30 photos, 15 linked), Lens Lab sheets and video after `56b0c79`, WebKit home band with a visibility check | test team (Sonnet) | see doc 40 |
+| B5 | Docs 34, 35, 38, 39, 40; project state files and execution checkpoint; wording fixes in 07/08, 12, 14, 30, 36 | orchestrator | see doc 40 |
+| B6 | Trello: an evidence comment on every v3 card; stale "complete" flags cleared; nothing closed | orchestrator; owner if the tool cannot clear a flag | see doc 34 |
+
+After B1, the final GPU and CPU runs are repeated on the commit that will be merged (or tree equality is shown), as CLAUDE.md requires.
+
+## Owner and physician items (O)
+
+These block card closure, not the push, if the owner defers them in writing.
+
+| # | Item | Doc |
+|---|---|---|
+| O1 | Portrait: choose from the shortlist, or supply the high-resolution original | 11 |
+| O2 | Photos: confirm Dr. Maan is in photos 21, 24, 25, 27, 29, 30, 31, 32; third parties; event-photographer credit; U29 and U32; the EPOMEC years | 07, 08 |
+| O3 | Research: confirm R01 "Al Barri", R02 "Omar", R05 "Mann Barry"; citations for R10, R11, R14, R16. Videos: the award and "since 2014" claims | 12, 13, 15 |
+| O4 | Confirm the V02 and V05 stills on the home page | 15 |
+| O5 | Lens Lab: realism acceptance, motion on by default, the default compare pairing (V3-03) | 17, 18 |
+| O6 | Physician review of the Lens Lab optics notes and the surgical simulator package | 18, 26 |
+| O7 | After deployment: real iPhone in Safari (home band; the raised tanween in the ICL panel), a physical Android phone (Back on current Chrome), an NVDA or VoiceOver pass | 32, 33, 28 |
+
+## What is ready
+
+- Code merged on `feat/premium-medical-experience-v3`; optics and the cataract benchmark unchanged.
+- CPU 639/0 and GPU 475/0 (doc 31); Android Emulator journeys 26/26 and simulators 37/37 (doc 32); WebKit 5/5 (doc 33).
+- No new package, telemetry, cookie or paid service (doc 36); `npm audit` 0.
+- Every build cross-model reviewed (doc 37).
+
+## Not authorized
+
+Push, merge and deploy wait for the owner's word in chat.
