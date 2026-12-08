@@ -1,7 +1,7 @@
 # 20 — Cataract simulator quality benchmark
 
 The cataract simulator (`src/cataract-sim/`) is the quality bar for every other procedure simulator
-(`src/surgical-sim/`). It was not changed in surgery-v3: `git diff dd20f5d -- src/cataract-sim` is empty, so its output
+(`src/surgical-sim/`). It was not changed in surgery-v3: `git diff ab9f41d -- src/cataract-sim` is empty, so its output
 is unchanged by construction. The cataract specs were re-run to confirm it (see 25).
 
 ## Why the cataract simulator reads as stronger

@@ -4,7 +4,7 @@ The V3 work is scene art, motion and controls. The optical model is the single s
 
 ## 1. Files that define the optics — unchanged
 
-Checked with `git diff --stat dd20f5d -- src/vision-sim/optics tests/vision-optics.spec.js` (base of this branch):
+Checked with `git diff --stat ab9f41d -- src/vision-sim/optics tests/vision-optics.spec.js` (base of this branch):
 no changes.
 
 | Item | Status |

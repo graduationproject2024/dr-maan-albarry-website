@@ -4,7 +4,7 @@ For Dr. Maan Albarry. **None of the items below has been reviewed or approved.**
 string carries "needs re-review" until the physician-review record says otherwise.
 
 Evidence:
-- `evidence/surgery-v3/before/<slug>/desktop/` (at `dd20f5d`) and `evidence/surgery-v3/after/<slug>/desktop/`
+- `evidence/surgery-v3/before/<slug>/desktop/` (at `ab9f41d`) and `evidence/surgery-v3/after/<slug>/desktop/`
 - Frames are named `<technique->NN-<stage>-start|mid|end.jpg`.
 - The contact sheets `_sheet-<slug>-desktop.jpg` show every stage side by side.
 

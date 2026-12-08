@@ -3,7 +3,7 @@
 Machine: Windows 11 laptop, Chromium (Playwright) with WebGL on the real GPU through ANGLE/Direct3D 11. Production
 build (`CSIM_HARNESS=1 npm run build`) served by `vite preview`. Branch `wt/lens3`.
 
-Visual evidence: the contact sheets, motion stills and interaction video were re-captured on the final build into `evidence/lens-lab-v3/after-final/` (sheets and `video/`; the two clips were re-encoded with VP9 CRF 40 to 1.7 MB and 0.7 MB, same size and length, to keep the public repository small). The earlier `after/` and `video/` sets predate the walker/lamp review fix `56b0c79`.
+Visual evidence: the contact sheets, motion stills and interaction video were re-captured on the final build into `evidence/lens-lab-v3/after-final/` (sheets and `video/`; the two clips were re-encoded with VP9 CRF 40 to 1.7 MB and 0.7 MB, same size and length, to keep the public repository small). The earlier `after/` and `video/` sets predate the walker/lamp review fix `7bf4c22`.
 
 ## 1. Mobile layout
 
@@ -29,7 +29,7 @@ Frame = requestAnimationFrame interval over 4 s (median / 95th percentile, ms). 
 
 | Run | Desktop ready (runs) | median | Phone ready (runs) | median | Frames desktop | Frames phone |
 |---|---|---|---|---|---|---|
-| Before (`dd20f5d`) | 5596, 3029, 2198, 2197, 2393 | 2393 | 5036, 6787, 5345, 5975, 6073 | 5975 | 16.7 / 16.8 | 16.7 / 16.8 |
+| Before (`ab9f41d`) | 5596, 3029, 2198, 2197, 2393 | 2393 | 5036, 6787, 5345, 5975, 6073 | 5975 | 16.7 / 16.8 | 16.7 / 16.8 |
 | After, motion paused | 3181, 1407, 1378, 1459, 1446 | 1446 | 3468, 3783, 4763, 5330, 3708 | 3783 | 16.7 / 16.8 | 16.7 / 16.8 |
 | After, motion playing (`motion=1`) | 3033, 1553, 1637, 1336, 1384 | 1553 | 3734, 3358, 5511, 5547, 3800 | 3800 | 16.7 / 16.7 | 16.7 / 33.3 |
 
@@ -55,7 +55,7 @@ GPU layer files and the Lens Lab CPU files, run on this machine against the fina
 New tests: `tests/lens-lab-motion-model.spec.js` (5, CPU layer) and `tests/lens-lab-motion.spec.js` (16, GPU layer,
 added to `tests/layers.mjs`).
 
-After the independent review fixes (2026-12-08, commit 56b0c79), fresh production build:
+After the independent review fixes (2026-12-08, commit 7bf4c22), fresh production build:
 
 | Command | Result |
 |---|---|

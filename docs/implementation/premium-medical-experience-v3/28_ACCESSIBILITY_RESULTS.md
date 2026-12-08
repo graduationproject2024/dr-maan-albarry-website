@@ -68,7 +68,7 @@ Checked at a 720×450 CSS-px viewport, which is 1440×900 at 200 %.
 - The band has no new motion; it uses the site's existing `.fade-in`, which the reduced-motion rules already cover.
 
 ### Screenshots
-- `evidence/ui-v3/final/` covers home, gallery, research and videos at 1440/390/360, AR/EN, light/dark. The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
+- `evidence/ui-v3/final/` covers home, gallery, research and videos at 1440/390/360, AR/EN, light/dark. The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit e754ec3 (gallery 18 to 30 photos, research 13 to 15 linked) and ea45368 (photo captions).
 - `evidence/ui-v3/after/viewer-*.jpg` shows the viewer in AR 1440 light, EN 1440 dark (zoomed), AR 390 dark and EN 390 light.
 
 ## Not done / open

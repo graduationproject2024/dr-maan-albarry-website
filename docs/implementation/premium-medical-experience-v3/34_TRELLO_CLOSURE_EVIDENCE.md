@@ -10,7 +10,7 @@ Each comment says what was done, the evidence, what is still open, and the docs.
 |---|---|---|---|
 | #1 update UI/UX | home band, gallery, research and video pages, UX pass; tests; final-build screenshots | open (stale "complete" flag) | owner visual acceptance; deploy; screen reader; real phones |
 | #18 premium redesign (reopened) | points to #1 | open (stale "complete" flag) | same as #1 |
-| #2 security | npm audit 0; no new packages or telemetry; private photos absent; doc 29 | open | `dd20f5d` history decision; PR scanners not run |
+| #2 security | npm audit 0; no new packages or telemetry; private photos absent; doc 29 | open | PR scanners not yet recorded (the history was rewritten after this comment, doc 31) |
 | #4 update pics | 59 files inventoried; 30 published; label removed; no EXIF; neutral captions with a test | open | portrait; identity in 8 photos; credit; EPOMEC years; SOS 2024 vs Red Sea 2024; 2 held photos |
 | #5 real data | research 15/19 linked; 4 held; video links; held claims | open | three name forms; four citations; award and "since 2014" |
 | #6 real links | recheck: 15 linked, none invented | already "complete" (earlier) | — |

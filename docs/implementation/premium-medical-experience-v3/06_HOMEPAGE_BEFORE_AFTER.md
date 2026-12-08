@@ -3,8 +3,8 @@
 **Scope.** Chapter 04 of the home page ("Scientific and professional journey"): the gallery, research and video previews. Nothing else on the home page changed except the shared audit fixes in 27.
 
 **Evidence.**
-- Before: `evidence/ui-v3/before/home-<lang>-<width>-<theme>.jpg` (base commit `dd20f5d`).
-- After: `evidence/ui-v3/final/home-<lang>-<width>-<theme>.jpg`. The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
+- Before: `evidence/ui-v3/before/home-<lang>-<width>-<theme>.jpg` (base commit `ab9f41d`).
+- After: `evidence/ui-v3/final/home-<lang>-<width>-<theme>.jpg`. The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit e754ec3 (gallery 18 to 30 photos, research 13 to 15 linked) and ea45368 (photo captions).
 - Both sets were captured by `scripts/ui-v3-shots.mjs` (1440 / 390 / 360 px, AR and EN, light and dark). Measurements are in each folder's `measurements.json`.
 
 ## What changed
@@ -34,7 +34,7 @@ There is no horizontal overflow in any capture (`ox = 0`), and none at 320 px (`
 
 ## Size (gzip -9, production build)
 
-| | Before (`dd20f5d`) | After |
+| | Before (`ab9f41d`) | After |
 |---|---|---|
 | Initial home JS (one file) | 344,007 B, gz 100,372 B | 356,189 B, gz 104,220 B (+3.8 kB gz) |
 | Home CSS | 114,724 B, gz 21,262 B | 128,083 B, gz 23,409 B (+2.1 kB gz) |

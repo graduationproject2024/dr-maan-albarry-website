@@ -18,24 +18,24 @@
 | UX, accessibility | global pass; axe and contrast pass; no screen-reader pass | 27, 28 |
 | Security | local checks pass; PR scanners pending; history decision pending | 29 |
 | Performance | CLS 0; no LCP regression (16-load ABBA); costs stated | 30 |
-| Full regression | CPU 639/0 (`9bc4020`); **GPU 475/0 (`d3ca092`, 2026-12-08, passed)** | 31 |
+| Full regression | CPU 639/0 (`6a8becf`); **GPU 475/0 (`e0d2410`, 2026-12-08, passed)** | 31 |
 | Android, iPhone | Android Emulator 26/26 + 37/37; WebKit 5/5; no real devices | 32, 33 |
 | Truthful Trello | 13 evidence comments; nothing closed; read back | 34, 35 |
 | Independent verdict | NO-GO now, with conditions | 37–39 |
 
 ## Changes since the GPU run
 
-The GPU run was at `d3ca092`. These later commits changed product code or tests:
-- **`6a3c322`:** gallery data only. The photo-31 year was removed, and captions 25 and 31 now say "From …".
-- **`504ca16`:** gallery data plus one new data test. Captions 21, 24, 30 and 32 now say "From …". The events are named as printed on the photos, and photo-24 gets the year printed on its backdrop.
+The GPU run was at `e0d2410`. These later commits changed product code or tests:
+- **`ea45368`:** gallery data only. The photo-31 year was removed, and captions 25 and 31 now say "From …".
+- **`fc2b242`:** gallery data plus one new data test. Captions 21, 24, 30 and 32 now say "From …". The events are named as printed on the photos, and photo-24 gets the year printed on its backdrop.
   - After this change, `content-sections` and `phase1-pages` ran 87/87.
-  - The new test was checked against `6a3c322` and finds 11 violations there.
+  - The new test was checked against `ea45368` and finds 11 violations there.
 
-Everything else since `d3ca092` is docs and evidence. CLAUDE.md asks for a GPU run on the release candidate, so the final GPU and CPU runs are repeated on the commit to be merged, after the history decision (B1).
+Everything else since `e0d2410` is docs and evidence. CLAUDE.md asks for a GPU run on the release candidate, so the final GPU and CPU runs are repeated on the commit to be merged, after the history decision (B1).
 
-## Evidence re-captured on the final build (`0009737`)
+## Evidence re-captured on the final build (`395ebe1`)
 
-- **UI v3:** `evidence/ui-v3/final/` holds 48 screenshots: home, gallery, research and videos at 1440, 390 and 360 px, Arabic and English, light and dark. Gallery and home were shot after `504ca16`. The gallery shows 30 photos and the research page 15 linked records.
+- **UI v3:** `evidence/ui-v3/final/` holds 48 screenshots: home, gallery, research and videos at 1440, 390 and 360 px, Arabic and English, light and dark. Gallery and home were shot after `fc2b242`. The gallery shows 30 photos and the research page 15 linked records.
 - **Lens Lab:** `evidence/lens-lab-v3/after-final/` holds the contact sheets, motion sheets and two clips, all taken after the walker/lamp fix. The clips were re-encoded to 1.7 MB and 0.7 MB. Night stills show no halo through the buildings and no walker over a car; this was judged by eye.
 - **WebKit home band:** re-taken after the fade-in, with a visibility check (opacity 1, inside the viewport). Both languages show the band.
 
@@ -45,10 +45,10 @@ Each build was reviewed by the other model; the content commits were reviewed by
 
 ## Open: blocking (B)
 
-- **B1:** owner decides the `dd20f5d` history. Rewriting is recommended. A local folder path was added there and removed in `d3ca092`; the branch is not on any remote.
+- **B1: done.** The owner chose "Rewrite, then push". The commit that added the local path (then `dd20f5d`) was rewritten before the first push. The GPU-tested tree is unchanged (`d3ca092` → `e0d2410`), and the old → new hashes are in doc 31.
 - **B3:** push and open the PR, then record the CodeQL, Semgrep, Gitleaks, OSV and ZAP results in doc 29.
 - **Then:** final GPU and CPU runs on the merge commit, recorded in doc 31 and the PR.
-- **Done:** B2 (`6a3c322`), B4 (`0009737`), B5 (this pass) and B6 (docs 34 and 35). The stale Trello ticks need the owner's hand.
+- **Done:** B2 (`ea45368`), B4 (`395ebe1`), B5 (this pass) and B6 (docs 34 and 35). The stale Trello ticks need the owner's hand.
 
 ## Open: owner and physician (O1–O7)
 

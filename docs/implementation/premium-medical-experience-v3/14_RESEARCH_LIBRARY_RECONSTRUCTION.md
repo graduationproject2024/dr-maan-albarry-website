@@ -13,7 +13,7 @@ Code: `main.js` (`researchItem`, `researchFeature`, `renderResearchPage`), `src/
 
 Screenshots:
 - Before: `evidence/ui-v3/before/research-{ar,en}-{1440,390,360}-{light,dark}.jpg`
-- After: `evidence/ui-v3/final/research-…` The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit 1443104 (gallery 18 to 30 photos, research 13 to 15 linked) and 6a3c322 (photo captions).
+- After: `evidence/ui-v3/final/research-…` The earlier `ui-v3/after/` and `ui-v3/after-fix/` folders predate commit e754ec3 (gallery 18 to 30 photos, research 13 to 15 linked) and ea45368 (photo captions).
 
 ## Record shape (optional fields)
 
@@ -40,9 +40,9 @@ Tests cover:
 
 ## Honesty rules kept
 
-- 19 topics and 15 verified records (13 when this page was built; R01 and R02 were linked in `1443104`, doc 12). The counts are computed from the data.
+- 19 topics and 15 verified records (13 when this page was built; R01 and R02 were linked in `e754ec3`, doc 12). The counts are computed from the data.
 - ScholarlyArticle JSON-LD is emitted for the verified records only (15 now; unchanged and tested).
-- The "first author" badge is a name match on the indexed surname (`/barr(y|i)/i`; "Al Barri" added for R01 in `1443104`). It is a heuristic: R02 ("Maan Omar Albarry") and R05 ("Mann Barry") show the badge on indexed name forms the owner still has to confirm (docs 12, 13). An explicit `firstAuthor` field in the data would be safer; proposed for the next content pass.
+- The "first author" badge is a name match on the indexed surname (`/barr(y|i)/i`; "Al Barri" added for R01 in `e754ec3`). It is a heuristic: R02 ("Maan Omar Albarry") and R05 ("Mann Barry") show the badge on indexed name forms the owner still has to confirm (docs 12, 13). An explicit `firstAuthor` field in the data would be safer; proposed for the next content pass.
 - The 6 records being confirmed (R01, R02, R10, R11, R14, R16) show only Dr. Maan's topic summary, with no candidate title, DOI or link.
 - The supplied year places a record in the timeline. The published year is shown with the citation; for example, R15 is supplied as 2017 and published in 2018.
 

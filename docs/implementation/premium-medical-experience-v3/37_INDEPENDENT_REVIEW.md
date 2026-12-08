@@ -5,16 +5,16 @@ Each build was reviewed by a model other than the one that wrote it (doc 02). Th
 ## UI v3 (Opus build → Sonnet review → Sonnet fixes → Opus review)
 
 - Sonnet review (2026-12-07): no blockers.
-- The should-fix items were fixed in `ce8d9b5`:
+- The should-fix items were fixed in `c1bde60`:
   - phone gallery plates now use the full width;
   - double-tap zoom works on touch, and a swipe or pan never triggers it;
   - the `homeSafe` wording says it is an engineering assessment, not an approval;
   - the DOI button label and video still details.
-- Opus (orchestrator) reviewed `ce8d9b5`:
+- Opus (orchestrator) reviewed `c1bde60`:
   - `dblclick` is ignored unless the last pointer was a mouse;
   - a tap counts only if it is short (under 300 ms) and still (at most 10 px), on pointerup;
   - the wording is accurate.
-- One follow-up: `alt=""` on video stills broke the existing rule "every image carries alternative text" (`phase1-pages`). Restored a short real alternative ("Still from the video") in `566dba8`; the test was not changed.
+- One follow-up: `alt=""` on video stills broke the existing rule "every image carries alternative text" (`phase1-pages`). Restored a short real alternative ("Still from the video") in `a525db0`; the test was not changed.
 
 ## Lens Lab V3 (`wt/lens3`, Opus → Sonnet review, 2026-12-07)
 
@@ -76,8 +76,8 @@ The fixes were checked by the orchestrator (Opus) before each merge.
 
 | Branch | Fix commits | Builder's run | Merged |
 |---|---|---|---|
-| `wt/surg3` | `ad394da`, `96f5317` | instruments 22/22, surgical-sim + WebKit 63/63 | `799ecf5` |
-| `wt/lens3` | `56b0c79`, `d6e7749` | 8 Lens Lab specs, 210/210 | `dd91b10` |
+| `wt/surg3` | `acf2aeb`, `3e4fa49` | instruments 22/22, surgical-sim + WebKit 63/63 | `ccb27ae` |
+| `wt/lens3` | `7bf4c22`, `8709d68` | 8 Lens Lab specs, 210/210 | `33aeaa6` |
 
 **Surgery fixes:**
 - The inspector closes only when both press and release land outside the dialog box, with a test for padding, drag and backdrop.
@@ -107,7 +107,7 @@ The fixes were checked by the orchestrator (Opus) before each merge.
 
 **Open:** the doc 17 contact sheets were not re-captured after the walker change. The stills at t = 0 differ slightly from those sheets.
 
-## Content: gallery 18 → 30 and research 13 → 15 (`1443104`, `6a3c322`; Opus → Sonnet review, 2026-12-08)
+## Content: gallery 18 → 30 and research 13 → 15 (`e754ec3`, `ea45368`; Opus → Sonnet review, 2026-12-08)
 
 Verdict: **CHANGES NEEDED (content only)**. Read-only review; it also checked R01, R02 and R17 against the public PubMed and Crossref APIs.
 
@@ -119,7 +119,7 @@ Verdict: **CHANGES NEEDED (content only)**. Read-only review; it also checked R0
 - No local path, username or private-folder name in the lines these commits add; photos 16, 17 and U30 are nowhere in Git history.
 - No test was weakened.
 
-**Should-fix, done in `504ca16`:**
+**Should-fix, done in `fc2b242`:**
 - Photo-30's "2024" had no stated basis in doc 08. The photo's overlay prints "Saudi 2024 Ophthalmology – The Red Sea", so the year stays. The event is now named as printed, in place of the Red Sea International conference, and the caption says "From …".
 - Photo-21: the alt text and the event disagreed. It is now named as printed, like photo-30.
 - Photos 24 and 32: the captions claimed participation and "fellow experts", but the people are not confirmed. Both now say "From …". Photo-24's backdrop prints 14–15 January 2023, so it gets that year.

@@ -2,7 +2,7 @@
 
 **Evidence class: OS simulator.** This is the official Android Emulator with Chrome for Android, driven through adb (OS-level touch, hardware Back, rotation). It is not a physical phone.
 
-The run was done by a Sonnet test-runner on 2026-12-08, following `docs/implementation/phase-2-advanced-clinical-visualization/ANDROID_EMULATOR_SETUP.md`. The build was this branch (code `9bc4020`), served by `vite preview` on port 4174.
+The run was done by a Sonnet test-runner on 2026-12-08, following `docs/implementation/phase-2-advanced-clinical-visualization/ANDROID_EMULATOR_SETUP.md`. The build was this branch (code `6a8becf`), served by `vite preview` on port 4174.
 
 ## Device
 

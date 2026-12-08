@@ -12,3 +12,4 @@
 | 2026-12-07 | Gallery 18 → 30 photos; photo-15 replaced by its clean original; R01, R02 linked | Orchestrator (owner brief) | docs 08 and 12 |
 | 2026-12-08 | Photo-31 year removed; captions 25 and 31 neutral | Orchestrator (acceptance audit) | the owner's "2024" covers both the 10th and 11th EPOMEC; identity not yet confirmed (doc 38) |
 | 2026-12-08 | Phase 3 verdict: NO-GO now, CONDITIONAL GO after B1–B6 | Independent acceptance auditor (Opus) | doc 39 |
+| 2026-12-08 | Rewrite the v3 branch history to drop a local path, then push and open the PR | Owner ("Rewrite, then push") | the path never reaches GitHub; the tested tree is unchanged (doc 31) |

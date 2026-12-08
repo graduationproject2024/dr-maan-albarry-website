@@ -5,7 +5,7 @@
 - **Script:** the project's own `tests/journeys/premium-perf.spec.js` (`JOURNEY_PERF=1`, serial, one worker, idle machine).
 - **Builds:** the same script ran on the same Windows PC against two production builds:
   - **main:** the live release `bdfb9ec`, built in a temporary worktree.
-  - **v3:** this branch at `77d42fc` (same code as `9bc4020`).
+  - **v3:** this branch at `4c6ff6c` (same code as `6a8becf`).
 - **Runs:** two full runs per build. Each page-load scenario is itself the median of 3 loads.
 - **Limits:** phones are emulated in Chromium (viewport, touch, CDP Fast 3G and 4× CPU slowdown). They are not real devices.
 - **Raw results:** `evidence/perf/premium-perf-{main-bdfb9ec,v3}{,-run2}.json`.

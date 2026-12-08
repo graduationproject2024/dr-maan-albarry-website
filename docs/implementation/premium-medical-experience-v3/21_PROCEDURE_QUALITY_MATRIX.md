@@ -5,7 +5,7 @@ changed.
 
 Evidence comes from production builds (`npm run build`, served by `vite preview`), captured with
 `node scripts/camera-shots.mjs <base-url> <out-dir> --sizes desktop,portrait`:
-- `evidence/surgery-v3/before/` was captured at `dd20f5d`, before this work.
+- `evidence/surgery-v3/before/` was captured at `ab9f41d`, before this work.
 - `evidence/surgery-v3/after/` was captured from this branch.
 
 Each folder holds one contact sheet per procedure and viewport (`_sheet-<slug>-desktop.jpg`,

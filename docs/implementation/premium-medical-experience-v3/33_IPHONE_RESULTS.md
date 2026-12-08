@@ -6,7 +6,7 @@ Viewport set-up, as in `tests/journeys/webkit.spec.js`: the host runs at 125 % d
 
 ## Release GPU layer (WebKit parts)
 
-Run at `d3ca092`, all passed (doc 31):
+Run at `e0d2410`, all passed (doc 31):
 - `journeys/webkit.spec.js`: the English iPhone journey with both simulators.
 - `surgical-sim-webkit.spec.js`: six procedures (start, play, pause, next, language, close).
 

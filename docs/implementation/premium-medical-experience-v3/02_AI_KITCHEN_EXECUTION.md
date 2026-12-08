@@ -12,13 +12,13 @@ Writers worked in separate worktrees under `C:\w\` (the Windows path limit break
 | 2026-12-06 14:37 | Research the six missing publications | general-purpose | Sonnet | read-only | R01, R02 found (second-checked by the orchestrator); R10, R11, R14, R16 left open (doc 13) |
 | 2026-12-06 14:37 | Lens Lab V3 | medical-3d-specialist | Opus (high) | `C:\w\lens3`, `wt/lens3` | 7 commits; docs 16–19 |
 | 2026-12-06 14:38 | Surgical simulators, instruments, inspector | medical-3d-specialist | Opus (high) | `C:\w\surg3`, `wt/surg3` | 8 commits; docs 20–26 |
-| 2026-12-06 14:39 | Creative direction and library UI | frontend-specialist | Opus (high) | `C:\w\ui3`, `wt/ui3` | merged `4acb3d5`; docs 04–06, 10, 14, 15, 27, 28 |
+| 2026-12-06 14:39 | Creative direction and library UI | frontend-specialist | Opus (high) | `C:\w\ui3`, `wt/ui3` | merged `c6acee9`; docs 04–06, 10, 14, 15, 27, 28 |
 | 2026-12-07 20:35 | Review of the UI v3 work | cross-model-reviewer | Sonnet | read-only | no blockers; should-fix items listed |
-| 2026-12-07 20:44 | Fix the UI review findings | implementer | Sonnet | this branch | `ce8d9b5`; reviewed by Opus (orchestrator) |
+| 2026-12-07 20:44 | Fix the UI review findings | implementer | Sonnet | this branch | `c1bde60`; reviewed by Opus (orchestrator) |
 | 2026-12-07 20:58 | Review of `wt/lens3` | cross-model-reviewer | Sonnet | read-only | see doc 37 |
 | 2026-12-07 20:58 | Review of `wt/surg3` | cross-model-reviewer | Sonnet | read-only | see doc 37 |
 
-The orchestrator (Opus) did the gallery and research data integration itself (`b13ced8`, `1443104`), the home height budget (`566dba8`), and the Opus review of `ce8d9b5`.
+The orchestrator (Opus) did the gallery and research data integration itself (`e2df799`, `e754ec3`), the home height budget (`a525db0`), and the Opus review of `c1bde60`.
 
 ## Interruptions
 

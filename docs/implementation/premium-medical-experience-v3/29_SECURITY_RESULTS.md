@@ -1,12 +1,12 @@
 # 29 — Security and privacy results (v3)
 
-The audit was done by an independent Opus `security-auditor` on 2026-12-08: read-only, on `git diff origin/main..9bc4020` (origin/main is the live release `bdfb9ec`). **Verdict: PASS WITH FIXES.** There were no critical, high or medium findings.
+The audit was done by an independent Opus `security-auditor` on 2026-12-08: read-only, on `git diff origin/main..6a8becf` (origin/main is the live release `bdfb9ec`). **Verdict: PASS WITH FIXES.** There were no critical, high or medium findings.
 
 ## Findings
 
 | Level | Finding | Status |
 |---|---|---|
-| Low | `.claude/agents/asset-inventory.md` (added in `dd20f5d`) named the local Windows account and the private intake folder path. | Fixed in the working tree. **The path is still in the history of commit `dd20f5d`, and the branch has not been pushed.** Before any push the owner chooses: (a) rewrite that one commit so the path never reaches GitHub (recommended), or (b) push as is (the account name is already public through older evidence files on main; the folder location would be new). |
+| Low | `.claude/agents/asset-inventory.md` (added in `ab9f41d`) named the local Windows account and the private intake folder path. | Fixed in the working tree, and **resolved 2026-12-08: on the owner's instruction ("Rewrite, then push") the branch history was rewritten before its first push, so the path never reached GitHub (doc 31)**. |
 | Info | `window.__procedureSim` is set on every page load (`main.js`); this was already the case on main. | No secrets and nothing cross-origin; the tests use it. Left as is. |
 | Info | The gallery puts one inline `style="--r:…"` (a rounded number) on each photo. | `style-src` already allows inline styles; `index.html` is unchanged. Note this if the style CSP is ever tightened. |
 | Info | Home-page image URLs (`p.thumb`, `p.srcset`, `v.thumb`) are not wrapped in `esc()`. | Build-time constants, so not exploitable. Can be made consistent in a later change. |
