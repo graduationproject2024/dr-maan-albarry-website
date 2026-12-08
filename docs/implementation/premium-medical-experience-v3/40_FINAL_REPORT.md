@@ -33,7 +33,7 @@ The GPU run was at `d3ca092`. These later commits changed product code or tests:
 
 Everything else since `d3ca092` is docs and evidence. CLAUDE.md asks for a GPU run on the release candidate, so the final GPU and CPU runs are repeated on the commit to be merged, after the history decision (B1).
 
-## Evidence re-captured on the final build (`8be9449`)
+## Evidence re-captured on the final build (`0009737`)
 
 - **UI v3:** `evidence/ui-v3/final/` holds 48 screenshots: home, gallery, research and videos at 1440, 390 and 360 px, Arabic and English, light and dark. Gallery and home were shot after `504ca16`. The gallery shows 30 photos and the research page 15 linked records.
 - **Lens Lab:** `evidence/lens-lab-v3/after-final/` holds the contact sheets, motion sheets and two clips, all taken after the walker/lamp fix. The clips were re-encoded to 1.7 MB and 0.7 MB. Night stills show no halo through the buildings and no walker over a car; this was judged by eye.
@@ -48,7 +48,7 @@ Each build was reviewed by the other model; the content commits were reviewed by
 - **B1:** owner decides the `dd20f5d` history. Rewriting is recommended. A local folder path was added there and removed in `d3ca092`; the branch is not on any remote.
 - **B3:** push and open the PR, then record the CodeQL, Semgrep, Gitleaks, OSV and ZAP results in doc 29.
 - **Then:** final GPU and CPU runs on the merge commit, recorded in doc 31 and the PR.
-- **Done:** B2 (`6a3c322`), B4 (`8be9449`), B5 (this pass) and B6 (docs 34 and 35). The stale Trello ticks need the owner's hand.
+- **Done:** B2 (`6a3c322`), B4 (`0009737`), B5 (this pass) and B6 (docs 34 and 35). The stale Trello ticks need the owner's hand.
 
 ## Open: owner and physician (O1–O7)
 

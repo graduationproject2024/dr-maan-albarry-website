@@ -16,7 +16,7 @@ Source: the independent acceptance audit (doc 38), updated with the work done si
 | B1 | Decide the `dd20f5d` history (a local path in an agent file, removed again in `d3ca092`). Rewriting is recommended. After a rewrite, every later hash changes, so either prove the new tree equals the tested tree or re-run the GPU layer, and record commit, date and result in doc 31 and the PR | owner decides; orchestrator executes | **open** |
 | B2 | Photo-31 year: confirmed by the owner, or removed | orchestrator | **done** (`6a3c322`, removed) |
 | B3 | Push and open the PR so CodeQL, Semgrep, Gitleaks, OSV and ZAP run in `verify.yml`; record the results in doc 29 | owner authorizes the push; orchestrator | **open** (needs B1 first) |
-| B4 | Re-capture evidence on the final build: UI v3 (30 photos, 15 linked), Lens Lab sheets and video after `56b0c79`, WebKit home band with a visibility check | test team (Sonnet) | **done** (`8be9449`; doc 40) |
+| B4 | Re-capture evidence on the final build: UI v3 (30 photos, 15 linked), Lens Lab sheets and video after `56b0c79`, WebKit home band with a visibility check | test team (Sonnet) | **done** (`0009737`; doc 40) |
 | B5 | Docs 34, 35, 38, 39, 40; project state files and execution checkpoint; wording fixes in 07/08, 12, 14, 30, 36 | orchestrator | **done** (docs 34, 35, 38, 39, 40; state files) |
 | B6 | Trello: an evidence comment on every v3 card; stale "complete" flags cleared; nothing closed | orchestrator; owner for the flags | **done** (13 comments, read back); the four stale ticks need the owner (doc 34) |
 
