@@ -1,0 +1,561 @@
+{
+  "measuredAt": "2026-12-08T13:34:54.600Z",
+  "environment": "Chromium (Playwright) on Windows, ANGLE/D3D11 on the local GPU; phones emulated; vite preview on localhost",
+  "pageLoads": [
+    {
+      "label": "home AR 390 Fast 3G + CPU 4x",
+      "url": "/",
+      "viewport": "390x844",
+      "throttling": "fast-3g, CPU 4x",
+      "runs": 3,
+      "lcpMsMedian": 2232,
+      "clsMedian": 0,
+      "inpMsMedian": 56,
+      "lcpMs": 2600,
+      "cls": 0,
+      "inpMs": 64,
+      "interactions": 2,
+      "domContentLoadedMs": 3777,
+      "loadMs": 3778,
+      "requests": 23,
+      "jsKiB": 104,
+      "cssKiB": 0,
+      "imgKiB": 500,
+      "fontKiB": 246,
+      "transferKiB": 891,
+      "jsFiles": [
+        "index-Bb2myzt1.js",
+        "modulepreload-polyfill-P2Xu9kJm.js",
+        "clinical-profile-Btyl6C51.js",
+        "chunk-recovery-qZ5r5NRk.js",
+        "preload-helper-CRzLMJPS.js",
+        "research-J_uD_Eu8.js",
+        "markup-Cj6MdTMa.js"
+      ],
+      "lcpRuns": [
+        2600,
+        2116,
+        2232
+      ],
+      "clsRuns": [
+        0,
+        0,
+        0
+      ],
+      "inpRuns": [
+        64,
+        48,
+        56
+      ]
+    },
+    {
+      "label": "procedure AR 390 Fast 3G + CPU 4x",
+      "url": "/procedures/cataract-surgery/",
+      "viewport": "390x844",
+      "throttling": "fast-3g, CPU 4x",
+      "runs": 3,
+      "lcpMsMedian": 2528,
+      "clsMedian": 0,
+      "inpMsMedian": 48,
+      "lcpMs": 2596,
+      "cls": 0,
+      "inpMs": 48,
+      "interactions": 2,
+      "domContentLoadedMs": 2945,
+      "loadMs": 3973,
+      "requests": 29,
+      "jsKiB": 177,
+      "cssKiB": 6,
+      "imgKiB": 215,
+      "fontKiB": 246,
+      "transferKiB": 684,
+      "jsFiles": [
+        "index-Bb2myzt1.js",
+        "modulepreload-polyfill-P2Xu9kJm.js",
+        "clinical-profile-Btyl6C51.js",
+        "chunk-recovery-qZ5r5NRk.js",
+        "preload-helper-CRzLMJPS.js",
+        "research-J_uD_Eu8.js",
+        "markup-Cj6MdTMa.js",
+        "content-CKh_59wJ.js",
+        "cataract-sim-C8dnv5k-.js",
+        "rolldown-runtime-DK3Fl9T5.js",
+        "orbit-BqFj4Nki.js",
+        "anatomy-Df97_P1c.js",
+        "core-CzaOzEfa.js"
+      ],
+      "lcpRuns": [
+        2596,
+        2528,
+        2288
+      ],
+      "clsRuns": [
+        0,
+        0,
+        0
+      ],
+      "inpRuns": [
+        48,
+        48,
+        56
+      ]
+    },
+    {
+      "label": "home EN 390 Fast 3G + CPU 4x",
+      "url": "/en/",
+      "viewport": "390x844",
+      "throttling": "fast-3g, CPU 4x",
+      "runs": 3,
+      "lcpMsMedian": 2096,
+      "clsMedian": 0,
+      "inpMsMedian": 48,
+      "lcpMs": 2096,
+      "cls": 0,
+      "inpMs": 48,
+      "interactions": 2,
+      "domContentLoadedMs": 2440,
+      "loadMs": 5663,
+      "requests": 21,
+      "jsKiB": 104,
+      "cssKiB": 0,
+      "imgKiB": 500,
+      "fontKiB": 145,
+      "transferKiB": 789,
+      "jsFiles": [
+        "index-Bb2myzt1.js",
+        "modulepreload-polyfill-P2Xu9kJm.js",
+        "clinical-profile-Btyl6C51.js",
+        "chunk-recovery-qZ5r5NRk.js",
+        "preload-helper-CRzLMJPS.js",
+        "research-J_uD_Eu8.js",
+        "markup-Cj6MdTMa.js"
+      ],
+      "lcpRuns": [
+        2096,
+        2256,
+        2040
+      ],
+      "clsRuns": [
+        0,
+        0,
+        0
+      ],
+      "inpRuns": [
+        48,
+        48,
+        48
+      ]
+    },
+    {
+      "label": "home AR 1440 unthrottled",
+      "url": "/",
+      "viewport": "1440x900",
+      "throttling": "none",
+      "runs": 3,
+      "lcpMsMedian": 224,
+      "clsMedian": 0,
+      "inpMsMedian": 16,
+      "lcpMs": 224,
+      "cls": 0,
+      "inpMs": 48,
+      "interactions": 2,
+      "domContentLoadedMs": 233,
+      "loadMs": 235,
+      "requests": 29,
+      "jsKiB": 138,
+      "cssKiB": 0,
+      "imgKiB": 345,
+      "fontKiB": 246,
+      "transferKiB": 770,
+      "jsFiles": [
+        "index-Bb2myzt1.js",
+        "modulepreload-polyfill-P2Xu9kJm.js",
+        "chunk-recovery-qZ5r5NRk.js",
+        "clinical-profile-Btyl6C51.js",
+        "preload-helper-CRzLMJPS.js",
+        "research-J_uD_Eu8.js",
+        "markup-Cj6MdTMa.js",
+        "motion-CP8958qb.js",
+        "lenis-D8KRuS-9.js"
+      ],
+      "lcpRuns": [
+        224,
+        224,
+        216
+      ],
+      "clsRuns": [
+        0,
+        0,
+        0
+      ],
+      "inpRuns": [
+        48,
+        16,
+        16
+      ]
+    },
+    {
+      "label": "procedure EN 1440 unthrottled",
+      "url": "/en/procedures/cataract-surgery/",
+      "viewport": "1440x900",
+      "throttling": "none",
+      "runs": 3,
+      "lcpMsMedian": 176,
+      "clsMedian": 0,
+      "inpMsMedian": 16,
+      "lcpMs": 156,
+      "cls": 0,
+      "inpMs": 16,
+      "interactions": 2,
+      "domContentLoadedMs": 156,
+      "loadMs": 157,
+      "requests": 30,
+      "jsKiB": 379,
+      "cssKiB": 6,
+      "imgKiB": 287,
+      "fontKiB": 145,
+      "transferKiB": 855,
+      "jsFiles": [
+        "index-Bb2myzt1.js",
+        "modulepreload-polyfill-P2Xu9kJm.js",
+        "clinical-profile-Btyl6C51.js",
+        "chunk-recovery-qZ5r5NRk.js",
+        "preload-helper-CRzLMJPS.js",
+        "research-J_uD_Eu8.js",
+        "markup-Cj6MdTMa.js",
+        "content-CKh_59wJ.js",
+        "motion-CP8958qb.js",
+        "lenis-D8KRuS-9.js",
+        "cataract-sim-C8dnv5k-.js",
+        "three.module-BOpanw14.js",
+        "rolldown-runtime-DK3Fl9T5.js",
+        "orbit-BqFj4Nki.js",
+        "anatomy-Df97_P1c.js",
+        "core-CzaOzEfa.js"
+      ],
+      "lcpRuns": [
+        156,
+        204,
+        176
+      ],
+      "clsRuns": [
+        0,
+        0,
+        0
+      ],
+      "inpRuns": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "chunks": [
+    {
+      "file": "three.module-BOpanw14.js",
+      "kib": 663.6,
+      "gzipKib": 167.1
+    },
+    {
+      "file": "index-Bb2myzt1.js",
+      "kib": 279.2,
+      "gzipKib": 82.1
+    },
+    {
+      "file": "cataract-sim-C8dnv5k-.js",
+      "kib": 123.4,
+      "gzipKib": 39.9
+    },
+    {
+      "file": "index-CIABeigG.css",
+      "kib": 112,
+      "gzipKib": 21
+    },
+    {
+      "file": "motion-CP8958qb.js",
+      "kib": 72.1,
+      "gzipKib": 28
+    },
+    {
+      "file": "content-CKh_59wJ.js",
+      "kib": 56.8,
+      "gzipKib": 17.9
+    },
+    {
+      "file": "scenes-C_tCFize.js",
+      "kib": 55.9,
+      "gzipKib": 22.9
+    },
+    {
+      "file": "vision-sim-LfW5rmtf.js",
+      "kib": 53,
+      "gzipKib": 16.8
+    },
+    {
+      "file": "surgical-sim-BjK0wdt7.js",
+      "kib": 45.8,
+      "gzipKib": 16.4
+    },
+    {
+      "file": "light-journey-B_AA9emJ.js",
+      "kib": 45.5,
+      "gzipKib": 16.6
+    },
+    {
+      "file": "clinical-profile-Btyl6C51.js",
+      "kib": 40.6,
+      "gzipKib": 11.7
+    },
+    {
+      "file": "review-8kGQTG0-.js",
+      "kib": 38.4,
+      "gzipKib": 13.8
+    },
+    {
+      "file": "content-BMmmnro4.js",
+      "kib": 34.9,
+      "gzipKib": 10.8
+    },
+    {
+      "file": "vision-sim-CZLTtliJ.css",
+      "kib": 26,
+      "gzipKib": 5.7
+    },
+    {
+      "file": "orbit-BqFj4Nki.js",
+      "kib": 23.1,
+      "gzipKib": 9.4
+    },
+    {
+      "file": "light-journey-CO3ds9X8.css",
+      "kib": 21.7,
+      "gzipKib": 5.8
+    },
+    {
+      "file": "laser-ld8k0T4u.js",
+      "kib": 21.2,
+      "gzipKib": 8
+    },
+    {
+      "file": "lens-lab-CSEnFVbR.js",
+      "kib": 20.1,
+      "gzipKib": 6.5
+    },
+    {
+      "file": "lenis-D8KRuS-9.js",
+      "kib": 18.2,
+      "gzipKib": 5.2
+    },
+    {
+      "file": "corneal-transplant-Cbl8MgDW.js",
+      "kib": 18,
+      "gzipKib": 6.6
+    },
+    {
+      "file": "keratoconus-cxl-BQc12gy9.js",
+      "kib": 17.3,
+      "gzipKib": 7
+    },
+    {
+      "file": "cataract-sim-p9raB78h.css",
+      "kib": 17.2,
+      "gzipKib": 4.2
+    },
+    {
+      "file": "presets-GHQMv7fk.js",
+      "kib": 15.7,
+      "gzipKib": 5.9
+    },
+    {
+      "file": "icl-DdsPoAJm.js",
+      "kib": 14.1,
+      "gzipKib": 6
+    },
+    {
+      "file": "lens-lab-DR8lzx2W.css",
+      "kib": 13.7,
+      "gzipKib": 3.4
+    },
+    {
+      "file": "intravitreal-DMSRY5jS.js",
+      "kib": 12.3,
+      "gzipKib": 5.2
+    },
+    {
+      "file": "surgical-sim-BpSrNboN.css",
+      "kib": 12.2,
+      "gzipKib": 3.1
+    },
+    {
+      "file": "pipeline-BK2pLKrk.js",
+      "kib": 11.8,
+      "gzipKib": 5
+    },
+    {
+      "file": "research-J_uD_Eu8.js",
+      "kib": 10.9,
+      "gzipKib": 4.6
+    },
+    {
+      "file": "iol-sNZS3C95.js",
+      "kib": 10.7,
+      "gzipKib": 4.6
+    },
+    {
+      "file": "gallery-BLtmh96A.js",
+      "kib": 8.4,
+      "gzipKib": 3.4
+    },
+    {
+      "file": "model-DWHn6YSK.js",
+      "kib": 5.6,
+      "gzipKib": 2.3
+    },
+    {
+      "file": "anatomy-Df97_P1c.js",
+      "kib": 5.5,
+      "gzipKib": 2.2
+    },
+    {
+      "file": "common-DMFruxQ-.js",
+      "kib": 4.9,
+      "gzipKib": 2.4
+    },
+    {
+      "file": "params-C7BbwmiC.js",
+      "kib": 4.6,
+      "gzipKib": 1.8
+    },
+    {
+      "file": "styles-BCCWeQBt.css",
+      "kib": 4.5,
+      "gzipKib": 1.3
+    },
+    {
+      "file": "core-CzaOzEfa.js",
+      "kib": 3.9,
+      "gzipKib": 2
+    },
+    {
+      "file": "geometry-1wKHtk6O.js",
+      "kib": 3.8,
+      "gzipKib": 1.8
+    },
+    {
+      "file": "compare-vga6VP9F.js",
+      "kib": 3.5,
+      "gzipKib": 1.6
+    },
+    {
+      "file": "markup-Cj6MdTMa.js",
+      "kib": 2.6,
+      "gzipKib": 1.3
+    },
+    {
+      "file": "gallery-DLPqjHF4.css",
+      "kib": 2.4,
+      "gzipKib": 1
+    },
+    {
+      "file": "research-CMjd1M2h.js",
+      "kib": 2.1,
+      "gzipKib": 1.1
+    },
+    {
+      "file": "visionSimPreview-Krjf0eFL.js",
+      "kib": 1.9,
+      "gzipKib": 0.9
+    },
+    {
+      "file": "lensLabPreview-CupR17ye.js",
+      "kib": 1.7,
+      "gzipKib": 0.8
+    },
+    {
+      "file": "cataractSimPreview-Cn5QsFU7.js",
+      "kib": 1.6,
+      "gzipKib": 0.8
+    },
+    {
+      "file": "galleryPreview-C8OWts6B.js",
+      "kib": 1.5,
+      "gzipKib": 0.8
+    },
+    {
+      "file": "preload-helper-CRzLMJPS.js",
+      "kib": 1.5,
+      "gzipKib": 0.8
+    },
+    {
+      "file": "lightJourneyPreview-DnKXBPSE.js",
+      "kib": 1.4,
+      "gzipKib": 0.7
+    },
+    {
+      "file": "chunk-recovery-qZ5r5NRk.js",
+      "kib": 1.3,
+      "gzipKib": 0.7
+    },
+    {
+      "file": "fonts-20n4sGhI.js",
+      "kib": 1.1,
+      "gzipKib": 0.6
+    },
+    {
+      "file": "modulepreload-polyfill-P2Xu9kJm.js",
+      "kib": 0.7,
+      "gzipKib": 0.4
+    },
+    {
+      "file": "rolldown-runtime-DK3Fl9T5.js",
+      "kib": 0.2,
+      "gzipKib": 0.2
+    },
+    {
+      "file": "clinical-profile-5qFcRDj5.js",
+      "kib": 0.1,
+      "gzipKib": 0.1
+    }
+  ],
+  "assets": {
+    "fontFiles": 7,
+    "fontKiB": 244,
+    "imageFiles": 293,
+    "imageKiB": 16509
+  },
+  "simulators": [
+    {
+      "sim": "cataract 3D",
+      "network": "localhost",
+      "tapToReadyMs": 2882
+    },
+    {
+      "sim": "vision simulator",
+      "network": "localhost",
+      "scrollToReadyMs": 1814,
+      "note": "the lens-lab page already loaded the chunk preload group"
+    },
+    {
+      "sim": "cataract 3D",
+      "network": "fast-3g + CPU 4x",
+      "tapToReadyMs": 4801
+    },
+    {
+      "sim": "vision simulator",
+      "network": "fast-3g + CPU 4x",
+      "scrollToReadyMs": 1420,
+      "note": "the lens-lab page already loaded the chunk preload group"
+    }
+  ],
+  "interactions": [],
+  "homeJsAfterScroll": [
+    "index-Bb2myzt1.js",
+    "modulepreload-polyfill-P2Xu9kJm.js",
+    "clinical-profile-Btyl6C51.js",
+    "chunk-recovery-qZ5r5NRk.js",
+    "preload-helper-CRzLMJPS.js",
+    "research-J_uD_Eu8.js",
+    "markup-Cj6MdTMa.js"
+  ],
+  "threeLoadedOnHome": false
+}
