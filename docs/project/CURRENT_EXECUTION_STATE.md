@@ -1,6 +1,6 @@
 # Current execution state
 
-**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). Pushed; draft PR #9.
+**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). **LIVE:** PR #9 merged as `d324f4c`, deployed 2026-12-08 (run 48101685281).
 
 | Workstream | State | Doc |
 |---|---|---|
@@ -19,4 +19,4 @@
 
 **Verdict:** CONDITIONAL GO. B1–B6 are met: history rewritten, PR scanners green, GPU 475/0 at `0ea8d2c`, CPU 640/0 at `418e1d2` (docs 29, 31, 39). Owner and physician items O1–O7 are in doc 39.
 
-**Not authorized yet:** merge, deploy.
+**Next:** owner and physician items O1–O7 (doc 39), then real-phone checks on the live site.

@@ -1,6 +1,6 @@
 # 40 — Final report (Premium Medical Experience v3)
 
-**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. Pushed on the owner's instruction; draft PR #9. **Not merged or deployed.**
+**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. **LIVE since 2026-12-08:** PR #9 merged as `d324f4c` on the owner's instruction ("Merge and deploy"); deploy run 48101685281 passed the gate and published.
 **Phase 3 verdict:** **CONDITIONAL GO**: B1–B6 met; GO after O1–O7 (doc 39).
 
 ## What the brief asked, and where it stands
@@ -72,3 +72,17 @@ Neither comes from v3.
 - No invented identity, date, event, link or approval.
 - No test removed or weakened.
 - No Trello card closed.
+
+## Release (2026-12-08)
+
+- **Merge:** PR #9 merged as `d324f4c` on the owner's instruction "Merge and deploy". Before merging, every PR check was green on head `26e7a05`: CodeQL, Semgrep, Gitleaks, OSV, ZAP and verify.
+- **Deploy:** run 48101685281 succeeded. It ran the test gate, then published.
+- **Live check:**
+  - all 36 sitemap routes return 200;
+  - the photo-16 and photo-17 files return 404;
+  - `/en/gallery/` shows 30 photos and the new captions;
+  - `/research/` has 15 PubMed or DOI links;
+  - the Lens Lab has the motion and Compare controls;
+  - the ICL Instruments dialog opens with its list;
+  - home, gallery, research, Lens Lab and ICL show no console errors.
+- **Now possible:** real-iPhone and physical-Android checks on the live site (owner item O7).

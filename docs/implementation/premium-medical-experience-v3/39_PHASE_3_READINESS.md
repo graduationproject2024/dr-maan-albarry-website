@@ -2,7 +2,7 @@
 
 ## Verdict
 
-**CONDITIONAL GO** (2026-12-08). All blocking items B1–B6 are met, which is the condition the independent audit set (doc 38). This was not re-audited independently. Merge and deploy still need the owner's instruction.
+**CONDITIONAL GO** (2026-12-08). All blocking items B1–B6 are met, which is the condition the independent audit set (doc 38). This was not re-audited independently. Released on the owner's instruction: PR #9 merged as `d324f4c`, live since 2026-12-08 (doc 40). Full GO needs O1–O7.
 
 - It becomes **CONDITIONAL GO** when B1–B6 are met.
 - It becomes **GO** when O1–O7 are also resolved, or the owner defers them in writing.
@@ -43,6 +43,6 @@ These block card closure, not the push, if the owner defers them in writing.
 - No new package, telemetry, cookie or paid service (doc 36); `npm audit` 0.
 - Every build cross-model reviewed (doc 37).
 
-## Not authorized
+## Released
 
-Push, merge and deploy wait for the owner's word in chat.
+Push, merge and deploy were done on the owner's instructions "Rewrite, then push" and "Merge and deploy" (2026-12-08).
