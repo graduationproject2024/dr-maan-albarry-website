@@ -90,4 +90,4 @@ Neither comes from v3.
   - Samsung Galaxy S25 and Pixel 9: Lens Lab and ICL draw in full (doc 32).
   - **Google Pixel 10: rendering fault.** Lens Lab textured surfaces show black and the ICL main view stays white, on two units.
   - **Diagnosed:** off-screen GPU-backed 2D canvases (our texture pictures) come out blank on this GPU. With CPU-backed canvases forced, the same phone draws Lens Lab and the ICL in full.
-  - **Fix in code:** `willReadFrequently: true` on every texture canvas; new guard test `tests/canvas-textures.spec.js`. Local GPU 477/1 and CPU 639/1 (each failure a timeout that passed 2 of 2 on rerun). Needs a green GPU run at the fix commit, deployment and a Pixel 10 re-check (doc 32).
+  - **Fix in code:** `willReadFrequently: true` on every texture canvas; new guard test `tests/canvas-textures.spec.js`. Fix commit `a22c79d`. **Release GPU run at `49326c2`: 478 passed, 0 failed, 4 skipped** (2 workers). Needs owner approval to merge and deploy, then a Pixel 10 re-check (doc 32).

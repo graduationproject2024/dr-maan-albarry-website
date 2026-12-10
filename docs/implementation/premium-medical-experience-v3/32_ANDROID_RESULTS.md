@@ -105,12 +105,16 @@ The on-screen instrument preview canvas is unchanged; it drew correctly on the P
 
 **Test.** `tests/canvas-textures.spec.js` (GPU layer) records every 2D context the page makes and checks that each off-screen one (a texture source) is CPU-backed, in Lens Lab, the ICL simulator and the cataract simulator. It fails on `d324f4c` (3 of 3: Lens Lab's picture canvases, the ICL's tissue canvases and the cataract simulator's 2048×512 iris, 2048×1024 sclera, 512×256 and 1024×256 canvases are GPU-backed) and passes with the fix. A desktop GPU cannot reproduce the driver fault itself, so the test guards the cure, not the symptom.
 
-**Local runs with the fix (2026-12-09/10, working tree on `a033913`, not yet committed; Windows, real GPU through ANGLE):**
+**Release GPU run (CLAUDE.md rule), 2026-12-10:** `npm run test:gpu -- --workers 2` at `49326c2` (fix `a22c79d` + this record): **478 passed, 0 failed, 4 skipped** (27.5 min). Same set-up as doc 31: owner's Windows 11 PC, real GPU through ANGLE, production build, ports 4671/4676, 2 workers.
+
+**Earlier runs without `--workers 2`** (more 3D tests at once than the documented set-up; kept for the record):
+- `49326c2`: 474 passed, 4 failed, 4 skipped. All four were time-outs in 3D steps (cataract camera ×2, a Lens Lab settings poll, journey J12 opening the library).
+
+**First local runs with the fix (2026-12-09/10, working tree on `a033913`, before the commit; same machine):**
 - GPU layer: 477 passed, 1 failed, 4 skipped (482). The failure was a 90 s timeout in `cataract-camera.spec.js` (camera settle, every-stage test).
 - CPU layer: 639 passed, 1 failed, 20 skipped (660). The failure was a 60 s timeout in `routing.spec.js` (served from a subpath).
 - Both failing files were then run again on their own, twice each: 80 of 80 passed. Neither touches the texture canvases beyond building them once.
 - A cross-model review (Sonnet) of the change approved it: no off-screen texture canvas missed, no import cycle, no change beyond the canvas backing.
-- A clean, fully green GPU run at the fix commit is still needed before this ships (CLAUDE.md release rule).
 
 **Still to do:** after the fix is deployed, open Lens Lab and the ICL simulator on a Pixel 10 again (BrowserStack) and record the result here.
 
