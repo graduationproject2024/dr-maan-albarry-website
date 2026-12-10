@@ -4,7 +4,7 @@
 // physically based material in all three layers (reflections in glass, car paint, the laptop's aluminium, the phone).
 // One light source for everything keeps the three layers consistent with each other.
 import * as THREE from 'three';
-import { seeded } from './kit.js';
+import { seeded, PICTURE_2D } from './kit.js';
 import { PIXELS } from './pixels.js';
 
 /** sRGB hex → linear [r, g, b]. */
@@ -30,7 +30,7 @@ export function skyTexture(kit, P, { w = 1024, h = 512, key = null } = {}) {
   return kit.canvas(w, h, function* (x, W, H, c, pre) {
     const half = document.createElement('canvas');
     half.width = hw; half.height = hh;
-    const hx = half.getContext('2d');
+    const hx = half.getContext('2d', PICTURE_2D);
     const img = hx.createImageData(hw, hh);
     img.data.set(pre || (yield* PIXELS.sky(hw, hh, args)));
     hx.putImageData(img, 0, 0);

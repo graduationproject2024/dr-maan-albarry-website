@@ -9,6 +9,11 @@ export { seeded, valueNoise, fbm };
 
 export const DEG = Math.PI / 180;
 
+// Texture pictures are drawn on CPU-backed canvases (willReadFrequently). On the Pixel 10 (PowerVR D-Series, Chrome 152)
+// GPU-backed 2D canvases made in quantity come out silently blank: no contextlost event, the upload works, the picture
+// is empty (signs, screens and shop names showed black; doc 32). The canvas is only read once, by the texture upload.
+export const PICTURE_2D = Object.freeze({ willReadFrequently: true });
+
 /** Rounded-rectangle path on a 2D canvas context. */
 export function roundRect(x, X, Y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -71,7 +76,7 @@ export async function runJobs(jobs, cache, { budgetMs = 24, pause, alive = () =>
       c.width = job.w; c.height = job.h;
       const pre = job.pre ? await job.pre : null;
       if (!alive()) return false;
-      const it = job.draw(c.getContext('2d'), job.w, job.h, c, pre || undefined);
+      const it = job.draw(c.getContext('2d', PICTURE_2D), job.w, job.h, c, pre || undefined);
       if (it && typeof it.next === 'function') {
         while (!it.next().done) if (!(await slice())) return false;
       }
@@ -144,7 +149,7 @@ export function createKit(cache = null, { fontKey = '', jobs = null } = {}) {
       if (!c) {
         c = document.createElement('canvas');
         c.width = w; c.height = h;
-        finish(draw(c.getContext('2d'), w, h, c));
+        finish(draw(c.getContext('2d', PICTURE_2D), w, h, c));
         if (key) remember(key, c);
       }
       const t = new THREE.CanvasTexture(c);

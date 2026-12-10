@@ -14,6 +14,7 @@ export const GPU_SPECS = [
   'cataract-sim.spec.js',
   'cataract-stress.spec.js',
   'cataract-warmup.spec.js',
+  'canvas-textures.spec.js', // texture pictures on CPU-backed 2D canvases (Pixel 10 blank-canvas fault, doc 32)
   'clinical-profile-expansion.spec.js',
   'lens-lab.spec.js',
   'lens-lab-distance.spec.js',
