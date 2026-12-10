@@ -1,6 +1,6 @@
 # 33 — iPhone results (v3)
 
-**Evidence class: browser engine, not device.** Playwright's WebKit build runs on Windows with the iPhone 13 user agent and pixel ratio. It is **not iOS Safari** and not an iPhone. A real-iPhone check needs a URL the device can reach: either the deployed site, or a BrowserStack Local tunnel, which needs a download and the owner's approval. So that check waits for the release decision (Trello #29, #30).
+**Evidence class (sections up to "Observation"): browser engine, not device.** The real-iPhone check on the live site is in its own section below. Playwright's WebKit build runs on Windows with the iPhone 13 user agent and pixel ratio. It is **not iOS Safari** and not an iPhone. A real-iPhone check needs a URL the device can reach: either the deployed site, or a BrowserStack Local tunnel, which needs a download and the owner's approval. So that check waits for the release decision (Trello #29, #30).
 
 Viewport set-up, as in `tests/journeys/webkit.spec.js`: the host runs at 125 % display scaling, so a 488 px viewport is requested to get a 390 CSS px layout, with mouse input.
 
@@ -33,7 +33,34 @@ In WebKit on Windows, the Arabic word «مطويةً» is drawn raised above the
 - This is most likely a font-shaping quirk of Playwright's WebKit on Windows. iOS Safari uses a different text engine.
 - **To check on a real iPhone:** `/procedures/icl/` → Start → stage 4 → Instruments.
 
+## Real iPhone on the live site (2026-12-09)
+
+**Evidence class: real device.** BrowserStack Automate (free plan), **iPhone 17 Pro, iOS 26.6, Safari**, driven through WebDriver. Live site at `d324f4c`. Two sessions; both marked passed on the BrowserStack dashboard (build "live d324f4c").
+
+| Check | Result |
+|---|---|
+| Home `/` (AR): first screen | renders; portrait, name, booking bar |
+| Home band: gallery preview (featured photo and two tiles), "Explore the gallery (30)" | visible; photos load |
+| Home band: video preview, "Watch on YouTube" | visible; still loads |
+| `/gallery/` | 30 thumbnails |
+| Gallery viewer: tap photo 2 | opens at "2 / 30"; focus on Close (focus ring shown) |
+| Gallery viewer: Next | "3 / 30" |
+| Gallery viewer: browser Back while open | **viewer closes; the page stays on `/gallery/`**; focus back on the photo that opened it |
+| `/procedures/icl/` (AR): Start | WebGL eye scene draws (cross-section, iris, lens) |
+| ICL stage 4 «العدسة تدخل مطويةً ثم تنفتح» | **the tanween of «مطويةً» sits on the word**, in the stage card and in the stage list (zoomed crops `11-tanween-*.jpg`). The raised mark seen in Playwright WebKit on Windows does not occur in iOS Safari. |
+| Instruments (stage 4) | dialog opens; 3D preview of the injector draws; tanween correct in the dialog title and the purpose text |
+| Browser Back while the Instruments dialog is open | leaves the ICL page (goes to the previous page). See note below. |
+| `/lens-lab/` (AR) | scene draws in full: road sign, laptop page, phone chat, building fronts; scene motion playing |
+
+**Note: Back with the Instruments dialog open.** The gallery viewer adds a history entry so Back closes it (doc 10). The Instruments dialog, like the older figure dialog, does not; Back leaves the page. This was never specified for the inspector, so it is recorded as a behaviour difference, not a defect. On a phone the dialog fills the screen, so a user may expect Back to close it. Owner decision.
+
+**Observation (not iPhone-specific):** in the home video preview, the Arabic description that contains "(Ahmed CTS)" and "(Double-Flanged Fixation)" wraps with the brackets split across lines. This is ordinary bidirectional text wrapping and looks the same in any browser.
+
+Evidence: `evidence/real-devices/2026-12-09/iphone17pro-ios26/` (JPEG, from the device screenshots).
+
+**Not done on iPhone:** English pages, touch gestures (swipe, pinch), VoiceOver.
+
 ## Not done
 
-- No real iPhone and no iOS Safari.
+- Before 2026-12-09: no real iPhone and no iOS Safari. Since then: the real-iPhone check above.
 - No touch gestures in WebKit (host scaling makes touch input drift). Touch behaviour is covered by the Chromium runs and the Android Emulator (doc 32).

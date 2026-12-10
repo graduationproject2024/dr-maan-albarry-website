@@ -85,4 +85,9 @@ Neither comes from v3.
   - the Lens Lab has the motion and Compare controls;
   - the ICL Instruments dialog opens with its list;
   - home, gallery, research, Lens Lab and ICL show no console errors.
-- **Now possible:** real-iPhone and physical-Android checks on the live site (owner item O7).
+- **Real devices (2026-12-09, BrowserStack, live `d324f4c`):**
+  - iPhone 17 Pro, iOS 26.6: all checks passed; the tanween sits on the line (doc 33).
+  - Samsung Galaxy S25 and Pixel 9: Lens Lab and ICL draw in full (doc 32).
+  - **Google Pixel 10: rendering fault.** Lens Lab textured surfaces show black and the ICL main view stays white, on two units.
+  - **Diagnosed:** off-screen GPU-backed 2D canvases (our texture pictures) come out blank on this GPU. With CPU-backed canvases forced, the same phone draws Lens Lab and the ICL in full.
+  - **Fix in code:** `willReadFrequently: true` on every texture canvas; new guard test `tests/canvas-textures.spec.js`. Local GPU 477/1 and CPU 639/1 (each failure a timeout that passed 2 of 2 on rerun). Needs a green GPU run at the fix commit, deployment and a Pixel 10 re-check (doc 32).
