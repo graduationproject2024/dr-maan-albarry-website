@@ -71,7 +71,7 @@ The harnesses predate v3, so the new features were checked by hand with adb taps
 | Samsung Galaxy S25 (SM-S931B), Android 15 | not read | current | — | draws in full | draws | — |
 | Google Pixel 9, Android 16 | not read | current | — | draws in full | draws | — |
 
-### Pixel 10: rendering fault (diagnosed; fix live since `a37d882`, device re-check pending)
+### Pixel 10: rendering fault (diagnosed; fixed and confirmed on the device, live `a37d882`)
 
 **Seen on two Pixel 10 units:**
 - **Lens Lab:** every surface that carries a drawn picture shows black or blank: the road sign, the laptop page, the phone chat and the building fronts. Untextured parts (trees, cars, sky, poles) draw normally. The frame did not change after waiting.
@@ -118,7 +118,13 @@ The on-screen instrument preview canvas is unchanged; it drew correctly on the P
 
 **Merged and deployed, 2026-12-10:** on the owner's instruction ("Merge and deploy"), PR #10 was merged into `main` as `a37d882`. Deploy run `48566543736` passed the gate (type check, build, gate tests) and published at 14:28 UTC; GitHub Pages reports `a37d882`. Checked on the live site: the Lens Lab scenes chunk, the shared orbit chunk and the surgical-sim chunk contain `willReadFrequently`, the same chunks as the local build.
 
-**Still to do:** now that the fix is deployed, open Lens Lab and the ICL simulator on a Pixel 10 again (BrowserStack) and record the result here.
+**Device re-check after the deploy, 2026-12-10: passed.** Google Pixel 10, Android 16, Chrome, BrowserStack real device, live site `a37d882`, the ordinary pages (no harness):
+- `/en/lens-lab/`: the street scene draws in full: the laptop's news page, the phone's chat, the street and shop fronts. Before the fix these were black ([01](evidence/real-devices/2026-12-10/pixel10-android16-live-a37d882/01-lens-lab-far-day.jpg)).
+- `/en/procedures/icl/`, simulator started: the main view draws the eye in full (iris fibres, cornea, retina); no white view and no black band in the cornea ([02](evidence/real-devices/2026-12-10/pixel10-android16-live-a37d882/02-icl-stage1-full-view.jpg)).
+- Instruments dialog: the 3D preview draws the ICL injector ([03](evidence/real-devices/2026-12-10/pixel10-android16-live-a37d882/03-icl-instruments-preview.jpg)).
+- Session marked passed and ended (build `pixel10-recheck-live-a37d882`).
+
+**Limit:** one Pixel 10 unit, English pages, first stage of the ICL; checked by eye from screenshots. The other procedure simulators share the fixed materials but were not opened on the device.
 
 **Not known:** whether the fault predates v3 (the canvases were GPU-backed before v3 too; v3 added more pictures to Lens Lab), and how many phones share this GPU.
 
