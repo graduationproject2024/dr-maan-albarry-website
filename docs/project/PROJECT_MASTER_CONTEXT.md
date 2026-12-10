@@ -16,10 +16,10 @@ Read this first in a new session. It says what the project is, where things live
 | Area | Code | Status |
 |---|---|---|
 | Home, profile, procedures | `src/site`, `src/procedures`, `doctor-data.js`, `clinical-profile.js` | design approved (Premium Medical Editorial + anatomical atlas) |
-| Gallery, research, videos | `src/professional`, `src/gallery`, `src/research` | v3 on branch `feat/premium-medical-experience-v3` (30 photos, 15 linked papers, direct YouTube links); not released |
-| Lens Lab (vision simulator) | `src/vision-sim`, `src/lens-lab` | v3 scene motion and compare on the branch; optics unchanged; realism acceptance with the owner |
+| Gallery, research, videos | `src/professional`, `src/gallery`, `src/research` | v3 live since 2026-12-08 (30 photos, 15 linked papers, direct YouTube links) |
+| Lens Lab (vision simulator) | `src/vision-sim`, `src/lens-lab` | v3 live: scene motion and compare; optics unchanged; realism acceptance with the owner |
 | Cataract simulator | `src/cataract-sim` | quality benchmark |
-| Other surgical simulators | `src/surgical-sim` | v3 instruments and inspector on the branch; physician review pending |
+| Other surgical simulators | `src/surgical-sim` | v3 live: instruments and inspector; physician review pending |
 | Light Journey | `src/light-journey` | live |
 
 **Private material** (owner content, raw captions, source photos, consent records, intake registers) is kept outside Git in a private folder on the owner's machine. Never commit it. Photos 16 and 17 are private (a patient's treatment); they must not appear anywhere public.

@@ -1,6 +1,6 @@
 # Current execution state
 
-**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). Pushed; draft PR #9.
+**Updated:** 2026-12-08. **Branch:** `feat/premium-medical-experience-v3` (from `4fc2bef`; live is `bdfb9ec`). **LIVE:** PR #9 merged as `d324f4c`, deployed 2026-12-08 (run 48101685281).
 
 | Workstream | State | Doc |
 |---|---|---|
@@ -19,4 +19,6 @@
 
 **Verdict:** CONDITIONAL GO. B1–B6 are met: history rewritten, PR scanners green, GPU 475/0 at `0ea8d2c`, CPU 640/0 at `418e1d2` (docs 29, 31, 39). Owner and physician items O1–O7 are in doc 39.
 
-**Not authorized yet:** merge, deploy.
+**Real devices (2026-12-09):** iPhone 17 Pro passed; Samsung S25 and Pixel 9 fine; **Google Pixel 10 rendering fault** in Lens Lab and the ICL simulator: diagnosed (GPU-backed 2D picture canvases come out blank), fixed in `a22c79d`; release GPU run at `49326c2` 478/0/4 (doc 32). Not pushed, not deployed.
+
+**Next:** owner approval to push, merge and deploy the Pixel 10 fix, then re-check on a Pixel 10; owner and physician items O1–O7 (doc 39).

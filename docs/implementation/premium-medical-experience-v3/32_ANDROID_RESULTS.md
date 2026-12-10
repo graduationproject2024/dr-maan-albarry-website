@@ -61,6 +61,74 @@ The harnesses predate v3, so the new features were checked by hand with adb taps
 - The instrument inspector also uses a modal dialog, so it is expected to behave the same way; this was not tested separately.
 - Whether current Chrome does the same is unknown. Updating Chrome on the emulator would need a Google sign-in, which was not done. This goes to the real-phone check (Trello #29, #30).
 
+## Physical Android phones on the live site (2026-12-09)
+
+**Evidence class: real device.** BrowserStack Automate (free plan), Chrome for Android driven through WebDriver, live site at `d324f4c`. Dashboard build "live d324f4c".
+
+| Device | GPU (from WebGL) | Chrome | Gallery viewer | Lens Lab scene | ICL main 3D view | Instruments preview |
+|---|---|---|---|---|---|---|
+| **Google Pixel 10, Android 16** (two different units) | PowerVR D-Series DXT-48-1536 (ANGLE, OpenGL ES 3.2) | 152.0.7977.54 | opens "2 / 30"; Back closes it, page stays | **FAULT**: road sign blank, laptop and phone screens black, building fronts dark | **FAULT**: stays plain white; the controls work | draws |
+| Samsung Galaxy S25 (SM-S931B), Android 15 | not read | current | — | draws in full | draws | — |
+| Google Pixel 9, Android 16 | not read | current | — | draws in full | draws | — |
+
+### Pixel 10: rendering fault (diagnosed; fix in code, not yet on the live site)
+
+**Seen on two Pixel 10 units:**
+- **Lens Lab:** every surface that carries a drawn picture shows black or blank: the road sign, the laptop page, the phone chat and the building fronts. Untextured parts (trees, cars, sky, poles) draw normally. The frame did not change after waiting.
+- **ICL simulator:** after Start, the main view stays plain white; it does not even show the grey background. Stage text, buttons, stages and the Instruments list all work.
+- **Instruments preview:** draws correctly. It uses its own small canvas and plain materials.
+
+**Not seen** on the Samsung Galaxy S25, the Pixel 9, the iPhone 17 Pro (doc 33) or the Android Emulator.
+
+**First checks (live page, no script access):**
+- Console (warnings and errors): only "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported". No errors.
+- three.js's own textured-cube example draws correctly on the Pixel 10, so WebGL2 and image textures work.
+- A raw WebGL2 probe (`pixel10-android16/webgl2-canvas-texture-probe.html`, run from a data: URL) uploads one 2D canvas into RGBA8 and SRGB8_ALPHA8 textures, with and without mipmaps and anisotropy, and reads the right colours back. So a single canvas-texture upload works on this GPU.
+
+#### Diagnosis (same day, same device type)
+
+**Method.** The WebDriver surface cannot run scripts in the live page, so test pages were loaded on the Pixel 10 as data: URLs. Each one imports the simulator source at the live commit (`d324f4c`, through jsDelivr) and three.js r170, mounts the simulator, measures it, and writes the numbers into the page title, which WebDriver can read. One of them is kept as `pixel10-android16/diag-lens-then-icl.html`.
+
+**Root cause: GPU-backed 2D canvases come out blank.** Our texture pictures (road sign, shop names, laptop page, phone chat, the ICL corneal layers) are drawn on off-screen 2D canvases and uploaded once. Chrome puts such canvases on the GPU by default. On the Pixel 10, once a page holds a number of them, new ones are silently empty: no `contextlost` event, no error, and the WebGL upload copies the empty picture faithfully.
+- **Lens Lab, 29 picture textures, measured one by one:** the source canvases of the fascias (6), awnings (4), road sign, laptop page, phone chat and phone strip were empty on the Pixel 10 and full on a desktop GPU. The texture on the GPU matched its source each time, so the upload is not at fault. Fonts, mipmaps, anisotropy and the picture worker were ruled out one at a time.
+- **ICL after Lens Lab on one page:** the ICL's two corneal-layer textures (lamellae, cross-links) measured mean 0 (blank) instead of 250, and the Lens Lab view turned plain white, the same picture as the live ICL fault (`07-diag-lens-then-icl-gpu-canvases.jpg`). The white view is a WebGL canvas the phone does not show; its own read-back was correct.
+- **The same page with CPU-backed canvases forced** (`willReadFrequently: true` on every 2D context): Lens Lab draws everything (sign, laptop page, phone chat, shop names), the ICL draws, and the corneal-layer textures measure 250 (`08-diag-lens-then-icl-cpu-canvases.jpg`).
+- No WebGL context was lost in any run (`webglcontextlost` counted: 0).
+- **Limit:** the ICL alone in a test page drew correctly, also after 40 extra GPU-backed canvases were made first. So the live ICL white is put down to this cause by its look (the same white) and by the cure (CPU-backed canvases), not by a reproduction of the live page itself. It is confirmed only when the fixed site is checked on the device.
+
+**Fix (in code, after `d324f4c`).** Every off-screen 2D canvas that a simulator draws a texture on now asks for a CPU-backed canvas (`willReadFrequently: true`):
+- `src/vision-sim/scene/kit.js` (`PICTURE_2D`, both drawing paths) and `src/vision-sim/scene/sky.js` (the half-size sky);
+- `src/cataract-sim/materials.js` (iris, sclera, lens: shared with the procedure simulators);
+- `src/surgical-sim/anatomy/materials.js` (lamellae, cross-links).
+
+The on-screen instrument preview canvas is unchanged; it drew correctly on the Pixel 10. It is a visible 2D canvas that copies the WebGL view each frame; if the fault ever reached visible canvases, the Instruments preview would be the place it shows, so it is on the device re-check list. No drawing, optics or scene content changed. These canvases are drawn once and read once by the texture upload, so the CPU path costs nothing visible.
+
+**Test.** `tests/canvas-textures.spec.js` (GPU layer) records every 2D context the page makes and checks that each off-screen one (a texture source) is CPU-backed, in Lens Lab, the ICL simulator and the cataract simulator. It fails on `d324f4c` (3 of 3: Lens Lab's picture canvases, the ICL's tissue canvases and the cataract simulator's 2048×512 iris, 2048×1024 sclera, 512×256 and 1024×256 canvases are GPU-backed) and passes with the fix. A desktop GPU cannot reproduce the driver fault itself, so the test guards the cure, not the symptom.
+
+**Release GPU run (CLAUDE.md rule), 2026-12-10:** `npm run test:gpu -- --workers 2` at `49326c2` (fix `a22c79d` + this record): **478 passed, 0 failed, 4 skipped** (27.5 min). Same set-up as doc 31: owner's Windows 11 PC, real GPU through ANGLE, production build, ports 4671/4676, 2 workers.
+
+**Earlier runs without `--workers 2`** (more 3D tests at once than the documented set-up; kept for the record):
+- `49326c2`: 474 passed, 4 failed, 4 skipped. All four were time-outs in 3D steps (cataract camera ×2, a Lens Lab settings poll, journey J12 opening the library).
+
+**First local runs with the fix (2026-12-09/10, working tree on `a033913`, before the commit; same machine):**
+- GPU layer: 477 passed, 1 failed, 4 skipped (482). The failure was a 90 s timeout in `cataract-camera.spec.js` (camera settle, every-stage test).
+- CPU layer: 639 passed, 1 failed, 20 skipped (660). The failure was a 60 s timeout in `routing.spec.js` (served from a subpath).
+- Both failing files were then run again on their own, twice each: 80 of 80 passed. Neither touches the texture canvases beyond building them once.
+- A cross-model review (Sonnet) of the change approved it: no off-screen texture canvas missed, no import cycle, no change beyond the canvas backing.
+
+**Still to do:** after the fix is deployed, open Lens Lab and the ICL simulator on a Pixel 10 again (BrowserStack) and record the result here.
+
+**Not known:** whether the fault predates v3 (the canvases were GPU-backed before v3 too; v3 added more pictures to Lens Lab), and how many phones share this GPU.
+
+**Impact until deployed:** on a Pixel 10, the ICL (and probably the other procedure simulators that share the engine) can show a white view, and Lens Lab shows blank signs and screens without saying anything is wrong. Everything else on the site works on the Pixel 10.
+
+### Back with a dialog open
+
+- **Pixel 10, gallery viewer:** WebDriver's Back closed the viewer and kept the page. That is a history step, not the phone's system Back gesture. The Chrome 113 question above (first Back swallowed) could not be tested: this BrowserStack surface has no system Back key for web sessions. It stays open for a hand check.
+- **iPhone:** see doc 33. Back closes the gallery viewer; Back with Instruments open leaves the page.
+
+Evidence: `evidence/real-devices/2026-12-09/{pixel10-android16,galaxys25-android15,pixel9-android16}/`.
+
 ## Evidence
 
 `evidence/android/midrange-2026-12-08/`:

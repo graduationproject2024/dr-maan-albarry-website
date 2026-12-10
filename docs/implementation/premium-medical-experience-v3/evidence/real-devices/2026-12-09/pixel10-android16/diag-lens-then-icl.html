@@ -1,0 +1,43 @@
+<!doctype html><meta name=viewport content="width=device-width"><title>run</title>
+<base href="https://graduationproject2024.github.io/dr-maan-albarry-website/">
+<style>body{margin:0;font:11px sans-serif}#a{width:100%;height:300px;position:relative}#h{width:100%;height:420px;position:relative}#p{white-space:pre-wrap;word-break:break-all}</style>
+<script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","https://cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website@d324f4c21e96824c5102274a42bf7bb29d0c627f/src/vision-sim/styles.css":"data:text/javascript,const%20s%3Ddocument.createElement%28%27style%27%29%3Bs.textContent%3Dawait%28await%20fetch%28%27https%3A//cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website%40d324f4c21e96824c5102274a42bf7bb29d0c627f/src/vision-sim/styles.css%27%29%29.text%28%29%3Bdocument.head.append%28s%29%3B","https://cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website@d324f4c21e96824c5102274a42bf7bb29d0c627f/src/sim-review/styles.css":"data:text/javascript,const%20s%3Ddocument.createElement%28%27style%27%29%3Bs.textContent%3Dawait%28await%20fetch%28%27https%3A//cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website%40d324f4c21e96824c5102274a42bf7bb29d0c627f/src/sim-review/styles.css%27%29%29.text%28%29%3Bdocument.head.append%28s%29%3B","https://cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website@d324f4c21e96824c5102274a42bf7bb29d0c627f/src/vision-sim/scene/pixel-worker.js?worker&inline":"data:text/javascript,export%20default%20class%7Bconstructor%28%29%7Bthrow%20new%20Error%28%27no%20worker%20in%20harness%27%29%7D%7D","https://cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website@d324f4c21e96824c5102274a42bf7bb29d0c627f/src/surgical-sim/ui/styles.css":"data:text/javascript,const%20u%3D'https%3A%2F%2Fcdn.jsdelivr.net%2Fgh%2Fgraduationproject2024%2Fdr-maan-albarry-website%40d324f4c21e96824c5102274a42bf7bb29d0c627f%2Fsrc%2Fsurgical-sim%2Fui%2Fstyles.css'%3Bconst%20s%3Ddocument.createElement('style')%3Bs.textContent%3Dawait(await%20fetch(u)).text()%3Bdocument.head.append(s)%3B"}}</script>
+<div id=a></div><div id=h></div><pre id=p></pre>
+<script type=module>
+const C = 'https://cdn.jsdelivr.net/gh/graduationproject2024/dr-maan-albarry-website@d324f4c21e96824c5102274a42bf7bb29d0c627f/src';
+const R = { t0: Date.now() };
+const fin = () => { document.title = 'R ' + JSON.stringify(R); document.getElementById('p').textContent = document.title; };
+window.onerror = (m) => { R.err = String(m).slice(0, 200); fin(); };
+addEventListener('unhandledrejection', (e) => { R.rej = String(e.reason && (e.reason.stack || e.reason)).slice(0, 300); fin(); });
+const W = (ms) => new Promise((r) => setTimeout(r, ms));
+// #wrf = force CPU-backed 2D canvases everywhere; #nolens = skip Lens Lab
+const H = location.hash; R.hash = H; const WRF = H.includes('wrf');
+const gc = HTMLCanvasElement.prototype.getContext; R.ctx2d = 0; R.lost2d = 0; R.glLost = 0;
+HTMLCanvasElement.prototype.getContext = function (type, opts) {
+  if (type === '2d') { if (!this.__l) { this.__l = 1; R.ctx2d++; this.addEventListener('contextlost', () => { R.lost2d++; }); } if (WRF) opts = Object.assign({}, opts, { willReadFrequently: true }); }
+  if (type === 'webgl2' || type === 'webgl') { if (!this.__g) { this.__g = 1; this.addEventListener('webglcontextlost', () => { R.glLost++; fin(); }); } }
+  return gc.call(this, type, opts);
+};
+try {
+  if (!H.includes('nolens')) {
+    const vs = await import(C + '/vision-sim/index.js');
+    const sim = await vs.mount(document.getElementById('a'), { ui: 'viewer', lang: 'en', theme: 'light', compare: true, lens: 'monofocal', lensB: 'trifocal', debug: false });
+    await W(5000); R.lens = sim.getState().state; R.ctxAfterLens = R.ctx2d;
+  }
+  const mod = await import(C + '/surgical-sim/index.js');
+  const ctrl = await mod.mount(document.getElementById('h'), { procedure: 'icl', lang: 'en', theme: 'light', debug: false });
+  for (let i = 0; i < 60 && ctrl.getState().state === 'loading'; i++) await W(250);
+  await W(5000);
+  R.state = ctrl.getState().state;
+  const t = ctrl._three, r = t.renderer, gl = r.getContext();
+  R.lost = gl.isContextLost();
+  const px = (fx, fy) => { const p = new Uint8Array(4); gl.readPixels(Math.floor(gl.drawingBufferWidth * fx), Math.floor(gl.drawingBufferHeight * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return Array.from(p).slice(0, 3).join(','); };
+  t.render(); R.icl = 'c' + px(0.5, 0.5) + ' q' + px(0.3, 0.6) + ' b' + px(0.02, 0.02) + ' e' + gl.getError();
+  // ICL canvas textures: mean of each source canvas
+  const tex = []; t.model.root.traverse((o) => { const m = o.material; if (m && m.map && m.map.image && m.map.image.getContext) { const k = document.createElement('canvas'); k.width = k.height = 8; const kx = k.getContext('2d'); kx.drawImage(m.map.image, 0, 0, 8, 8); const d = kx.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; tex.push((o.name || m.type).slice(0, 14) + ' ' + Math.round(s / 192)); } });
+  R.iclTex = tex; R.ctx2dEnd = R.ctx2d;
+  document.getElementById('h').scrollIntoView();
+} catch (e) { R.catch = String(e && (e.stack || e)).slice(0, 400); }
+R.ms = Date.now() - R.t0; fin();
+
+</script>

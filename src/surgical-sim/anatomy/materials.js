@@ -8,7 +8,7 @@ import { instrumentMaterials, disposeInstrumentMaterials } from './instruments.j
 // Collagen lamellae: fine wavy lines parallel to the corneal surface, for the stroma band of the cross-section.
 function lamellaeTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true }); // CPU-backed (Pixel 10: see cataract-sim/materials.js)
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 128);
   g.strokeStyle = 'rgba(90,120,140,0.28)'; g.lineWidth = 1.1;
   for (let k = 0; k < 14; k++) {
@@ -24,7 +24,7 @@ function lamellaeTexture() {
 // Cross-links: short bridges between the lamellae (CXL), drawn as an overlay band whose opacity the procedure sets.
 function crosslinkTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true }); // CPU-backed (Pixel 10: see cataract-sim/materials.js)
   g.clearRect(0, 0, 256, 128);
   g.strokeStyle = 'rgba(150,95,20,0.95)'; g.lineWidth = 1.6;
   let seed = 7;

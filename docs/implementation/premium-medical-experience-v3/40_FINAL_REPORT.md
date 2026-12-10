@@ -1,6 +1,6 @@
 # 40 — Final report (Premium Medical Experience v3)
 
-**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. Pushed on the owner's instruction; draft PR #9. **Not merged or deployed.**
+**Branch:** `feat/premium-medical-experience-v3`, from `4fc2bef`. The live site is `bdfb9ec`. **LIVE since 2026-12-08:** PR #9 merged as `d324f4c` on the owner's instruction ("Merge and deploy"); deploy run 48101685281 passed the gate and published.
 **Phase 3 verdict:** **CONDITIONAL GO**: B1–B6 met; GO after O1–O7 (doc 39).
 
 ## What the brief asked, and where it stands
@@ -72,3 +72,22 @@ Neither comes from v3.
 - No invented identity, date, event, link or approval.
 - No test removed or weakened.
 - No Trello card closed.
+
+## Release (2026-12-08)
+
+- **Merge:** PR #9 merged as `d324f4c` on the owner's instruction "Merge and deploy". Before merging, every PR check was green on head `26e7a05`: CodeQL, Semgrep, Gitleaks, OSV, ZAP and verify.
+- **Deploy:** run 48101685281 succeeded. It ran the test gate, then published.
+- **Live check:**
+  - all 36 sitemap routes return 200;
+  - the photo-16 and photo-17 files return 404;
+  - `/en/gallery/` shows 30 photos and the new captions;
+  - `/research/` has 15 PubMed or DOI links;
+  - the Lens Lab has the motion and Compare controls;
+  - the ICL Instruments dialog opens with its list;
+  - home, gallery, research, Lens Lab and ICL show no console errors.
+- **Real devices (2026-12-09, BrowserStack, live `d324f4c`):**
+  - iPhone 17 Pro, iOS 26.6: all checks passed; the tanween sits on the line (doc 33).
+  - Samsung Galaxy S25 and Pixel 9: Lens Lab and ICL draw in full (doc 32).
+  - **Google Pixel 10: rendering fault.** Lens Lab textured surfaces show black and the ICL main view stays white, on two units.
+  - **Diagnosed:** off-screen GPU-backed 2D canvases (our texture pictures) come out blank on this GPU. With CPU-backed canvases forced, the same phone draws Lens Lab and the ICL in full.
+  - **Fix in code:** `willReadFrequently: true` on every texture canvas; new guard test `tests/canvas-textures.spec.js`. Fix commit `a22c79d`. **Release GPU run at `49326c2`: 478 passed, 0 failed, 4 skipped** (2 workers). Needs owner approval to merge and deploy, then a Pixel 10 re-check (doc 32).

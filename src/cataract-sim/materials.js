@@ -12,7 +12,8 @@ export function rng(seed = 1) {
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  return [c, c.getContext('2d')];
+  // CPU-backed: GPU-backed 2D canvases can come out blank on the Pixel 10 (see vision-sim/scene/kit.js PICTURE_2D)
+  return [c, c.getContext('2d', { willReadFrequently: true })];
 }
 
 function toTexture(c, { srgb = true, repeatX = false } = {}) {
