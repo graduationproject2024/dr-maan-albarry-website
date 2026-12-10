@@ -19,6 +19,6 @@
 
 **Verdict:** CONDITIONAL GO. B1–B6 are met: history rewritten, PR scanners green, GPU 475/0 at `0ea8d2c`, CPU 640/0 at `418e1d2` (docs 29, 31, 39). Owner and physician items O1–O7 are in doc 39.
 
-**Real devices (2026-12-09):** iPhone 17 Pro passed; Samsung S25 and Pixel 9 fine; **Google Pixel 10 rendering fault** in Lens Lab and the ICL simulator: diagnosed (GPU-backed 2D picture canvases come out blank), fixed in `a22c79d`; release GPU run at `49326c2` 478/0/4 (doc 32). Not pushed, not deployed.
+**Real devices (2026-12-09):** iPhone 17 Pro passed; Samsung S25 and Pixel 9 fine; **Google Pixel 10 rendering fault** in Lens Lab and the ICL simulator: diagnosed (GPU-backed 2D picture canvases come out blank), fixed in `a22c79d`; release GPU run at `49326c2` 478/0/4 (doc 32). Merged on the owner's instruction (PR #10, `a37d882`) and live since deploy run `48566543736` (2026-12-10); fix confirmed in the live bundles and on a real Pixel 10 (Lens Lab, ICL, Instruments draw; doc 32).
 
-**Next:** owner approval to push, merge and deploy the Pixel 10 fix, then re-check on a Pixel 10; owner and physician items O1–O7 (doc 39).
+**Next:** owner and physician items O1–O7 (doc 39).
