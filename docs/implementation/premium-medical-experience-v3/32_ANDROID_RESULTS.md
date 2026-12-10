@@ -71,7 +71,7 @@ The harnesses predate v3, so the new features were checked by hand with adb taps
 | Samsung Galaxy S25 (SM-S931B), Android 15 | not read | current | — | draws in full | draws | — |
 | Google Pixel 9, Android 16 | not read | current | — | draws in full | draws | — |
 
-### Pixel 10: rendering fault (diagnosed; fix in code, not yet on the live site)
+### Pixel 10: rendering fault (diagnosed; fix live since `a37d882`, device re-check pending)
 
 **Seen on two Pixel 10 units:**
 - **Lens Lab:** every surface that carries a drawn picture shows black or blank: the road sign, the laptop page, the phone chat and the building fronts. Untextured parts (trees, cars, sky, poles) draw normally. The frame did not change after waiting.
@@ -116,11 +116,13 @@ The on-screen instrument preview canvas is unchanged; it drew correctly on the P
 - Both failing files were then run again on their own, twice each: 80 of 80 passed. Neither touches the texture canvases beyond building them once.
 - A cross-model review (Sonnet) of the change approved it: no off-screen texture canvas missed, no import cycle, no change beyond the canvas backing.
 
-**Still to do:** after the fix is deployed, open Lens Lab and the ICL simulator on a Pixel 10 again (BrowserStack) and record the result here.
+**Merged and deployed, 2026-12-10:** on the owner's instruction ("Merge and deploy"), PR #10 was merged into `main` as `a37d882`. Deploy run `48566543736` passed the gate (type check, build, gate tests) and published at 14:28 UTC; GitHub Pages reports `a37d882`. Checked on the live site: the Lens Lab scenes chunk, the shared orbit chunk and the surgical-sim chunk contain `willReadFrequently`, the same chunks as the local build.
+
+**Still to do:** now that the fix is deployed, open Lens Lab and the ICL simulator on a Pixel 10 again (BrowserStack) and record the result here.
 
 **Not known:** whether the fault predates v3 (the canvases were GPU-backed before v3 too; v3 added more pictures to Lens Lab), and how many phones share this GPU.
 
-**Impact until deployed:** on a Pixel 10, the ICL (and probably the other procedure simulators that share the engine) can show a white view, and Lens Lab shows blank signs and screens without saying anything is wrong. Everything else on the site works on the Pixel 10.
+**Impact before the deploy (`d324f4c` to `a37d882`):** on a Pixel 10, the ICL (and probably the other procedure simulators that share the engine) can show a white view, and Lens Lab shows blank signs and screens without saying anything is wrong. Everything else on the site works on the Pixel 10.
 
 ### Back with a dialog open
 
