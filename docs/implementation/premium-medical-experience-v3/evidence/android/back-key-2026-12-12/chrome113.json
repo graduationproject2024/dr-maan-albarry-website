@@ -1,0 +1,77 @@
+{
+ "label": "chrome113",
+ "when": "2026-12-12T11:42:55.080Z",
+ "chromeVersion": "versionName=113.0.5672.136",
+ "gallery": {
+  "start": {
+   "url": "/dr-maan-albarry-website/en/gallery/",
+   "hl": 1,
+   "st": "null",
+   "dialogOpen": false,
+   "log": []
+  },
+  "afterOpen": {
+   "url": "/dr-maan-albarry-website/en/gallery/",
+   "hl": 2,
+   "st": "{\"y\":1505,\"galViewer\":\"gal1\"}",
+   "dialogOpen": true,
+   "log": []
+  },
+  "afterBack1": {
+   "url": "/dr-maan-albarry-website/en/gallery/",
+   "hl": 2,
+   "st": "{\"y\":1505,\"galViewer\":\"gal1\"}",
+   "dialogOpen": true,
+   "log": []
+  },
+  "afterBack2": {
+   "url": "/dr-maan-albarry-website/en/gallery/",
+   "hl": 2,
+   "st": "{\"y\":1505}",
+   "dialogOpen": false,
+   "log": [
+    {
+     "ev": "popstate",
+     "t": 6379,
+     "st": "{\"y\":1505}"
+    }
+   ]
+  }
+ },
+ "instruments": {
+  "start": {
+   "url": "/dr-maan-albarry-website/en/procedures/icl/",
+   "hl": 2,
+   "st": "null",
+   "dialogOpen": false,
+   "log": []
+  },
+  "afterOpen": {
+   "url": "/dr-maan-albarry-website/en/procedures/icl/",
+   "hl": 2,
+   "st": "{\"y\":6180}",
+   "dialogOpen": true,
+   "log": []
+  },
+  "afterBack1": {
+   "url": "/dr-maan-albarry-website/en/procedures/icl/",
+   "hl": 2,
+   "st": "{\"y\":6180}",
+   "dialogOpen": true,
+   "log": []
+  },
+  "afterBack2": {
+   "url": "/dr-maan-albarry-website/en/gallery/",
+   "hl": 2,
+   "st": "{\"y\":1505}",
+   "dialogOpen": false,
+   "log": [
+    {
+     "ev": "popstate",
+     "t": 6379,
+     "st": "{\"y\":1505}"
+    }
+   ]
+  }
+ }
+}

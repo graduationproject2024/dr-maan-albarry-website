@@ -137,6 +137,27 @@ The on-screen instrument preview canvas is unchanged; it drew correctly on the P
 
 Evidence: `evidence/real-devices/2026-12-09/{pixel10-android16,galaxys25-android15,pixel9-android16}/`.
 
+### Hardware Back on the live site, emulator, 2026-12-12
+
+**Evidence class: OS simulator** (`phase2_midrange`, Android 14, Chrome 113.0.5672.136). The live site at `dac6991`. Back is the OS key (`adb shell input keyevent 4`); the dialogs were opened by a DevTools click; page state was read over DevTools after each press.
+
+| Dialog | Back 1 | Back 2 |
+|---|---|---|
+| Gallery viewer (`/en/gallery/`) | nothing: no `popstate`, the viewer stays open | `popstate`; the viewer closes, the page stays |
+| ICL Instruments (`/en/procedures/icl/`, after Start) | nothing: the dialog stays open | leaves the ICL page (to the previous page) |
+
+- The gallery result repeats the 2026-12-08 finding on the live release.
+- **New:** Instruments behaves the same way on Chrome 113: the first Back is swallowed while the modal dialog is open, and the second Back leaves the page, because the dialog has no history entry of its own (see doc 33 for the owner decision on that).
+
+**Current Chrome: still not tested.**
+- BrowserStack Live would not connect (Pixel 10, Pixel 9 and Galaxy S25; "Connection to the remote device failed").
+- The Play Store would not update Chrome without a Google sign-in. Play was enabled for 10 minutes, then disabled again.
+- Chromium 161 from Google's official snapshot store (`Android_Arm64/1770879`) installed but crashed at start, twice (SIGSEGV under the emulator's ARM translation). The 32-bit build would not install on this x86_64 image. Chromium was uninstalled afterwards; the emulator is back to Chrome 113.
+
+So it is still unknown whether current Chrome swallows the first Back. That needs a physical Android phone, or a signed-in Play Store on the emulator.
+
+Evidence: `evidence/android/back-key-2026-12-12/` (`chrome113.json`, six screenshots, `back-test.cjs`).
+
 ## Evidence
 
 `evidence/android/midrange-2026-12-08/`:
