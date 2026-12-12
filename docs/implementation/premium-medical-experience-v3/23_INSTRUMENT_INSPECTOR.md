@@ -41,6 +41,11 @@ It holds no geometry of its own beyond the instrument it is showing, and it is d
 - Esc, the close button or a click on the backdrop closes it. A click in the dialog's own padding, or a drag that
   only ends outside it, does not. However the dialog is closed (including `dialog.close()` from script), the same
   clean-up runs once: the preview stops, its canvas leaves the page, and focus returns to the Instruments button.
+- The browser Back button closes it and the page stays (owner decision, 2026-12-12), as in the gallery viewer: the
+  open dialog owns one history entry. Closed any other way, that entry is removed again, so the next Back leaves the
+  page as usual. It is removed only while it is still the current entry: after a jump several pages back (the Back
+  button's history list), the site's router has already left the page, and stepping back again would go one page too
+  far.
 - Opening pauses playback; the timeline position is unchanged, so the simulator state is the same after closing.
 - Arabic pages are right-to-left, with the Arabic names first.
 - At 640 px wide or less, and on short landscape screens, the dialog fills the screen. The close button and list items
@@ -57,6 +62,11 @@ It holds no geometry of its own beyond the instrument it is showing, and it is d
   preview frame is drawn afterwards (`instruments.previewFrames` stops growing).
 - A click in the padding and a drag ending outside keep it open; a backdrop click closes it; `dialog.close()` from
   script cleans up and restores focus.
+- Back closes it, cleans up, restores focus and keeps the page and its URL; after Esc, the close button or the backdrop
+  its history entry is gone; re-opened, Back closes it again.
+- Inside the site (client-side pages): after Esc, Back goes to the previous page; with the dialog open, a jump two
+  entries back lands on the page chosen and `history.back()` is not called (without the guard the test fails: the
+  visitor ends on `about:blank`).
 - Every technique of every procedure lists exactly its own instruments; a stage without instruments says so.
 - Arabic: right-to-left with the expected Arabic and English names.
 - 390 × 844 and 844 × 390: the dialog fits the screen, has no sideways overflow, and its controls are at least 44 px tall.

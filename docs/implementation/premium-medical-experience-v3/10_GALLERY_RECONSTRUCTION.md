@@ -42,6 +42,11 @@ Screenshots:
   - Home and End.
   - Swipe, mirrored in Arabic; a short drag settles back.
   - Escape, the backdrop and the browser's Back button close it; Back stays on the page.
+  - Fixed 2026-12-12: closing removes the viewer's history entry only while it is still the current one. Before, a
+    jump several pages back with the viewer open (the Back button's history list) went one page further than chosen,
+    because the site's router had already left the gallery. Test: `tests/content-sections.spec.js` ("inside the site
+    (client-side pages)"); it fails without the fix (the visitor ends on `about:blank`). Same guard as the Instruments
+    dialog (doc 23).
 - **Filters.** The viewer walks the current selection only: category, year or collection.
 - **Zoom.**
   - Doubles the fitted size.

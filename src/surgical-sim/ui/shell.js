@@ -199,7 +199,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
   const dlg = $('.ssim-insp'), dView = $('.ssim-insp-view'), dCanvas = document.createElement('canvas');
   dCanvas.className = 'ssim-insp-canvas'; dCanvas.tabIndex = 0; dCanvas.setAttribute('role', 'img');
   dCanvas.setAttribute('aria-describedby', `${id}-insp-hint`); // "drag or use the arrow keys to turn it"
-  let lastView = null, opener = null, selected = null, open3d = false, isOpen = false, downOutside = false;
+  let lastView = null, opener = null, selected = null, open3d = false, isOpen = false, downOutside = false, pushed = false, backPending = false;
   const has3d = () => !root.classList.contains('ssim--fallback') && !!canvasHost.querySelector('canvas');
   function renderInspector() {
     if (!lastView) return;
@@ -232,15 +232,22 @@ export function createShell(host, { def, lang, theme, track, action }) {
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     isOpen = true;
     root.dataset.inspector = 'open';
+    // Back closes the dialog instead of leaving the page: the open dialog owns one history entry (as the gallery viewer)
+    try { history.pushState({ ...(history.state || {}), ssimInsp: id }, ''); pushed = true; } catch { pushed = false; }
     if (open3d) { dView.prepend(dCanvas); action('inspector', { op: 'open', canvas: dCanvas }); if (selected) action('inspector', { op: 'show', id: selected }); }
     const first = dlg.querySelector('.ssim-insp-item') || dlg.querySelector('.ssim-insp-close');
     first.focus();
   }
   // idempotent: from the close button, Esc, the backdrop, the dialog's own close event (any other way it is closed)
-  // and destroy — stops the preview, takes its canvas out of the page and gives focus back once
-  function closeInspector() {
+  // and destroy — stops the preview, takes its canvas out of the page and gives focus back once.
+  // `fromHistory`: Back has already removed the dialog's history entry; otherwise it is removed here, but only while it
+  // is still the current entry (after a jump further back, or a new page, the site's router has already moved on and
+  // tears the simulator down: stepping back then would take the visitor one page too far)
+  const ownEntry = () => Boolean(history.state && history.state.ssimInsp === id);
+  function closeInspector({ fromHistory = false } = {}) {
     if (!isOpen) return;
     isOpen = false;
+    if (pushed) { pushed = false; if (!fromHistory && ownEntry()) { backPending = true; try { history.back(); } catch { backPending = false; } } }
     if (open3d) action('inspector', { op: 'close' });
     open3d = false;
     dCanvas.remove();
@@ -251,6 +258,11 @@ export function createShell(host, { def, lang, theme, track, action }) {
   }
   offs.push(track(dlg, 'cancel', (e) => { e.preventDefault(); closeInspector(); }));
   offs.push(track(dlg, 'close', () => closeInspector()));
+  offs.push(track(window, 'popstate', () => {
+    // the step back that closing asked for: never closes a dialog re-opened before it landed
+    if (backPending) { backPending = false; if (isOpen && !ownEntry()) pushed = false; return; }
+    if (isOpen && pushed && !ownEntry()) closeInspector({ fromHistory: true });
+  }));
   // the backdrop: a press and release both outside the dialog box (the dialog's own padding, or a drag or text
   // selection that only ends outside it, never closes it)
   const outside = (e) => { const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
