@@ -235,6 +235,93 @@ test('inspector: only a true backdrop click closes it (not the dialog padding, n
   await expect(page.locator('.ssim-insp-canvas')).toHaveCount(0);
 });
 
+test('inspector: the browser Back button closes it and stays on the page; closing it any other way returns its history entry', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await open(page, 'icl');
+  await page.evaluate(() => window.__procedureSim.setStage('insert'));
+  const startUrl = page.url();
+  const dlg = page.locator('.ssim-insp');
+  const btn = page.locator('.ssim-insp-open');
+  await btn.click();
+  await expect(dlg).toBeVisible();
+  expect(await page.evaluate(() => history.state && history.state.ssimInsp)).toBeTruthy();
+  // Back: the dialog closes, cleans up and gives focus back; the page and its 3D view stay
+  await page.evaluate(() => history.back());
+  await expect(dlg).not.toBeVisible();
+  expect(page.url()).toBe(startUrl);
+  await expect(page.locator('.ssim')).toBeVisible();
+  expect(await page.locator('.ssim').getAttribute('data-inspector')).toBeNull();
+  expect((await S(page)).instruments.preview).toBeNull();
+  await expect(page.locator('.ssim-insp-canvas')).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  expect((await S(page)).state).toBe('ready');
+  // closed with Esc, the close button or the backdrop: its entry is removed again, so the next Back leaves the page as usual
+  for (const how of ['esc', 'button', 'backdrop']) {
+    await btn.click();
+    await expect(dlg).toBeVisible();
+    if (how === 'esc') await page.keyboard.press('Escape');
+    else if (how === 'button') await page.locator('.ssim-insp-close').click();
+    else await page.mouse.click(4, 4);
+    await expect(dlg).not.toBeVisible();
+    await page.waitForFunction(() => !(history.state && history.state.ssimInsp));
+    expect(page.url()).toBe(startUrl);
+  }
+  // re-opened after Back: Back closes it again (the entry is pushed once per opening)
+  await btn.click();
+  await expect(dlg).toBeVisible();
+  await page.goBack();
+  await expect(dlg).not.toBeVisible();
+  expect(page.url()).toBe(startUrl);
+  expect(errors).toEqual([]);
+});
+
+test('inspector inside the site (client-side pages): after closing, Back leaves the page; a jump back past the open dialog lands on the page chosen, with no extra step back', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__backs = 0;
+    const orig = History.prototype.back;
+    History.prototype.back = function () { window.__backs++; return orig.call(this); };
+  });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto('/en/');
+  await expect(page.locator('main[data-page]')).toBeVisible();
+  const home = page.url();
+  // reach the ICL page the way a visitor does: an internal link, handled by the site's own router (same document)
+  const toIcl = async () => {
+    await page.evaluate(() => {
+      const a = document.createElement('a');
+      a.href = new URL('/en/procedures/icl/', location.href).href; a.dataset.nav = ''; a.textContent = 'ICL';
+      document.body.append(a); a.click(); a.remove();
+    });
+    await expect(page).toHaveURL(/\/en\/procedures\/icl\/$/);
+    await page.locator('#procedure-3d-start').click();
+    await expect.poll(() => page.evaluate(() => window.__procedureSim && window.__procedureSim.getState().state), { timeout: 25_000 }).toBe('ready');
+    await page.evaluate(() => window.__procedureSim.setStage('insert'));
+  };
+  const dlg = page.locator('.ssim-insp');
+  await toIcl();
+  // closed with Esc: its entry is removed, so the next Back leaves the ICL page for the home page
+  await page.locator('.ssim-insp-open').click();
+  await expect(dlg).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dlg).not.toBeVisible();
+  await page.waitForFunction(() => !(history.state && history.state.ssimInsp));
+  await page.goBack();
+  await expect(page).toHaveURL(home);
+  // open again, then jump two entries back at once (as from the Back button's history list): the router leaves the
+  // page and tears the simulator down with the dialog still open; closing must not step back a further page
+  await toIcl();
+  await page.locator('.ssim-insp-open').click();
+  await expect(dlg).toBeVisible();
+  await page.evaluate(() => { window.__backs = 0; history.go(-2); });
+  await expect(page).toHaveURL(home);
+  await expect(page.locator('.ssim')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__backs)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('inspector: closing releases its GPU geometry and stops the preview drawing; closing the dialog any other way cleans up too', async ({ page }) => {
   await open(page, 'corneal-transplant');
   await page.evaluate(() => { window.__procedureSim.setVariant('pk'); window.__procedureSim.setStage('stitches'); });

@@ -35,7 +35,7 @@ export function mount(host, o = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('gallery mount(host): host must be an element');
   counters.mounts++; counters.live++;
   const id = `gal${++uid}`;
-  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, drag: null, zoom: false, lastTap: -Infinity, ptype: 'mouse' };
+  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, backPending: false, drag: null, zoom: false, lastTap: -Infinity, ptype: 'mouse' };
   const photos = Array.isArray(o.photos) ? o.photos.slice() : [];
   const categories = o.categories || [];
   const cats = categories.filter((c) => photos.some((p) => p.category === c.id));
@@ -191,13 +191,17 @@ export function mount(host, o = {}) {
     box.querySelector('.gal-x').focus();
   }
 
+  // the viewer's history entry is still the current one (not after a jump further back or a new page: the site's
+  // router has then already left the page and tears the gallery down; stepping back would go one page too far)
+  const ownEntry = () => Boolean(history.state && history.state.galViewer === id);
+
   /** Close the viewer. `fromHistory`: Back has already removed the viewer's history entry. */
   function close({ fromHistory = false } = {}) {
     setZoom(false);
     if (box.open) { if (typeof box.close === 'function') box.close(); else box.removeAttribute('open'); }
     lock(false);
     st.index = -1;
-    if (st.pushed) { st.pushed = false; if (!fromHistory) { try { history.back(); } catch (e) { /* ignore */ } } }
+    if (st.pushed) { st.pushed = false; if (!fromHistory && ownEntry()) { st.backPending = true; try { history.back(); } catch (e) { st.backPending = false; } } }
     if (st.opener && st.opener.isConnected) st.opener.focus({ preventScroll: true });
     st.opener = null;
   }
@@ -287,7 +291,11 @@ export function mount(host, o = {}) {
     }
   });
   on(box, 'cancel', (e) => { e.preventDefault(); if (st.zoom) setZoom(false); else close(); }); // a native Escape still restores focus and history
-  on(window, 'popstate', () => { if (box.open && st.pushed && !(history.state && history.state.galViewer === id)) { st.pushed = false; close({ fromHistory: true }); } });
+  on(window, 'popstate', () => {
+    // the step back that closing asked for: never closes a viewer re-opened before it landed
+    if (st.backPending) { st.backPending = false; if (box.open && !ownEntry()) st.pushed = false; return; }
+    if (box.open && st.pushed && !ownEntry()) { st.pushed = false; close({ fromHistory: true }); }
+  });
 
   // swipe: the photo follows the finger; a long or quick swipe changes photo, a short one settles back.
   // Zoomed: dragging pans the photo instead (touch pans natively); a double tap returns to the fitted view.

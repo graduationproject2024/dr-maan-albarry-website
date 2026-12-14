@@ -147,7 +147,7 @@ Evidence: `evidence/real-devices/2026-12-09/{pixel10-android16,galaxys25-android
 | ICL Instruments (`/en/procedures/icl/`, after Start) | nothing: the dialog stays open | leaves the ICL page (to the previous page) |
 
 - The gallery result repeats the 2026-12-08 finding on the live release.
-- **New:** Instruments behaves the same way on Chrome 113: the first Back is swallowed while the modal dialog is open, and the second Back leaves the page, because the dialog has no history entry of its own (see doc 33 for the owner decision on that).
+- **New:** Instruments behaves the same way on Chrome 113: the first Back is swallowed while the modal dialog is open, and the second Back leaves the page, because the dialog has no history entry of its own (see doc 33 for the owner decision on that). **Since changed (owner decision, 2026-12-12):** the open Instruments dialog now owns a history entry, as the gallery viewer does, so Back closes it (doc 23). Not re-run on the emulator yet.
 
 **Current Chrome: still not tested.**
 - BrowserStack Live would not connect (Pixel 10, Pixel 9 and Galaxy S25; "Connection to the remote device failed").

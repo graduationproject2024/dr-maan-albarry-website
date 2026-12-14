@@ -419,6 +419,49 @@ test.describe('photo gallery', () => {
     await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
   });
 
+  test('inside the site (client-side pages): after closing, Back leaves the gallery; a jump back past the open viewer lands on the page chosen, with no extra step back', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__backs = 0;
+      const orig = History.prototype.back;
+      History.prototype.back = function () { window.__backs++; return orig.call(this); };
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(url('en', 'home'));
+    await expect(page.locator('main[data-page]')).toBeVisible();
+    const home = page.url();
+    // reach the gallery the way a visitor does: an internal link, handled by the site's own router (same document)
+    const toGallery = async () => {
+      await page.evaluate((href) => {
+        const a = document.createElement('a');
+        a.href = new URL(href, location.href).href; a.dataset.nav = ''; a.textContent = 'Gallery';
+        document.body.append(a); a.click(); a.remove();
+      }, url('en', 'gallery'));
+      await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+      await page.locator('.gal.is-enhanced').waitFor();
+    };
+    const box = page.locator('.gal-box');
+    await toGallery();
+    // closed with the button: its entry is removed, so the next Back leaves the gallery for the home page
+    await page.locator('.gal-thumb').nth(1).click();
+    await expect(box).toBeVisible();
+    await page.locator('.gal-x').click();
+    await expect(box).toBeHidden();
+    await page.waitForFunction(() => !(history.state && history.state.galViewer));
+    await page.goBack();
+    await expect(page).toHaveURL(home);
+    // open again, then jump two entries back at once (as from the Back button's history list): the router leaves the
+    // page and tears the gallery down with the viewer still open; closing must not step back a further page
+    await toGallery();
+    await page.locator('.gal-thumb').nth(1).click();
+    await expect(box).toBeVisible();
+    await page.evaluate(() => { window.__backs = 0; history.go(-2); });
+    await expect(page).toHaveURL(home);
+    await expect(page.locator('.gal')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__backs)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test('swipe changes photo (mirrored in Arabic); a short drag settles back', async ({ page }) => {
     for (const [lang, forwardDx] of [['en', -160], ['ar', 160]]) {
       await page.goto(url(lang, 'gallery'));

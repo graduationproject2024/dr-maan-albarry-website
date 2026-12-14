@@ -54,6 +54,8 @@ In WebKit on Windows, the Arabic word «مطويةً» is drawn raised above the
 
 **Note: Back with the Instruments dialog open.** The gallery viewer adds a history entry so Back closes it (doc 10). The Instruments dialog, like the older figure dialog, does not; Back leaves the page. This was never specified for the inspector, so it is recorded as a behaviour difference, not a defect. On a phone the dialog fills the screen, so a user may expect Back to close it. Owner decision.
 
+**Decided 2026-12-12:** the owner chose that Back closes the Instruments dialog, as in the gallery viewer. Changed in `src/surgical-sim/ui/shell.js` with a test in `tests/surgical-instruments.spec.js`; doc 23. The iPhone row above is the result before the change and has not been re-run on an iPhone.
+
 **Observation (not iPhone-specific):** in the home video preview, the Arabic description that contains "(Ahmed CTS)" and "(Double-Flanged Fixation)" wraps with the brackets split across lines. This is ordinary bidirectional text wrapping and looks the same in any browser.
 
 Evidence: `evidence/real-devices/2026-12-09/iphone17pro-ios26/` (JPEG, from the device screenshots).
