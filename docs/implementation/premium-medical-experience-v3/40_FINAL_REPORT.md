@@ -15,7 +15,7 @@
 | Remove owner-added logos | photo-15 label removed via the clean original; event-photographer overlays kept | 09 |
 | Lens Lab V3 | scene motion, Play/Pause, Compare, phone UX; optics unchanged | 16–19 |
 | Surgical instruments and inspector | instrument library and inspector for non-cataract procedures; cataract benchmark unchanged; physician review pending | 20–26 |
-| UX, accessibility | global pass; axe and contrast pass; no screen-reader pass | 27, 28 |
+| UX, accessibility | global pass; axe and contrast pass; NVDA pass on the live site (2026-12-14, all steps read correctly); no VoiceOver or TalkBack pass | 27, 28 |
 | Security | local checks pass; PR scanners pending; history decision pending | 29 |
 | Performance | CLS 0; no LCP regression (16-load ABBA); costs stated | 30 |
 | Full regression | CPU 639/0 (`6a8becf`); **GPU 475/0 (`e0d2410`, 2026-12-08, passed)** | 31 |
@@ -52,7 +52,7 @@ Each build was reviewed by the other model; the content commits were reviewed by
 
 ## Open: owner and physician (O1–O7)
 
-Portrait; photo identities, credit and years; three research name forms and four citations; home video stills; Lens Lab realism, motion default and compare pairing; physician review of docs 18 and 26; real iPhone, physical Android and a screen reader after deployment. Details: doc 39.
+Portrait; photo identities, credit and years; three research name forms and four citations; home video stills; Lens Lab realism, motion default and compare pairing; physician review of docs 18 and 26; real iPhone, physical Android, and VoiceOver or TalkBack on a phone (NVDA done 2026-12-14). Details: doc 39.
 
 ## Pre-existing findings for the owner (doc 29)
 
