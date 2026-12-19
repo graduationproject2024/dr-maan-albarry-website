@@ -236,6 +236,29 @@ test.describe('gallery v4: viewer', () => {
 });
 
 test.describe('gallery v4: layout', () => {
+  // Owner review 2026-12-19: the first screen must show photography. Phone: at least the top half of the first chapter's
+  // lead photo above the sticky booking bar. Desktop: the whole lead photo inside the first screen.
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    for (const lang of LANGS) {
+      test(`first screen ${w}x${h} (${lang}): the lead photo is on it, uncropped`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto(url(lang), { waitUntil: 'networkidle' });
+        await page.locator('.gal.is-enhanced').waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const g = await page.evaluate(() => {
+          const img = document.querySelector('.gal-item.is-lead img').getBoundingClientRect();
+          const bar = document.querySelector('.booking-bar');
+          const floor = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
+          return { top: img.top, bottom: img.bottom, height: img.height, floor, y: scrollY };
+        });
+        expect(g.y).toBe(0);
+        expect(g.top, 'the photo starts on the first screen').toBeGreaterThanOrEqual(0);
+        if (w < 800) expect(g.floor - g.top, 'at least half of it above the booking bar').toBeGreaterThanOrEqual(g.height / 2);
+        else expect(g.bottom, 'all of it on the first screen').toBeLessThanOrEqual(g.floor);
+      });
+    }
+  }
+
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     test(`aspect ratios kept at ${w}px: every plate within 2% of its photo's width / height, in both views`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
@@ -330,7 +353,8 @@ test.describe('gallery v4: without JavaScript', () => {
       const ctx = await browser.newContext({ javaScriptEnabled: false });
       const page = await ctx.newPage();
       await page.goto(url(lang));
-      await expect(page.locator('.gal-desk')).toBeHidden(); // its buttons need JavaScript
+      await expect(page.locator('.gal-desk-a')).toBeHidden(); // view, filter and count need JavaScript
+      await expect(page.locator('.gal-filters')).toBeHidden();
       const figs = await page.locator('.gal-item').evaluateAll((xs) => xs.map((li) => {
         const a = li.querySelector('figure > a.gal-thumb'); const img = a && a.querySelector('img'); const text = li.querySelector('figcaption .gal-text');
         return { id: li.id, href: a && a.getAttribute('href'), alt: img && img.alt, w: img && +img.getAttribute('width'), h: img && +img.getAttribute('height'), text: text && text.textContent, shown: Boolean(text && text.offsetParent), title: li.querySelector('figcaption .gal-title').textContent };

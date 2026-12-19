@@ -36,7 +36,7 @@ for (const { lang, w, h, theme } of plan) {
   if (theme === 'light') {
     await page.locator('.gal-view[data-view="all"]').click();
     await settle();
-    await page.locator('.gal-bar').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 90));
+    await page.locator('.gal-body').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 90));
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, `${key}-all-photos.jpg`), type: 'jpeg', quality: 80 });
     await page.locator('.gal-view[data-view="occasions"]').click();

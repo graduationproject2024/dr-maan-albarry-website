@@ -19,7 +19,7 @@
 // the photo grows out of its plate on opening and settles from the side on a change (transform/opacity only); reduced
 // motion: a fade.
 import './styles.css';
-import { GAL_T, galleryBody, galleryMarkup, galleryOrder, gallerySelection } from './markup.js';
+import { GAL_T, galleryBody, galleryIndex, galleryMarkup, galleryOrder, gallerySelection } from './markup.js';
 
 export const counters = { mounts: 0, destroys: 0, live: 0 };
 let uid = 0;
@@ -243,6 +243,8 @@ export function mount(host, o = {}) {
     root.querySelectorAll('.gal-ychip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === String(st.year))));
     const body = root.querySelector(':scope > .gal-body');
     body.innerHTML = galleryBody(photos, st.lang, { view: st.view, category: st.cat, year: st.year });
+    const index = root.querySelector('.gal-index');
+    if (index) index.innerHTML = galleryIndex(photos, st.lang, { view: st.view, category: st.cat, year: st.year });
     // the new plates rise in, a few at a time (style.css; none with reduced motion)
     body.classList.remove('is-entering'); void body.offsetWidth; body.classList.add('is-entering');
     bindThumbs();
@@ -430,7 +432,7 @@ export function mount(host, o = {}) {
       const fresh = document.createElement('div');
       fresh.innerHTML = markup();
       const unfolded = root.classList.contains('is-filtering');
-      for (const sel of ['.gal-desk', '.gal-bar']) {
+      for (const sel of ['.gal-desk']) {
         const cur = root.querySelector(`:scope > ${sel}`), nf = fresh.querySelector(`.gal > ${sel}`);
         if (cur && nf) cur.replaceWith(nf);
       }

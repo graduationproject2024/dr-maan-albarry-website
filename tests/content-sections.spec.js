@@ -231,7 +231,7 @@ test.describe('photo gallery', () => {
       await page.goto(url(lang, 'gallery'));
       await expect(page.locator('main h1')).toHaveText(lang === 'ar' ? 'محطات من مسيرتي العلمية والمهنية' : 'Milestones from My Scientific and Professional Journey');
       await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
-      await expect(page.locator('.gal-desk')).toBeHidden(); // view, category and year buttons need JavaScript
+      await expect(page.locator('.gal-desk-a')).toBeHidden(); // view, filter and count need JavaScript (the chapter index is plain links)
       await expect(page.locator('.gal-filter')).toBeHidden();
       await expect(page.locator('.gal-time')).toBeHidden();
       await expect(page.locator('.gal-item').first()).toHaveClass(/is-lead/);

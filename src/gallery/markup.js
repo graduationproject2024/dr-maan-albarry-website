@@ -4,8 +4,10 @@
 // Gallery v4 (2026-12-17): a catalogue of occasions.
 //   - "By occasion" (default, prerendered): one chapter per supplied event name with two or more photos, then "Other
 //     occasions" for the rest, so every published photo appears exactly once. A chapter of four or more photos opens
-//     with its lead photograph and that photo's full caption beside it; a chapter of two or three photos is one row.
-//     A sticky index of the chapters sits beside them on wide screens (plain in-page links: they work without JS).
+//     with its lead photograph; on wide screens the chapter heading and the photo's full caption sit beside it (the lead
+//     is sized so the whole photo fits the first screen under the page header). A chapter of two or three is one row.
+//   - The desk: on phones one compact row (view switch, a folded "Filter" button, the live count); on wide screens a
+//     side rail (view, categories, timeline) whose chapter index stays in view (plain in-page links: work without JS).
 //   - "All photos": the complete register of every published photo (current filters applied), in manifest order.
 //   - Category chips and a year timeline (a ruler from the first to the last year, one mark per year that has photos)
 //     filter both views. Photos without a supplied year show under "All years" only, and the timeline says how many.
@@ -19,7 +21,7 @@ export const GAL_T = {
     views: 'طريقة عرض الصور', byOccasion: 'حسب المناسبة', all: 'كل الصور', filter: 'تصفية الصور حسب الفئة', allCats: 'كل الفئات',
     years: 'تصفية الصور حسب السنة', timeline: 'الخط الزمني', allYears: 'كل السنوات',
     undated: (n) => `${arCount(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')} بلا سنة مسجّلة، تظهر ضمن «كل السنوات».`,
-    filters: 'تصفية حسب الفئة والسنة', toc: 'المناسبات في هذا المعرض', other: 'مناسبات أخرى', reset: 'إلغاء التصفية', enlarge: 'تكبير الصورة',
+    filter1: 'تصفية', filters: 'تصفية حسب الفئة والسنة', toc: 'المناسبات في هذا المعرض', other: 'مناسبات أخرى', reset: 'إلغاء التصفية', enlarge: 'تكبير الصورة',
     close: 'إغلاق عارض الصور', prev: 'الصورة السابقة', next: 'الصورة التالية', zoomIn: 'تكبير التفاصيل', zoomOut: 'ملاءمة الصورة للشاشة',
     loading: 'جارٍ تحميل الصورة', photo: 'الصورة', of: 'من', empty: 'لا توجد صور تطابق هذا الاختيار.', viewer: 'عارض الصور', caption: 'وصف الصورة',
     count: (n) => arCount(n, 'صورة واحدة', 'صورتان', 'صور', 'صورة')
@@ -28,7 +30,7 @@ export const GAL_T = {
     views: 'Arrange the photos', byOccasion: 'By occasion', all: 'All photos', filter: 'Filter photos by category', allCats: 'All categories',
     years: 'Filter photos by year', timeline: 'Timeline', allYears: 'All years',
     undated: (n) => `${n} ${n === 1 ? 'photo has' : 'photos have'} no recorded year and ${n === 1 ? 'appears' : 'appear'} under “All years”.`,
-    filters: 'Filter by category and year', toc: 'Occasions in this gallery', other: 'Other occasions', reset: 'Clear filters', enlarge: 'Enlarge photo',
+    filter1: 'Filter', filters: 'Filter by category and year', toc: 'Occasions in this gallery', other: 'Other occasions', reset: 'Clear filters', enlarge: 'Enlarge photo',
     close: 'Close the photo viewer', prev: 'Previous photo', next: 'Next photo', zoomIn: 'Zoom in', zoomOut: 'Fit to screen',
     loading: 'Loading the photo', photo: 'Photo', of: 'of', empty: 'No photos match this selection.', viewer: 'Photo viewer', caption: 'Photo caption',
     count: (n) => `${n} ${n === 1 ? 'photo' : 'photos'}`
@@ -52,11 +54,11 @@ export const GAL_SIZES = '(min-width: 1024px) 380px, (min-width: 560px) 46vw, 92
 const REG_SIZES = '(min-width: 1024px) 300px, (min-width: 560px) 31vw, 46vw';
 
 /** One plate: a figure whose link opens the full photograph (the viewer with JavaScript, the file without). */
-export function galleryItem(p, pos, lang, { num = pos + 1, lead = false, sizes = GAL_SIZES, eager = false } = {}) {
+export function galleryItem(p, pos, lang, { num = pos + 1, lead = false, sizes = GAL_SIZES, eager = false, head = '' } = {}) {
   const t = GAL_T[lang];
   const meta = galMeta(p, lang);
   return `
-        <li class="gal-item${lead ? ' is-lead' : ''}${p.width < p.height ? ' is-portrait' : ''}" id="${galEsc(p.id)}" data-cat="${galEsc(p.category)}" style="--r:${ratio(p)};--i:${Math.min(pos, 12)}">
+        <li class="gal-item${lead ? ' is-lead' : ''}${p.width < p.height ? ' is-portrait' : ''}" id="${galEsc(p.id)}" data-cat="${galEsc(p.category)}" style="--r:${ratio(p)};--i:${Math.min(pos, 12)}">${head}
           <figure class="gal-fig">
             <a class="gal-thumb" href="${galEsc(p.image)}" data-open="${pos}">
               <span class="gal-frame"><img src="${galEsc(p.thumb)}" srcset="${galEsc(p.srcset)}" sizes="${lead ? LEAD_SIZES : sizes}" width="${p.width}" height="${p.height}" alt="${galEsc(pick(p.alt, lang))}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></span>
@@ -109,20 +111,29 @@ export function galleryBody(photos, lang, { view = 'occasions', category = 'all'
   }
   const chapters = galleryChapters(photos, sel);
   let pos = 0;
-  const name = (c) => (c.name ? galEsc(pick(c.name, lang)) : t.other);
-  const years = (c) => (c.years.length ? ` · ${c.years.join(' · ')}` : ''); // in Arabic the years read right to left
-  const toc = `<nav class="gal-toc" aria-labelledby="gal-toc-h"><p class="gal-toc-h" id="gal-toc-h">${t.toc}</p><ol class="gal-toc-list">${chapters.map((c, k) => `<li><a class="gal-toc-a" href="#${c.id}"><span class="gal-toc-n" aria-hidden="true">${two(k + 1)}</span><span class="gal-toc-name">${name(c)}</span><span class="gal-toc-c"><span aria-hidden="true">${c.items.length}</span><span class="sr-only"> — ${t.count(c.items.length)}</span></span></a></li>`).join('')}</ol></nav>`;
   const body = chapters.map((c, k) => {
     const lead = c.items.length >= LEAD_MIN;
-    const items = c.items.map((p, j) => galleryItem(p, pos + j, lang, { num: num(p), lead: lead && j === 0, eager: pos + j === 0 })).join('');
+    // a chapter with a lead carries its heading inside the lead plate, so wide screens can set it beside the photo
+    const head = `<header class="gal-ch-head"><span class="gal-ch-n" aria-hidden="true">${two(k + 1)}</span><h2 class="gal-ch-title" id="${c.id}-h">${chapterName(c, lang)}</h2><p class="gal-ch-meta">${t.count(c.items.length)}${c.years.length ? ` · ${c.years.join(' · ')}` : ''}</p></header>`; // in Arabic the years read right to left
+    const items = c.items.map((p, j) => galleryItem(p, pos + j, lang, { num: num(p), lead: lead && j === 0, eager: pos + j === 0, head: lead && j === 0 ? head : '' })).join('');
     pos += c.items.length;
     return `
-      <section class="gal-ch${lead ? '' : ' is-row'}" id="${c.id}" tabindex="-1" aria-labelledby="${c.id}-h">
-        <header class="gal-ch-head"><span class="gal-ch-n" aria-hidden="true">${two(k + 1)}</span><h2 class="gal-ch-title" id="${c.id}-h">${name(c)}</h2><p class="gal-ch-meta">${t.count(c.items.length)}${years(c)}</p></header>
-        <ul class="gal-grid">${items}</ul>
+      <section class="gal-ch${lead ? ' has-lead' : ' is-row'}" id="${c.id}" tabindex="-1" aria-labelledby="${c.id}-h">
+        ${lead ? '' : head}<ul class="gal-grid">${items}</ul>
       </section>`;
   }).join('');
-  return `<div class="gal-occ">${toc}<div class="gal-chapters">${body}</div></div>`;
+  return `<div class="gal-chapters">${body}</div>`;
+}
+
+const chapterName = (c, lang) => (c.name ? galEsc(pick(c.name, lang)) : GAL_T[lang].other);
+
+/** The chapter index ("By occasion" only): one link per chapter shown, with its photo count. */
+export function galleryIndex(photos, lang, { view = 'occasions', category = 'all', year = 'all' } = {}) {
+  const t = GAL_T[lang];
+  const sel = gallerySelection(photos, { category, year });
+  if (view === 'all' || !sel.length) return '';
+  const chapters = galleryChapters(photos, sel);
+  return `<nav class="gal-toc" aria-labelledby="gal-toc-h"><p class="gal-toc-h" id="gal-toc-h">${t.toc}</p><ol class="gal-toc-list">${chapters.map((c, k) => `<li><a class="gal-toc-a" href="#${c.id}"><span class="gal-toc-n" aria-hidden="true">${two(k + 1)}</span><span class="gal-toc-name">${chapterName(c, lang)}</span><span class="gal-toc-c"><span aria-hidden="true">${c.items.length}</span><span class="sr-only"> — ${t.count(c.items.length)}</span></span></a></li>`).join('')}</ol></nav>`;
 }
 
 /** View switch: "By occasion" and "All photos" (pressed buttons). */
@@ -168,10 +179,10 @@ export function galleryTimeline(photos, lang, current = 'all') {
 /** Phones: the category and year tools fold behind one button (src/gallery/index.js); it shows how many are in use. */
 export function galleryFilterToggle(lang, category = 'all', year = 'all') {
   const n = (category !== 'all') + (year !== 'all');
-  return `<button type="button" class="gal-ftoggle" aria-expanded="false" aria-controls="gal-filters"><span>${GAL_T[lang].filters}</span><span class="gal-fcount"${n ? '' : ' hidden'}>${n}</span></button>`;
+  return `<button type="button" class="gal-ftoggle" aria-expanded="false" aria-controls="gal-filters" aria-label="${GAL_T[lang].filters}"><span>${GAL_T[lang].filter1}</span><span class="gal-fcount"${n ? '' : ' hidden'}>${n}</span></button>`;
 }
 
-/** The whole gallery: tools (view, category, timeline), live status and reset, then the view. */
+/** The whole gallery: the desk (view, filters, live count and reset, chapter index), then the view. */
 export function galleryMarkup({ photos, categories, lang, view = 'occasions', category = 'all', year = 'all' }) {
   const t = GAL_T[lang];
   const n = gallerySelection(photos, { category, year }).length;
@@ -181,13 +192,15 @@ export function galleryMarkup({ photos, categories, lang, view = 'occasions', ca
         <div class="gal-desk-a">
           ${galleryViews(photos, lang, view)}
           ${galleryFilterToggle(lang, category, year)}
+          <p class="gal-status" role="status" aria-live="polite">${t.count(n)}</p>
+          <button type="button" class="gal-reset btn btn-quiet btn-sm"${filtered ? '' : ' hidden'}>${t.reset}</button>
         </div>
         <div class="gal-filters" id="gal-filters">
           ${galleryFilter(photos, categories, lang, category)}
           ${galleryTimeline(photos, lang, year)}
         </div>
+        <div class="gal-index">${galleryIndex(photos, lang, { view, category, year })}</div>
       </div>
-      <div class="gal-bar"><p class="gal-status" role="status" aria-live="polite">${t.count(n)}</p><button type="button" class="gal-reset btn btn-quiet btn-sm"${filtered ? '' : ' hidden'}>${t.reset}</button></div>
       <div class="gal-body">${galleryBody(photos, lang, { view, category, year })}</div>
     </div>`;
 }
