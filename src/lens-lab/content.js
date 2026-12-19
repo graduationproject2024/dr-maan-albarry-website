@@ -16,7 +16,7 @@ export const REVIEW = Object.freeze({ status: 'draft', reviewer: null, reviewedO
 /**
  * Display order of the five lens categories as Dr. Maan presents them (owner, 2026-11-23): standard monofocal, enhanced
  * monofocal, EDOF, trifocal, toric. Toric is last because it is a correction that can be added to the others, not a
- * focusing design. The bifocal-type multifocal stays in the content below (and in the simulator's "other lenses") but
+ * focusing design. The bifocal-type multifocal stays in the content below (and in the simulator's lens row since V4) but
  * is no longer one of the five compared categories. Taxonomy and references: IOL_TAXONOMY.md.
  */
 export const LENS_ORDER = Object.freeze(['monofocal', 'enhanced', 'edof', 'trifocal', 'toric']);

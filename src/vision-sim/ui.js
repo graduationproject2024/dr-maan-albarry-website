@@ -3,9 +3,10 @@
 // live region. All listeners are delegated to the persistent root so a language re-render keeps them.
 //
 // Workbench (2026-11 mobile reconstruction): one wrapper holds the picture and the essential controls so they stay on
-// screen together: viewer, distance presets attached under it, three lens types, lighting, More settings and Reset.
-// More settings (Advanced mode) holds the everyday situations, the other lens types (same radio group), compare, the
-// exact distance slider, astigmatism / axis / sphere and the model numbers. Below the workbench: one plain-language
+// screen together: viewer, distance presets attached under it, every focusing design with the Toric switch beside them,
+// lighting, Compare, Before surgery, More settings and Reset (Lens Lab V4, 2026-12-17). More settings (Advanced mode)
+// holds only genuine advanced parameters: the everyday situations, the comparison side, the exact distance slider,
+// astigmatism / axis / sphere and the model numbers. Below the workbench: one plain-language
 // explanation of the chosen lens; clarity bars, limits, questions and the method are expandable.
 // mode 'viewer' renders only the picture (+ disclaimer, comparison divider): used when another module (the
 // Vision & Lens Lab) provides its own controls.
@@ -28,11 +29,13 @@ const MOTION_ICON = {
   paused: '<path d="M8.5 6.2v11.6L18 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
 };
 const BANDS = ['distance', 'intermediate', 'near'];
-// The simple row shows the four focusing designs (standard monofocal, enhanced monofocal, EDOF, trifocal; 2026-11-30 —
-// the enhanced monofocal is its own category, distinct from both monofocal and EDOF). Toric is not a fifth design but a
-// switch on the chosen one (More settings), which adds astigmatism correction (Dr. Maan's five categories, 2026-11-23).
-const PRIMARY_LENSES = ['monofocal', 'enhanced', 'edof', 'trifocal'];
-const OTHER_LENSES = LENS_IDS.filter((l) => !PRIMARY_LENSES.includes(l) && l !== 'toric');
+// The lens row shows every focusing design the model supports (Lens Lab V4, 2026-12-17: standard monofocal, enhanced
+// monofocal, EDOF, multifocal, trifocal). Toric is not another design but a switch beside them that adds astigmatism
+// correction to the chosen one (monofocal, enhanced, EDOF, trifocal; the model has no toric multifocal). The cataract
+// view is not a lens: it is the separate "Before surgery" control.
+const PRIMARY_LENSES = LENS_IDS.filter((l) => l !== 'toric' && l !== 'cataract');
+/** Lens B choices (More settings → compare): every design, every toric version, then the eye before surgery. */
+const LENS_B = [...PRIMARY_LENSES, ...TORIC_BASES.map((b) => (b === 'monofocal' ? 'toric' : `${b}-toric`)), 'cataract'];
 const LAB_LENSES = ['monofocal', 'enhanced', 'toric', 'edof', 'multifocal', 'trifocal'];
 /** Lens-lab content key for a simulator lens id (toric versions use their design's levels). */
 const labKey = (l) => (LAB_LENSES.includes(l) && l !== 'toric' ? l : LAB_LENSES.includes(baseLens(l)) ? baseLens(l) : null);
@@ -99,6 +102,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       const presetLabel = (k) => `<span class="vsim-seg-main">${s.presetShort[k] ? `<span class="vsim-pl-long">${s.presets[k]}</span><span class="vsim-pl-short" aria-hidden="true">${s.presetShort[k]}</span>` : s.presets[k]}</span><span class="vsim-seg-sub">${s.presetDist[k]}</span>`;
       const scnLabel = (k) => `<span class="vsim-seg-main">${lab.scenarios[k].label}</span><span class="vsim-seg-sub">${lab.scenarios[k].sub}</span>`;
       const lensLabel = (k) => `<span class="vsim-seg-main">${s.lenses[k].short}</span>`;
+      // the comparison side may also be the eye before surgery: named as such, never as a lens
+      const lensBLabel = (k) => (k === 'cataract' ? `<span class="vsim-seg-main">${s.before.short}</span><span class="vsim-seg-sub">${s.before.sub}</span>` : lensLabel(k));
       // "Extended range" with the abbreviation directly under it: the plain words explain EDOF where it first appears
       const primaryLabel = (k) => (k === 'edof' ? `<span class="vsim-seg-main">${s.edofPlain}</span><span class="vsim-seg-sub" lang="en" dir="ltr">EDOF</span>` : lensLabel(k));
       const scenario = scenarioFor(state.distanceM, state.lighting) || '';
@@ -113,9 +118,10 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     </div>
     <div class="vsim-bench-side">
       <div class="vsim-bench-controls" data-ref="benchControls">
-        <fieldset class="vsim-field vsim-field-lens">
+        <fieldset class="vsim-field vsim-field-lens" data-ref="lensField">
           <legend class="vsim-legend-title">${s.lens}</legend>
-          <div class="vsim-seg vsim-seg-4 vsim-seg-lensA" data-ref="lensA">${radios('lensA', PRIMARY_LENSES, primaryLabel, baseLens(state.lens))}</div>
+          <div class="vsim-seg vsim-seg-lensA" data-ref="lensA">${radios('lensA', PRIMARY_LENSES, primaryLabel, baseLens(state.lens))}<label class="vsim-seg-btn vsim-toric" data-ref="toricBox"><input type="checkbox" role="switch" data-ref="toric" aria-label="${s.toricSwitch}" aria-describedby="vsim${n}-toric-why" ${isToric(state.lens) ? 'checked' : ''}><span class="vsim-toric-head"><span class="vsim-toric-track" aria-hidden="true"></span><span class="vsim-seg-main">${s.toricShort}</span></span><span class="vsim-seg-sub" data-ref="toricSub" aria-hidden="true">${s.toricSub}</span></label></div>
+          <p class="vsim-why" id="vsim${n}-toric-why" data-ref="toricWhy"></p>
         </fieldset>
         <fieldset class="vsim-field vsim-field-light">
           <legend class="vsim-legend-title">${s.lighting}</legend>
@@ -123,26 +129,19 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
         </fieldset>
         <div class="vsim-bench-actions">
           <button type="button" class="vsim-action vsim-compare" data-ref="compareBtn" aria-pressed="${state.compare ? 'true' : 'false'}">${s.compareShort}</button>
-          <button type="button" class="vsim-action vsim-more" data-ref="more" aria-expanded="${more ? 'true' : 'false'}" aria-controls="vsim${n}-adv"><span>${s.more}</span><span class="vsim-more-now" data-ref="moreNow" hidden></span><svg class="vsim-more-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="vsim-action vsim-before" data-ref="before" aria-pressed="${state.lens === 'cataract' ? 'true' : 'false'}"><span class="vsim-action-two"><span>${s.before.short}</span> <span class="vsim-action-sub">(${s.before.sub})</span></span></button>
+          <button type="button" class="vsim-action vsim-more" data-ref="more" aria-expanded="${more ? 'true' : 'false'}" aria-controls="vsim${n}-adv"><span class="vsim-more-long">${s.more}</span><span class="vsim-more-short" aria-hidden="true">${s.moreShort}</span><svg class="vsim-more-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" class="vsim-action vsim-reset" data-ref="reset">${s.reset}</button>
         </div>
       </div>
       <div class="vsim-adv" id="vsim${n}-adv" data-ref="adv" ${more ? '' : 'hidden'}>
         <section class="vsim-group" aria-labelledby="vsim${n}-g-compare">
           <h3 class="vsim-group-title" id="vsim${n}-g-compare">${s.groupCompare}</h3>
-          <div class="vsim-field vsim-field-toric">
-            <label class="vsim-toric" data-ref="toricBox"><input type="checkbox" data-ref="toric" ${isToric(state.lens) ? 'checked' : ''}><span class="vsim-toric-track" aria-hidden="true"></span><span>${s.toricSwitch}</span></label>
-            <p class="vsim-fine vsim-toric-note" data-ref="toricNote" hidden>${s.toricNote}</p>
-          </div>
-          <fieldset class="vsim-field vsim-field-otherlens">
-            <legend class="vsim-legend-title">${s.otherLenses}</legend>
-            <div class="vsim-seg vsim-seg-3">${radios('lensA', OTHER_LENSES, lensLabel, state.lens)}</div>
-          </fieldset>
           <div class="vsim-field vsim-field-compare">
             <label class="vsim-switch"><input type="checkbox" data-ref="compare" ${state.compare ? 'checked' : ''}><span class="vsim-switch-track" aria-hidden="true"></span><span>${s.compare}</span></label>
             <fieldset class="vsim-field" data-ref="lensBField" ${state.compare ? '' : 'hidden'}>
               <legend class="vsim-legend-title">${s.compareWith}</legend>
-              <div class="vsim-seg vsim-seg-lens" data-ref="lensB">${radios('lensB', LENS_IDS.filter((l) => l !== 'toric').concat(['toric', 'edof-toric', 'trifocal-toric']), lensLabel, state.lensB)}</div>
+              <div class="vsim-seg vsim-seg-lens" data-ref="lensB">${radios('lensB', LENS_B, lensBLabel, state.lensB)}</div>
             </fieldset>
           </div>
         </section>
@@ -181,6 +180,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     <h3 id="vsim${n}-seeing">${s.seeing}</h3>
     <p class="vsim-seeing" data-ref="seeing"></p>
     <p class="vsim-fine vsim-close-note" data-ref="closeNote" hidden></p>
+    <p class="vsim-fine vsim-toric-note" data-ref="toricNote" hidden>${s.toricNote}</p>
     <div class="vsim-lensinfo" data-ref="lensInfo"></div>
     <p class="vsim-exam">${s.exam}</p>
   </section>
@@ -276,6 +276,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     // a picture this short has no room for the second caption line or the lens tag
     const vh = ref.viewport ? ref.viewport.clientHeight : 0;
     root.dataset.viewer = vh && vh < 170 ? 'short' : 'normal';
+    // a picture under 200 px: "Whole scene" shows its icon only (its name stays the accessible name)
+    root.dataset.whole = vh && vh < 200 ? 'icon' : 'label';
   }
 
   // ---------- expanded (large) view ----------
@@ -331,11 +333,14 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   });
   listen(root, 'input', (e) => { if (e.target === ref.range) handlers.distance(sliderToDistance(Number(e.target.value)), 'slider'); });
   listen(root, 'click', (e) => {
+    // the Toric switch stays focusable when it does not apply (its reason is read out), but it does not toggle
+    if (ref.toric && e.target === ref.toric && ref.toric.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
     if (ref.expand && e.target.closest('.vsim-expand')) setExpanded(!expanded);
     else if (ref.more && e.target.closest('.vsim-more')) setMore(!more);
     else if (ref.tour && e.target.closest('.vsim-tour')) handlers.tour();
     else if (ref.motion && e.target.closest('.vsim-motion')) handlers.motion();
     else if (ref.compareBtn && e.target.closest('.vsim-compare')) handlers.compare(ref.compareBtn.getAttribute('aria-pressed') !== 'true');
+    else if (ref.before && e.target.closest('.vsim-before')) handlers.before(ref.before.getAttribute('aria-pressed') !== 'true');
     else if (ref.reset && e.target.closest('.vsim-reset')) handlers.reset();
     else if (ref.whole && e.target.closest('.vsim-whole')) handlers.closeUp(false);
     // tapping the distance that is already chosen (no change event) still brings the closer view
@@ -402,20 +407,23 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     return `${STRINGS[L].lenses[state.lens].short}: ${LAB[L].lenses[labKey(state.lens)].levels[view.subject]}`;
   };
 
+  /** Name on the picture's badge: the lens, or "Before surgery" for the cataract view (it is not a lens). */
+  const tagName = (lens) => (lens === 'cataract' ? STRINGS[L].before.short : STRINGS[L].lenses[lens].short);
+
   function update(state, view, viewB) {
     lastArgs = [state, view, viewB];
     const s = STRINGS[L];
     const set = (group, value) => root.querySelectorAll(`input[data-group="${group}"]`).forEach((r) => { r.checked = String(r.value) === String(value); });
     const distText = formatDistance(L, state.distanceM);
     const obj = s.objects[view.subject];
-    ref.tagA.textContent = s.lenses[state.lens].short;
-    ref.tagB.textContent = s.lenses[state.lensB].short;
+    ref.tagA.textContent = tagName(state.lens);
+    ref.tagB.textContent = tagName(state.lensB);
     ref.tagB.hidden = !state.compare;
     root.dataset.compare = state.compare ? 'true' : 'false';
     ref.divider.hidden = !state.compare;
     ref.divider.style.left = `${state.split * 100}%`;
     ref.divider.setAttribute('aria-valuenow', String(Math.round(state.split * 100)));
-    ref.divider.setAttribute('aria-valuetext', `${s.lenses[state.lens].short} ${fmt(L, Math.round(state.split * 100))}% · ${s.lenses[state.lensB].short} ${fmt(L, 100 - Math.round(state.split * 100))}%`);
+    ref.divider.setAttribute('aria-valuetext', `${tagName(state.lens)} ${fmt(L, Math.round(state.split * 100))}% · ${tagName(state.lensB)} ${fmt(L, 100 - Math.round(state.split * 100))}%`);
     // role="img" sits on the picture layer, not on the viewport: the viewport also holds the comparison divider and
     // the enlarge button, and interactive controls must not be nested inside an image (axe nested-interactive).
     ref.canvasHost.setAttribute('role', 'img');
@@ -430,16 +438,26 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     placeWhole();
     ref.closeNote.hidden = !closeUp;
     ref.closeNote.textContent = closeUp ? s.closeNote(obj) : '';
-    // the toric switch and the other lenses live in More settings: name the active one on the button
-    ref.moreNow.hidden = PRIMARY_LENSES.includes(state.lens);
-    ref.moreNow.textContent = ref.moreNow.hidden ? '' : s.lenses[state.lens].short;
 
     const scn = scenarioFor(state.distanceM, state.lighting);
     set('scenario', scn || '');
     ref.custom.hidden = !!scn;
+    // the before-surgery view is not a lens: no design is checked while it is shown
+    const before = state.lens === 'cataract';
     set('lensA', baseLens(state.lens)); set('lensB', state.lensB); set('lighting', state.lighting);
+    ref.lensField.dataset.before = before ? 'true' : 'false';
+    ref.before.setAttribute('aria-pressed', before ? 'true' : 'false');
+    // Toric: on the four designs that have a toric version; beside the multifocal (no toric version in the model) and the
+    // before-surgery view it stays visible, marked unavailable, with its reason
+    const toricWhy = TORIC_BASES.includes(baseLens(state.lens)) ? '' : (before ? 'cataract' : 'multifocal');
     ref.toric.checked = isToric(state.lens);
-    ref.toricBox.hidden = !TORIC_BASES.includes(baseLens(state.lens));
+    if (toricWhy) ref.toric.setAttribute('aria-disabled', 'true'); else ref.toric.removeAttribute('aria-disabled');
+    ref.toricBox.dataset.disabled = toricWhy ? 'true' : 'false';
+    ref.toricBox.title = toricWhy ? s.toricWhy[toricWhy] : '';
+    ref.toricWhy.textContent = toricWhy ? s.toricWhy[toricWhy] : '';
+    ref.toricSub.textContent = toricWhy ? s.toricOff[toricWhy] : s.toricSub;
+    const latin = !toricWhy && L === 'ar';
+    if (latin) { ref.toricSub.lang = 'en'; ref.toricSub.dir = 'ltr'; } else { ref.toricSub.removeAttribute('lang'); ref.toricSub.removeAttribute('dir'); }
     ref.toricNote.hidden = !isToric(state.lens);
     set('cyl', Math.abs(state.refraction.cylD)); set('axis', state.refraction.axisDeg); set('sphere', state.refraction.sphereD);
     const preset = presetFor(state.distanceM);
@@ -513,15 +531,108 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     Object.assign(ref.target.style, { left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` });
     placeWhole();
   }
+  const portraitStack0 = () => !expanded && typeof matchMedia === 'function' && matchMedia('(max-width: 480px) and (orientation: portrait)').matches;
+  const inPortraitStack = () => !viewerOnly && portraitStack0();
+  /**
+   * Lens Lab V4: the lens badges and the top-right scene-motion button never cover the object being looked at in the
+   * whole scene (the road sign at the top right when comparing on a phone). An item over the frame moves down just below
+   * it, while that keeps it in the upper half of the picture. Returns how far tag A moved (the left button stack follows).
+   */
+  function clearTarget() {
+    const items = [ref.tagA, ref.tagB, viewerOnly ? null : ref.motion].filter(Boolean);
+    for (const el of items) el.style.top = '';
+    if (!targetBox || !ref.viewport || closeUp || expanded || viewerOnly) return 0;
+    const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
+    if (!vw || !vh) return 0;
+    const t = { l: targetBox.left / 100 * vw, t: targetBox.top / 100 * vh };
+    t.r = t.l + targetBox.width / 100 * vw; t.b = t.t + targetBox.height / 100 * vh;
+    const vr = ref.viewport.getBoundingClientRect();
+    const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left - vr.left, r: b.right - vr.left, t: b.top - vr.top, b: b.bottom - vr.top, h: b.height }; };
+    const hits = (b) => b.l < t.r - 2 && b.r > t.l + 2 && b.t < t.b - 2 && b.b > t.t + 2;
+    let shiftA = 0;
+    // The right-hand column, top to bottom: tag B, then the motion button when it sits there (wide pictures). Each item
+    // keeps clear of the one above it (a badge may take two lines). The column steps below the object only when all of
+    // it still fits in the upper half of the picture; otherwise it stays at the top, as before.
+    const col = [ref.tagB, inPortraitStack() ? null : ref.motion].filter((el) => el && !el.hidden && el.offsetParent).map((el) => ({ el, b: box(el) })).filter((x) => x.b.l >= vw / 2);
+    const plan = (avoid) => {
+      let next = 10;
+      return col.map(({ b }) => {
+        let top = Math.max(b.t, next);
+        if (avoid && hits({ ...b, t: top, b: top + b.h })) top = Math.ceil(t.b + 6);
+        next = top + b.h + 6;
+        return top;
+      });
+    };
+    let tops = plan(true);
+    if (tops.some((top, i) => top + col[i].b.h > vh / 2)) tops = plan(false);
+    col.forEach(({ el, b }, i) => { if (Math.abs(tops[i] - b.t) > 0.5) el.style.top = `${tops[i]}px`; });
+    if (ref.tagA && !ref.tagA.hidden && ref.tagA.offsetParent) {
+      const b = box(ref.tagA);
+      if (hits(b) && t.b + 6 + b.h <= vh / 2) { ref.tagA.style.top = `${Math.ceil(t.b + 6)}px`; shiftA = Math.ceil(t.b + 6) - b.t; }
+    }
+    return shiftA;
+  }
   // "Whole scene" takes the corner where it covers the least of the object being looked at: top right, else top
   // left under the lens tag, else bottom right above the enlarge button. It never sits on the caption or a tag.
+  let refit = null;
   function placeWhole() {
+    placeOverlays();
+    fitCaption();
+    // the left-hand stack glides to its place (0.2 s, styles.css): fit the caption again once it has arrived
+    clearTimeout(refit);
+    refit = setTimeout(() => { refit = null; if (root.isConnected) fitCaption(); }, 260);
+  }
+  /**
+   * Lens Lab V4: the caption never runs under a button. It stops short of the buttons in the lower right, and when a
+   * button still meets it (a short picture, enlarged text) it keeps its first line only; the lens line stays in
+   * "What are you seeing?".
+   */
+  function fitCaption() {
+    if (!ref.caption || !ref.viewport) return;
+    root.dataset.caption = 'full';
+    ref.caption.style.maxWidth = '';
+    ref.caption.style.left = '';
+    const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
+    if (!vw || !vh || expanded) return;
+    const vr = ref.viewport.getBoundingClientRect();
+    const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
+    const cap = () => rel(ref.caption);
+    const buttons = [ref.tour, ref.motion, ref.expand, ref.whole].map(rel).filter(Boolean);
+    const c0 = cap();
+    if (!c0) return;
+    // buttons level with the caption, to its right: the caption ends 8 px before the nearest one
+    const beside = buttons.filter((b) => b.l > c0.l + 60 && b.b > c0.t - 4);
+    if (beside.length) ref.caption.style.maxWidth = `${Math.max(120, Math.min(...beside.map((b) => b.l)) - c0.l - 8)}px`;
+    const meets = () => { const c = cap(); return buttons.some((b) => b.l < c.r + 2 && b.r > c.l - 2 && b.t < c.b + 2 && b.b > c.t - 2); };
+    if (!meets()) return;
+    root.dataset.caption = 'short';
+    // still meeting the buttons stacked on the left edge (a portrait phone): the caption starts right of them
+    const c1 = cap();
+    const left = buttons.filter((b) => b.r < vw / 2 && b.l < c1.r + 2 && b.r > c1.l - 2 && b.t < c1.b + 2 && b.b > c1.t - 2);
+    if (!meets() || !left.length) return;
+    const x = Math.ceil(Math.max(...left.map((b) => b.r))) + 6;
+    const right = buttons.filter((b) => b.l > x && b.b > c1.t - 4).map((b) => b.l - 8);
+    ref.caption.style.left = `${x}px`;
+    ref.caption.style.maxWidth = `${Math.max(80, Math.min(vw - 10, ...right) - x)}px`;
+  }
+  function placeOverlays() {
     // Portrait phones stack the tour and enlarge buttons on the left edge (styles.css): under the lens tag, at the top
     // when the tag gives way, or under "Whole scene" when that takes the top-left corner (set below).
     const tagVisible = !!(ref.tagA && !ref.tagA.hidden);
+    clearTarget();
+    // the stack starts 8 px under the lens tag, measured: a long name can take two lines
+    const tagBottom = tagVisible && ref.viewport && ref.tagA.offsetParent ? Math.ceil(ref.tagA.getBoundingClientRect().bottom - ref.viewport.getBoundingClientRect().top) + 8 : 10;
+    const tagBBottom = ref.tagB && !ref.tagB.hidden && ref.viewport && ref.tagB.offsetParent ? Math.ceil(ref.tagB.getBoundingClientRect().bottom - ref.viewport.getBoundingClientRect().top) + 10 : 10;
     if (ref.viewport) {
-      ref.viewport.style.setProperty('--vsim-stack-top', tagVisible ? '44px' : '10px');
+      ref.viewport.style.setProperty('--vsim-stack-top', `${tagBottom}px`);
       ref.viewport.style.removeProperty('--vsim-stack-dx'); ref.viewport.style.removeProperty('--vsim-stack-dy'); // a column
+      // Lens Lab V4: on a short portrait picture the column of three buttons would reach the caption; it becomes a row
+      // under the lens tag instead (the whole-scene view; the closer view places it below with "Whole scene")
+      if (!closeUp && !expanded && inPortraitStack()) {
+        const top = tagBottom;
+        const capH = ref.caption ? ref.caption.offsetHeight : 0;
+        if (top + 3 * 44 + 2 * 6 > ref.viewport.clientHeight - capH - 10 - 6) { ref.viewport.style.setProperty('--vsim-stack-dx', '60px'); ref.viewport.style.setProperty('--vsim-stack-dy', '0px'); }
+      }
     }
     if (!ref.whole || ref.whole.hidden || !targetBox || !ref.viewport) return;
     const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
@@ -537,8 +648,9 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
     const buttons = [rel(ref.expand), rel(ref.tour), rel(ref.motion)].filter(Boolean);
     // a portrait phone stacks tour, motion and enlarge on the left edge (styles.css), reaching into the lower half
-    const portraitStack = !expanded && typeof matchMedia === 'function' && matchMedia('(max-width: 480px) and (orientation: portrait)').matches;
-    const inStack = (b) => b.l < vw / 2 && (portraitStack || b.t < vh / 2);
+    const portraitStack = portraitStack0();
+    // (only a portrait phone stacks buttons on the left; on a short wide picture scene motion alone holds the top-left corner)
+    const inStack = (b) => b.l < vw / 2 && portraitStack;
     const lowButtons = buttons.filter((b) => b.t > vh / 2 && !inStack(b));
     const clearExpand = lowButtons.length ? vh - Math.min(...lowButtons.map((b) => b.t)) + 8 : 0;
     const captionH = ref.caption ? ref.caption.offsetHeight : 0;
@@ -547,8 +659,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     const stack = buttons.filter(inStack);
     const stackH = stack.length ? Math.max(...stack.map((b) => b.b)) - Math.min(...stack.map((b) => b.t)) : 0;
     const others = buttons.filter((b) => !stack.includes(b));
-    const leftTop = tagVisible ? 46 : 10;
-    const rightTop = tagB ? 46 : 10;
+    const leftTop = tagVisible ? tagBottom + 2 : 10;
+    const rightTop = tagB ? tagBBottom : 10;
     // the scene-motion button holds the top-right corner on wide pictures: the top spot sits just left of it
     const mo = rel(ref.motion);
     const motionTopRight = mo && mo.l > vw / 2 && mo.t < vh / 2 ? mo.r - mo.l + 8 : 0;
@@ -565,6 +677,13 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (stack.length && (asRow ? rowH : stackH) > roomUnder) delete spots['is-left'];
     const hits = (p, list) => list.some((x) => p.l + bw > x.l - 4 && p.l < x.r + 4 && p.t + bh > x.t - 4 && p.t < x.b + 4);
     for (const k of Object.keys(spots)) if (hits(spots[k], k === 'is-left' ? others : buttons)) delete spots[k];
+    // no corner is free (a very short picture): the first place along the top edge, left to right, that meets no button
+    if (!Object.keys(spots).length) {
+      for (let x = 10; x + bw <= vw - 10; x += 25) {
+        const p = { l: x, t: 6 };
+        if (!hits(p, [...buttons, rel(ref.tagA), rel(ref.tagB)].filter(Boolean))) { spots['is-free'] = p; break; }
+      }
+    }
     let best = Object.keys(spots)[0] ?? 'is-left', bestArea = Infinity;
     for (const [cls, p] of Object.entries(spots)) {
       const area = Math.max(0, Math.min(t.r, p.l + bw) - Math.max(t.l, p.l)) * Math.max(0, Math.min(t.b, p.t + bh) - Math.max(t.t, p.t));
@@ -572,7 +691,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     }
     if (stack.length) {
       // the stack also steps down past an object at the top of the picture (the road sign) when there is room for it
-      let top = best === 'is-left' ? leftTop + bh + 6 : tagVisible ? 44 : 10;
+      let top = best === 'is-left' ? leftTop + bh + 6 : tagBottom;
       if (best === 'is-left' && asRow) { ref.viewport.style.setProperty('--vsim-stack-dx', '60px'); ref.viewport.style.setProperty('--vsim-stack-dy', '0px'); }
       const row = best === 'is-left' && asRow, h = row ? rowH : stackH;
       const sl = Math.min(...stack.map((b) => b.l)), sr = row ? sl + 50 * stack.length - 6 : Math.max(...stack.map((b) => b.r));
@@ -582,8 +701,10 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     }
     ref.whole.classList.toggle('is-left', best === 'is-left');
     ref.whole.classList.toggle('is-low', best === 'is-low');
+    ref.whole.classList.toggle('is-free', best === 'is-free');
     ref.whole.style.bottom = best === 'is-low' ? `${low}px` : '';
-    ref.whole.style.top = best === 'is-left' ? `${leftTop}px` : '';
+    ref.whole.style.top = best === 'is-left' ? `${leftTop}px` : best === 'is-free' ? `${spots['is-free'].t}px` : '';
+    ref.whole.style.left = best === 'is-free' ? `${spots['is-free'].l}px` : '';
   }
   // Closer view on/off: the "Whole scene" button is only there while the picture is close to one object.
   function setCloseUp(on) {
@@ -670,6 +791,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     },
     setTheme(t) { theme = t; root.dataset.theme = t; },
     get lang() { return L; },
-    destroy() { root.remove(); },
+    destroy() { clearTimeout(refit); root.remove(); },
   };
 }

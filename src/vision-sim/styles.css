@@ -172,8 +172,8 @@
 .vsim-radio:checked + .vsim-seg-btn { background: var(--vsim-primary); color: var(--vsim-on-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 .vsim-radio:checked + .vsim-seg-btn .vsim-seg-sub { color: inherit; opacity: 0.85; }
 .vsim-radio:focus-visible + .vsim-seg-btn { outline: 3px solid var(--vsim-focus); outline-offset: 1px; }
-.vsim-switch, .vsim-toric { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; width: fit-content; max-width: 100%; }
-.vsim-switch input, .vsim-toric input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vsim-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; width: fit-content; max-width: 100%; }
+.vsim-switch input, .vsim-toric input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .vsim-switch-track, .vsim-toric-track { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--vsim-border-strong); transition: background-color 0.15s ease; }
 .vsim-switch-track::after, .vsim-toric-track::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.15s ease; }
 .vsim-switch input:checked + .vsim-switch-track, .vsim-toric input:checked + .vsim-toric-track { background: var(--vsim-primary); }
@@ -330,8 +330,10 @@
 /* Keyboard focus must not land under the fixed bars or the stuck picture, and a tap (which also focuses) must never move
    the page. The root already keeps header + 16 px clear at the top (scroll-padding), so the top margin only corrects it. */
 .vsim-bench-side :is(input, button), .vsim-field-presets input {
-  scroll-margin-block: -20px calc(var(--vsim-chrome-bottom, 0px) + 12px);
+  scroll-margin-block: -20px calc(var(--vsim-chrome-bottom, 0px) + 4px);
 }
+/* (Lens Lab V4: 4 px, was 12 px. With five designs, the Toric switch and four actions the workbench fills the space down to
+   the booking bar, so the last row sits 5-8 px above it: a larger margin made a tap scroll the page by 3 px.) */
 .vsim-bench[data-sticky] .vsim-bench-side :is(input, button), .vsim-bench[data-sticky] .vsim-field-presets input {
   scroll-margin-block-start: calc(var(--vsim-stage-h, 0px) - 24px);
 }
@@ -353,17 +355,17 @@
 }
 .vsim-seg { position: relative; }
 
-.vsim-bench-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-/* Compare is a primary control (Lens Lab V3): pressed, it looks like a chosen option */
-.vsim-compare[aria-pressed="true"] { background: var(--vsim-primary); color: var(--vsim-on-primary); border-color: transparent; }
+.vsim-bench-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* Compare and Before surgery are primary toggles (Lens Lab V3 / V4): pressed, they look like a chosen option, also under
+   the pointer and after a tap (a touch screen keeps :hover on the last tapped button) */
+.vsim-action[aria-pressed="true"], .vsim-action[aria-pressed="true"]:hover { background: var(--vsim-primary); color: var(--vsim-on-primary); border-color: transparent; }
 .vsim-action {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 10px;
   border: 1px solid var(--vsim-border-strong); background: var(--vsim-raised); color: var(--vsim-text); font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
 }
-.vsim-action:hover { background: var(--vsim-accent-soft); }
+@media (hover: hover) { .vsim-action:not([aria-pressed="true"]):hover { background: var(--vsim-accent-soft); } }
 .vsim-more-chev { flex: none; transition: transform 0.15s ease; }
 .vsim-more[aria-expanded="true"] .vsim-more-chev { transform: rotate(180deg); }
-.vsim-more-now { padding: 0 8px; border-radius: 999px; background: var(--vsim-primary); color: var(--vsim-on-primary); font-size: 0.8rem; white-space: nowrap; }
 .vsim-adv { display: grid; gap: 14px; padding-block: 12px; border-block-start: 1px solid var(--vsim-border); min-width: 0; }
 .vsim-exam { font-size: 0.92rem; color: var(--vsim-muted); }
 .vsim-fallback .vsim-action { margin-top: 12px; }
@@ -404,7 +406,13 @@
   .vsim-bench-controls .vsim-field { gap: 0; }
 }
 @media (max-width: 1023.98px) and (max-height: 700px) {
-  .vsim-bench-controls { gap: 6px; padding-block: 6px; }
+  .vsim-bench-controls { gap: 4px; padding-block: 5px; }
+  .vsim-bench-controls .vsim-seg { padding: 3px; gap: 3px; }
+}
+/* small phones (Lens Lab V4: the lens row holds five designs and the Toric switch): the picture may give a little more
+   height so that it still fits with every essential control between the header and the booking bar */
+@media (max-width: 480px) and (max-height: 700px) and (orientation: portrait) {
+  .vsim-bench { --vsim-viewer-min: min(calc(var(--vsim-bench-vh) * 0.27), 220px); }
 }
 
 /* two columns: desktops, and phones held sideways. The picture keeps its place while the controls column grows. */
@@ -505,10 +513,8 @@
   --srv-warn-bg: var(--vsim-warn-bg); --srv-warn-text: var(--vsim-warn-text); --srv-warn-border: var(--vsim-warn-border);
 }
 
-/* four focusing designs + the toric switch (2026-11-23) */
+/* four distance presets (2026-11-26) */
 .vsim-seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.vsim-toric { margin-top: 10px; }
-.vsim-toric-note { margin-top: 6px; }
 
 /* Distance row with four presets (40 / 50 / 65 cm / far, 2026-11-26). The row measures itself: where four buttons are
    narrow (phones, the picture column of a phone held sideways) it uses the short word where one exists ("Mid") and
@@ -535,9 +541,11 @@
 .vsim[data-viewer="short"] .vsim-tour-label { display: none; }
 @media (max-width: 480px) { .vsim-tour { padding: 0; width: 44px; justify-content: center; } .vsim-tour-label { display: none; } .vsim-bench .vsim-caption { max-width: calc(100% - 126px); } }
 
-/* Four focusing designs in the simple row (2026-11-30): on a narrow row the labels step down one size so that
-   "Monofocal" and "Trifocal" are never broken inside the word. */
+/* The lens row (Lens Lab V4): five focusing designs and the Toric switch, three to a row (six on a wide row). On a narrow
+   row the labels step down one size so that "Monofocal" and "Multifocal" are never broken inside the word. */
 .vsim-field-lens { container-type: inline-size; }
+.vsim-seg-lensA { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (min-width: 40em) { .vsim-seg-lensA { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @container (max-width: 25em) {
   .vsim-seg-lensA .vsim-seg-btn { padding-inline: 2px; }
   .vsim-seg-lensA .vsim-seg-main { font-size: 0.8rem; }
@@ -583,3 +591,59 @@
 }
 /* guided tour: the step line heads the caption */
 .vsim-caption-guide { display: block; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.01em; opacity: 0.96; }
+
+/* ---------- Lens Lab V4 (2026-12-17) ----------
+   Toric is a switch beside the designs, not another design: it keeps the row's size and type, with a dashed outline and a
+   small switch so it reads as an addition to the chosen lens. Beside the multifocal (no toric version in the model) and the
+   before-surgery view it stays in place, faded, and says "not available"; the reason is its accessible description. */
+.vsim-seg .vsim-toric { gap: 2px; border: 1px dashed var(--vsim-border-strong); position: relative; }
+.vsim-toric-head { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.vsim-seg .vsim-toric-track { width: 28px; height: 16px; border-radius: 8px; }
+.vsim-seg .vsim-toric-track::after { top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; }
+.vsim-seg .vsim-toric input:checked + .vsim-toric-head .vsim-toric-track { background: var(--vsim-primary); }
+.vsim-seg .vsim-toric input:checked + .vsim-toric-head .vsim-toric-track::after { inset-inline-start: 14px; }
+.vsim-toric:has(input:checked) { border-style: solid; border-color: var(--vsim-primary); background: var(--vsim-accent-soft); }
+.vsim-toric input:focus-visible + .vsim-toric-head .vsim-toric-track { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
+.vsim-toric:has(input:focus-visible) { outline: 3px solid var(--vsim-focus); outline-offset: 1px; }
+.vsim-toric[data-disabled="true"] { cursor: not-allowed; border-color: var(--vsim-border); background: transparent; }
+.vsim-toric[data-disabled="true"] > * { opacity: 0.6; }
+.vsim-toric[data-disabled="true"]:hover { background: transparent; }
+.vsim-toric[data-disabled="true"] .vsim-toric-track { background: var(--vsim-border); }
+.vsim-toric-note { margin-top: 0 !important; }
+/* Before surgery: the lens row shows no chosen design while the picture shows the eye before surgery */
+.vsim-field-lens[data-before="true"] .vsim-seg-lensA { border-style: dashed; }
+
+/* four actions: Compare, Before surgery, More settings, Reset. One row on phones (labels may take two lines; on a narrow
+   row "More settings" shows its first word, the full name stays its accessible name, and Before surgery drops its
+   sub-line) and on wide rows; two by two in a desktop's controls column, where the full labels read better. */
+.vsim-bench-controls { container-type: inline-size; }
+.vsim-bench-actions { container-type: inline-size; }
+@container (min-width: 27em) and (max-width: 39.99em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* enlarged text or a narrow column: two by two, so no word is cut */
+@container (max-width: 19em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vsim-action { min-width: 0; padding-inline: 6px; text-align: center; overflow-wrap: normal; }
+.vsim-action-two { display: grid; justify-items: center; line-height: 1.15; }
+.vsim-action-sub { font-size: 0.78em; font-weight: 500; opacity: 0.85; }
+.vsim-more-short { display: none; }
+@container (max-width: 27em) {
+  .vsim-action { font-size: 0.82rem; padding-inline: 3px; gap: 3px; }
+  .vsim-more-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vsim-more-short { display: inline; }
+}
+/* short screens: Before surgery keeps its first line only (the accessible name keeps "cataract") */
+@media (max-height: 700px) { @container (max-width: 27em) { .vsim-action-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } } }
+
+/* badges: the whole name (toric versions, Arabic, "Before surgery") on up to two lines instead of a clipped one */
+.vsim-tag { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; text-wrap: balance; max-width: min(44%, 15em); }
+/* the Toric switch's reason when it does not apply: read with the switch, shown by its "not available" line */
+.vsim-why { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* a caption that would meet a button keeps its first line (ui.js fitCaption) */
+.vsim[data-caption="short"] .vsim-caption-sub, .vsim[data-caption="short"] .vsim-caption-guide { display: none; }
+/* a picture under 200 px: "Whole scene" as an icon */
+.vsim[data-whole="icon"] .vsim-whole { width: 44px; padding: 0; justify-content: center; }
+.vsim[data-whole="icon"] .vsim-whole > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* a very short picture: scene motion takes the top-left corner (the lens tag gives way there), clear of Enlarge and of tag B */
+@media (orientation: landscape), (min-width: 480.02px) {
+  .vsim[data-viewer="short"]:not(.vsim--expanded) .vsim-motion { top: 6px; left: 6px; right: auto; }
+}
+.vsim-whole.is-free { right: auto; bottom: auto; }

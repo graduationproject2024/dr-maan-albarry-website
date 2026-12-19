@@ -447,13 +447,35 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
   test.describe(`short landscape ${w}×${h} (${name})`, () => {
     test.use(phone(w, h));
 
-    test('normal text: picture and controls fit together, no word is broken, overlays leave the picture visible', async ({ page }) => {
+    // Lens Lab V4 (2026-12-17): with five designs, the Toric switch and four actions, the controls column of these
+    // screens (122-206 px between the bars) cannot hold the lens, lighting and action rows at 44 px together. What must
+    // hold: the picture, the distances and the whole lens row fit at rest; lighting and the actions are one short scroll
+    // away, during which the picture column stays between the bars. (Was: all five parts between the bars at rest.)
+    test('normal text: picture, distances and lenses fit together, the rest is reached with the picture held, no word is broken, overlays leave the picture visible', async ({ page }) => {
+      await openPublic(page, 'en');
+      const held = await page.evaluate(async (host) => {
+        const q = (s) => document.querySelector(`${host} ${s}`);
+        const r = (e) => e.getBoundingClientRect();
+        const header = () => r(document.getElementById('site-header')).bottom, bar = () => r(document.querySelector('.booking-bar')).top;
+        const between = (e) => r(e).top >= header() - 1 && r(e).bottom <= bar() + 1;
+        const out = [];
+        for (const sel of ['.vsim-field-light', '.vsim-bench-actions']) {
+          const e = q(sel);
+          if (r(e).bottom > bar() + 1) { scrollBy(0, r(e).bottom - bar() + 4); await new Promise((res) => setTimeout(res, 250)); }
+          out.push({ sel, between: between(e), picture: between(q('.vsim-viewport')), presets: between(q('.vsim-field-presets')) });
+        }
+        return out;
+      }, H);
+      for (const v of held) {
+        expect(v.between, `${v.sel} can be brought between the bars`).toBe(true);
+        expect(v.picture && v.presets, `${v.sel}: the picture and the distances stay between the bars`).toBe(true);
+      }
       await openPublic(page, 'en');
       const m = await page.evaluate((host) => {
         const q = (s) => document.querySelector(`${host} ${s}`);
         const r = (e) => e.getBoundingClientRect();
         const header = r(document.getElementById('site-header')).bottom, bar = r(document.querySelector('.booking-bar')).top;
-        const parts = ['.vsim-viewport', '.vsim-field-presets', '.vsim-field-lens', '.vsim-field-light', '.vsim-bench-actions'].map(q);
+        const parts = ['.vsim-viewport', '.vsim-field-presets', '.vsim-field-lens'].map(q);
         // a label broken inside a word is taller than its words need: compare with the same text set not to break words
         const broken = [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-main`)].filter((e) => e.getClientRects().length).filter((e) => {
           const lines = Math.round(r(e).height / parseFloat(getComputedStyle(e).lineHeight));
@@ -462,7 +484,7 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
         const v = r(q('.vsim-viewport')), cap = r(q('.vsim-caption'));
         return { fit: parts.every((e) => r(e).top >= header - 1 && r(e).bottom <= bar + 1), broken, viewerH: v.height, captionShare: (cap.width * cap.height) / (v.width * v.height), sw: document.documentElement.scrollWidth - innerWidth };
       }, H);
-      expect(m.fit, 'picture, distance, lens, lighting and actions between the bars').toBe(true);
+      expect(m.fit, 'picture, distances and the lens row between the bars').toBe(true);
       expect(m.broken, 'no option label is broken inside a word').toEqual([]);
       expect(m.captionShare, 'the caption covers a small part of the picture').toBeLessThan(0.2);
       expect(m.sw).toBeLessThanOrEqual(0);
@@ -475,8 +497,8 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
         await textScale(page, pct);
         await openPublic(page, 'en');
         const reach = await reachAll(page);
-        // four focusing designs in the simple row since 2026-11-30 (enhanced monofocal moved up from More settings)
-        expect(reach.length, 'four distances (Screen 50 cm added 2026-11-26), four lenses, three lighting levels, Compare (2026-12-07), More settings, Reset').toBe(14);
+        // Lens Lab V4 (2026-12-17): five focusing designs and the Toric switch in the lens row, Before surgery among the actions
+        expect(reach.map((v) => v.name).length, 'four distances, five designs, the Toric switch, three lighting levels, Compare, Before surgery, More settings, Reset').toBe(17);
         for (const v of reach) {
           expect(v.between, `"${v.name}" can be brought between the header and the booking bar`).toBe(true);
           expect(v.hit, `"${v.name}": the touch reaches the control, not ${v.receivedBy}`).toBe(true);
@@ -499,7 +521,7 @@ test.describe('short landscape 732×256 (360 × 800 Android phone sideways in Ch
       if (pct !== 100) await textScale(page, pct);
       await openPublic(page, 'en');
       const reach = await reachAll(page);
-      expect(reach.length).toBe(14); // four distances since 2026-11-26 (Screen 50 cm), four lenses since 2026-11-30, Compare since 2026-12-07
+      expect(reach.length).toBe(17); // four distances, five designs + the Toric switch (Lens Lab V4), three lighting levels, Compare, Before surgery, More settings, Reset
       for (const v of reach) {
         expect(v.between, `"${v.name}" can be brought between the header and the booking bar`).toBe(true);
         expect(v.hit, `"${v.name}": the touch reaches the control, not ${v.receivedBy}`).toBe(true);

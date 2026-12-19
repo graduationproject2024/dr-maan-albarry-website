@@ -22,6 +22,7 @@ export const GPU_SPECS = [
   'lens-lab-mobile.spec.js',
   'lens-lab-motion.spec.js', // Lens Lab V3 scene motion in the picture (the pose functions: lens-lab-motion-model, CPU)
   'lens-lab-recovery.spec.js',
+  'lens-lab-v4.spec.js', // Lens Lab V4: lens row, Toric switch, Before surgery, controls state, workbench geometry (WebGL)
   'module-reserve.spec.js', // mounts the Lens Lab module (WebGL comparison)
   'surgical-sim.spec.js',
   'surgical-sim-webkit.spec.js',
