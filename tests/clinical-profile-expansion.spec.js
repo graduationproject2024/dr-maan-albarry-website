@@ -278,7 +278,8 @@ test.describe('procedure simulators', () => {
 });
 
 test.describe('photo gallery', () => {
-  // 2026-11-30: 18 approved photographs were supplied, so the gallery is routed. That it stays out of every public list
+  // 2026-11-30: the first 18 approved photographs were supplied, so the gallery is routed (30 published since v3; the count
+  // comes from publishedPhotos(), never a literal). That it stays out of every public list
   // while no photo passes isPublishablePhoto() is proved with a test-only list in tests/content-sections.spec.js.
   test('is routed, linked and in the sitemap now that photographs are approved', async ({ page, request }) => {
     const sm = await (await request.get('/sitemap.xml')).text();

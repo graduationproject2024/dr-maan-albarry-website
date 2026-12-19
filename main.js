@@ -2768,10 +2768,11 @@ function renderGalleryPage() {
       kicker: tr('معرض الصور', 'Photo Gallery'),
       title: tr('محطات من مسيرتي العلمية والمهنية', 'Milestones from My Scientific and Professional Journey'),
       lede: tr('محاضرات وجلسات خبراء ومناظرات علمية ولقاءات مهنية في مؤتمرات طب العيون داخل المملكة وخارجها.', 'Lectures, expert panels, scientific debates and professional meetings at ophthalmology conferences in Saudi Arabia and abroad.'),
+      cls: 'gallery-hero',
       after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
     <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
-      ${noJs('.gal-tools, .gal-cols, .gal-reset')}
+      ${noJs('.gal-desk-a, .gal-filters')}<noscript><style>.gal-item .gal-text { display: block !important; }</style></noscript>
       <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
     ${renderClosing('gallery')}`;

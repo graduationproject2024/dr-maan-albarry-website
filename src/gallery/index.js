@@ -1,22 +1,25 @@
-// Photo gallery viewer — "محطات من مسيرتي العلمية والمهنية" (owner brief 2026-11-23 / 2026-11-30; UI v3 2026-12-06). No dependencies.
+// Photo gallery viewer — "محطات من مسيرتي العلمية والمهنية" (owner brief 2026-11-23 / 2026-11-30; v4 2026-12-17). No dependencies.
 //
-// API: mount(host, { lang: 'ar'|'en', photos, categories, category? }) → { destroy, setLang, setTheme, getState, open, close, setCategory, setYear, setCollection, reset }
+// API: mount(host, { lang: 'ar'|'en', photos, categories, category? }) → { destroy, setLang, setTheme, getState, open, close, setView, setCategory, setYear, reset }
 //   photos      entries of src/professional/gallery.js that passed isPublishablePhoto() (the caller filters)
 //   categories  GALLERY_CATEGORIES (a category without photos never shows a filter)
 // The page prerenders the gallery (./markup.js); mounting adopts that markup, so nothing on the page moves or reloads.
 // Without a prerendered gallery (the test harness) the module renders it.
 //
-// Selection: category, year and event collection (a collection clears the other two; a category or year clears the
-// collection). The grid, the live count and the viewer always follow the current selection.
+// View: "By occasion" (chapters, the prerendered default) or "All photos" (the complete register). Filters: category and
+// year, in both views. The plates, the live count and the viewer always follow the current view and filters; the viewer
+// walks the photos in the order they are shown. The chapter index scrolls to a chapter without adding a history entry.
 //
 // Viewer: a modal <dialog> with the photograph whole, its title, full caption (never cut: the caption panel scrolls) and
 // details, and "n / total". Previous/next buttons, arrow keys (RTL-aware), Home/End, swipe with the photo following the
 // finger, Escape, a click on the backdrop and the browser's Back button all work; focus stays inside and returns to the
-// photo that opened it. Zoom: the zoom button, "+", a double click or a double tap shows the photo at twice the fitted
-// size, panned by dragging or scrolling; Escape, "-" or the button return to the fitted view. A loading state shows until
-// the full-size file has arrived. Motion is a short fade and settle on transform/opacity only; reduced motion: a fade.
+// photo that opened it. Zoom: the zoom button, "+", a double click, a double tap or a two-finger pinch shows the photo at
+// twice the fitted size, panned by dragging or scrolling; Escape, "-", the button or a pinch inwards return to the fitted
+// view. A loading state shows until the full-size file has arrived; the neighbouring photos are fetched ahead. Motion:
+// the photo grows out of its plate on opening and settles from the side on a change (transform/opacity only); reduced
+// motion: a fade.
 import './styles.css';
-import { GAL_T, galleryGrid, galleryMarkup, gallerySelection } from './markup.js';
+import { GAL_T, galleryBody, galleryIndex, galleryMarkup, galleryOrder, gallerySelection } from './markup.js';
 
 export const counters = { mounts: 0, destroys: 0, live: 0 };
 let uid = 0;
@@ -30,26 +33,27 @@ const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOCUSABLE = 'button:not([disabled]):not([hidden]), a[href], [tabindex]:not([tabindex="-1"])';
 const ZOOM = 2;
+const VIEW_SIZES = '(min-width: 1024px) 860px, 96vw';
 
 export function mount(host, o = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('gallery mount(host): host must be an element');
   counters.mounts++; counters.live++;
   const id = `gal${++uid}`;
-  const st = { lang: o.lang === 'en' ? 'en' : 'ar', cat: 'all', year: 'all', col: '', index: -1, opener: null, destroyed: false, pushed: false, backPending: false, drag: null, zoom: false, lastTap: -Infinity, ptype: 'mouse' };
+  const st = { lang: o.lang === 'en' ? 'en' : 'ar', view: 'occasions', cat: 'all', year: 'all', index: -1, opener: null, destroyed: false, pushed: false, backPending: false, drag: null, zoom: false, lastTap: -Infinity, ptype: 'mouse' };
   const photos = Array.isArray(o.photos) ? o.photos.slice() : [];
   const categories = o.categories || [];
   const cats = categories.filter((c) => photos.some((p) => p.category === c.id));
   if (o.category && cats.some((c) => c.id === o.category)) st.cat = o.category;
   const offs = [];
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); offs.push(() => el.removeEventListener(type, fn, opt)); };
-  const shown = () => gallerySelection(photos, { category: st.cat, year: st.year, collection: st.col });
+  const shown = () => galleryOrder(photos, { view: st.view, category: st.cat, year: st.year });
   const L = (x) => (x && typeof x === 'object' ? x[st.lang] || x.en || '' : x || '');
   const t = () => GAL_T[st.lang];
-  const markup = () => galleryMarkup({ photos, categories, lang: st.lang, category: st.cat, year: st.year, collection: st.col });
+  const markup = () => galleryMarkup({ photos, categories, lang: st.lang, view: st.view, category: st.cat, year: st.year });
 
   // Adopt the prerendered gallery when it is there and complete; otherwise render it.
   let root = host.querySelector(':scope > .gal');
-  const adopted = Boolean(root && root.getAttribute('lang') === st.lang && st.cat === 'all' && root.querySelectorAll('.gal-item').length === photos.length);
+  const adopted = Boolean(root && root.getAttribute('lang') === st.lang && st.cat === 'all' && root.dataset.view === st.view && root.querySelectorAll('.gal-item').length === photos.length);
   if (!adopted) {
     if (root) root.remove();
     host.insertAdjacentHTML('beforeend', markup());
@@ -79,6 +83,7 @@ export function mount(host, o = {}) {
       <div class="gal-box-in">
         <div class="gal-box-bar">
           <p class="gal-pos"></p>
+          <span class="gal-rail" aria-hidden="true"><span class="gal-rail-in"></span></span>
           <div class="gal-box-acts">
             <button type="button" class="gal-zoom" data-act="zoom" aria-pressed="false" aria-label="${tt.zoomIn}">${ICON.zoomIn}</button>
             <button type="button" class="gal-x" data-act="close" aria-label="${tt.close}">${ICON.close}</button>
@@ -148,7 +153,7 @@ export function mount(host, o = {}) {
     const f = fig();
     if (img.getAttribute('src') !== p.image) { f.classList.add('is-loading'); f.setAttribute('aria-busy', 'true'); }
     img.width = p.width; img.height = p.height;
-    img.sizes = '(min-width: 1024px) 860px, 96vw';
+    img.sizes = VIEW_SIZES;
     img.srcset = p.srcset || '';
     img.src = p.image;
     img.alt = L(p.alt);
@@ -163,12 +168,36 @@ export function mount(host, o = {}) {
     box.querySelector('.gal-box-cap').scrollTop = 0;
     box.querySelector('.gal-pos').innerHTML = `<span aria-hidden="true" dir="ltr"><bdi>${st.index + 1}</bdi> / <bdi>${list.length}</bdi></span><span class="sr-only">${tt.photo} ${st.index + 1} ${tt.of} ${list.length}</span>`;
     box.querySelectorAll('.gal-nav').forEach((b) => { b.hidden = list.length < 2; });
+    box.querySelector('.gal-rail-in').style.transform = `scaleX(${(st.index + 1) / list.length})`;
+    preloadAround();
     // the new photo settles in from the side it came from (mirrored in Arabic); reduced motion: a fade only
     if (dir && typeof f.animate === 'function') {
       f.getAnimations().forEach((a) => a.cancel());
       const sign = (st.lang === 'ar' ? -1 : 1) * dir;
       const from = reduced() ? { opacity: 0 } : { opacity: 0, transform: `translateX(${24 * sign}px)` };
       f.animate([from, { opacity: 1, transform: 'none' }], { duration: reduced() ? 160 : 280, easing: EASE });
+    }
+  }
+
+  // the photo grows out of the plate that opened it (FLIP on transform only); without a plate, a quiet settle
+  function grow(opener) {
+    const img = box.querySelector('.gal-box-img');
+    const from = opener && opener.querySelector && opener.querySelector('img') ? opener.querySelector('img').getBoundingClientRect() : null;
+    const to = img.getBoundingClientRect();
+    if (from && from.width && to.width) {
+      const s = from.width / to.width;
+      img.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${s})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 420, easing: EASE });
+    } else fig().animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+  }
+
+  // the photos either side are fetched ahead, at the size the viewer will pick, so a change shows at once
+  function preloadAround() {
+    const list = shown();
+    if (list.length < 2) return;
+    for (const d of [1, -1]) {
+      const p = list[(st.index + d + list.length) % list.length];
+      const im = new Image();
+      im.decoding = 'async'; im.sizes = VIEW_SIZES; im.srcset = p.srcset || ''; im.src = p.image;
     }
   }
 
@@ -182,8 +211,8 @@ export function mount(host, o = {}) {
       if (typeof box.showModal === 'function') box.showModal(); else box.setAttribute('open', '');
       lock(true);
       if (typeof box.animate === 'function') {
-        box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 120 : 200, easing: 'ease-out' });
-        if (!reduced()) fig().animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+        box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 120 : 220, easing: 'ease-out' });
+        if (!reduced()) grow(st.opener);
       }
       // Back closes the viewer instead of leaving the page: the open viewer owns one history entry
       try { history.pushState({ ...(history.state || {}), galViewer: id }, ''); st.pushed = true; } catch (e) { st.pushed = false; }
@@ -206,53 +235,72 @@ export function mount(host, o = {}) {
     st.opener = null;
   }
 
-  /** Bring the pressed states, the grid, the live count and the reset button in line with the current selection. */
+  /** Bring the pressed states, the view, the live count and the reset button in line with the current view and filters. */
   function refresh(focusSel = '') {
+    root.dataset.view = st.view;
+    root.querySelectorAll('.gal-view').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === st.view)));
     root.querySelectorAll('.gal-chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === st.cat)));
     root.querySelectorAll('.gal-ychip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === String(st.year))));
-    root.querySelectorAll('.gal-col').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.col === st.col)));
-    const old = root.querySelector('.gal-grid, .gal-empty');
-    const list = shown();
-    const wrap = document.createElement('div');
-    wrap.innerHTML = galleryGrid(list, st.lang);
-    if (old) old.replaceWith(wrap.firstElementChild); else root.insertBefore(wrap.firstElementChild, box);
+    const body = root.querySelector(':scope > .gal-body');
+    body.innerHTML = galleryBody(photos, st.lang, { view: st.view, category: st.cat, year: st.year });
+    const index = root.querySelector('.gal-index');
+    if (index) index.innerHTML = galleryIndex(photos, st.lang, { view: st.view, category: st.cat, year: st.year });
+    // the new plates rise in, a few at a time (style.css; none with reduced motion)
+    body.classList.remove('is-entering'); void body.offsetWidth; body.classList.add('is-entering');
     bindThumbs();
     const status = root.querySelector('.gal-status');
-    if (status) status.textContent = t().count(list.length);
+    if (status) status.textContent = t().count(gallerySelection(photos, { category: st.cat, year: st.year }).length);
     const rs = root.querySelector('.gal-reset');
-    if (rs) rs.hidden = st.cat === 'all' && st.year === 'all' && !st.col;
+    if (rs) rs.hidden = st.cat === 'all' && st.year === 'all';
+    const fc = root.querySelector('.gal-fcount');
+    if (fc) { const n = (st.cat !== 'all') + (st.year !== 'all'); fc.textContent = String(n); fc.hidden = !n; }
     if (focusSel) root.querySelector(focusSel)?.focus();
+  }
+  function setView(v, focus = false) {
+    if (v !== 'occasions' && v !== 'all') return;
+    st.view = v;
+    refresh(focus ? `.gal-view[data-view="${v}"]` : '');
   }
   function setCategory(c, focus = false) {
     if (!(c === 'all' || cats.some((x) => x.id === c))) return;
-    st.cat = c; st.col = '';
+    st.cat = c;
     refresh(focus ? `.gal-chip[data-cat="${CSS.escape(c)}"]` : '');
   }
   function setYear(y, focus = false) {
     const v = y === 'all' ? 'all' : String(y);
     if (v !== 'all' && !photos.some((p) => String(p.year) === v)) return;
-    st.year = v; st.col = '';
+    st.year = v;
     refresh(focus ? `.gal-ychip[data-year="${CSS.escape(v)}"]` : '');
   }
-  function setCollection(c, focus = false) {
-    const next = st.col === c ? '' : c; // a second press returns to all photos
-    if (next && !root.querySelector(`.gal-col[data-col="${CSS.escape(next)}"]`)) return;
-    st.col = next; st.cat = 'all'; st.year = 'all';
-    refresh(focus ? `.gal-col[data-col="${CSS.escape(c)}"]` : '');
-  }
   function reset(focus = false) {
-    st.cat = 'all'; st.year = 'all'; st.col = '';
+    st.cat = 'all'; st.year = 'all';
     refresh(focus ? '.gal-chip[data-cat="all"]' : '');
+  }
+  /** The chapter index: scroll to the chapter (the site's own scroller, so the desktop smooth scroll and the header
+   *  offset apply) and move focus there, without a history entry. */
+  function toChapter(id) {
+    const sec = document.getElementById(id);
+    if (!sec || !root.contains(sec)) return;
+    if (typeof window.scrollToSection === 'function') window.scrollToSection(id);
+    else sec.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    sec.focus({ preventScroll: true });
   }
 
   on(root, 'click', (e) => {
+    const ft = e.target.closest('.gal-ftoggle');
+    if (ft) { const open = ft.getAttribute('aria-expanded') !== 'true'; ft.setAttribute('aria-expanded', String(open)); root.classList.toggle('is-filtering', open); return; }
+    const view = e.target.closest('.gal-view');
+    if (view) { setView(view.dataset.view, true); return; }
     const chip = e.target.closest('.gal-chip');
     if (chip) { setCategory(chip.dataset.cat, true); return; }
     const ychip = e.target.closest('.gal-ychip');
     if (ychip) { setYear(ychip.dataset.year, true); return; }
-    const col = e.target.closest('.gal-col');
-    if (col) { setCollection(col.dataset.col, true); return; }
     if (e.target.closest('.gal-reset')) { reset(true); return; }
+    const toc = e.target.closest('.gal-toc-a');
+    if (toc) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); toChapter(toc.getAttribute('href').slice(1)); return;
+    }
     const th = e.target.closest('[data-open]');
     if (th && !box.contains(th)) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab still opens the file
@@ -299,7 +347,22 @@ export function mount(host, o = {}) {
 
   // swipe: the photo follows the finger; a long or quick swipe changes photo, a short one settles back.
   // Zoomed: dragging pans the photo instead (touch pans natively); a double tap returns to the fitted view.
+  // pinch (two touch points on the photo): spreading zooms in at the fingers' midpoint, pinching in fits it again
+  const touches = new Map();
+  let pinch = null;
+  const spread = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const untouch = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
   on(box, 'pointerdown', (e) => {
+    if (e.pointerType === 'touch' && e.target.closest('.gal-box-fig')) {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) {
+        pinch = { d0: spread().d, done: false };
+        const f = fig(); f.style.transform = ''; f.style.opacity = '';
+        st.drag = null; st.lastTap = -Infinity; // two fingers: never a swipe or a tap
+        return;
+      }
+    }
+    if (pinch) return;
     if (!e.isPrimary || !e.target.closest('.gal-box-fig')) return;
     const now = performance.now();
     st.ptype = e.pointerType;
@@ -307,6 +370,14 @@ export function mount(host, o = {}) {
     st.drag = { x: e.clientX, y: e.clientY, t: now, dx: 0, axis: null, id: e.pointerId, sl: f.scrollLeft, stp: f.scrollTop, img: Boolean(e.target.closest('.gal-box-img')), moved: 0 };
   });
   on(box, 'pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) {
+      if (touches.size < 2 || pinch.done || !pinch.d0) return;
+      const now = spread(), k = now.d / pinch.d0;
+      if (k > 1.2 && !st.zoom) { pinch.done = true; setZoom(true, { x: now.x, y: now.y }); }
+      else if (k < 0.85 && st.zoom) { pinch.done = true; setZoom(false); }
+      return;
+    }
     const d = st.drag;
     if (!d || e.pointerId !== d.id) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -340,8 +411,8 @@ export function mount(host, o = {}) {
       el.animate([{ transform: `translateX(${d.dx}px)` }, { transform: 'none' }], { duration: 260, easing: EASE });
     }
   };
-  on(box, 'pointerup', endDrag);
-  on(box, 'pointercancel', endDrag);
+  on(box, 'pointerup', (e) => { untouch(e); endDrag(e); });
+  on(box, 'pointercancel', (e) => { untouch(e); endDrag(e); });
 
   return {
     destroy() {
@@ -360,10 +431,12 @@ export function mount(host, o = {}) {
       root.lang = next; root.dir = next === 'ar' ? 'rtl' : 'ltr';
       const fresh = document.createElement('div');
       fresh.innerHTML = markup();
-      for (const sel of ['.gal-tools', '.gal-cols', '.gal-bar']) {
+      const unfolded = root.classList.contains('is-filtering');
+      for (const sel of ['.gal-desk']) {
         const cur = root.querySelector(`:scope > ${sel}`), nf = fresh.querySelector(`.gal > ${sel}`);
         if (cur && nf) cur.replaceWith(nf);
       }
+      root.querySelector('.gal-ftoggle')?.setAttribute('aria-expanded', String(unfolded));
       refresh();
       boxMarkup();
       if (wasOpen >= 0) {
@@ -373,12 +446,12 @@ export function mount(host, o = {}) {
       }
     },
     setTheme() { /* colours follow the page tokens */ },
-    getState: () => ({ lang: st.lang, category: st.cat, year: st.year, collection: st.col, count: shown().length, total: photos.length, open: box.open, index: st.index, zoom: st.zoom }),
+    getState: () => ({ lang: st.lang, view: st.view, category: st.cat, year: st.year, count: shown().length, total: photos.length, open: box.open, index: st.index, zoom: st.zoom }),
     open: (i) => open(i),
     close: () => close(),
+    setView: (v) => setView(v),
     setCategory: (c) => setCategory(c),
     setYear: (y) => setYear(y),
-    setCollection: (c) => setCollection(c),
     reset: () => reset()
   };
 }

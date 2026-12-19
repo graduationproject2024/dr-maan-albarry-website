@@ -9,6 +9,7 @@ import path from 'node:path';
 import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galleryCategoriesInUse, GALLERY_HIGHLIGHTS, isLandscape, galleryYears, galleryCollections } from '../src/professional/gallery.js';
 import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch, featuredResearch, researchIdentifiers, researchLocator, researchStatus, pubmedUrl, doiUrl, isLeadAuthor } from '../src/professional/research.js';
 import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL, libraryVideos, homeVideos, VIDEO_FEATURED } from '../src/professional/videos.js';
+import { galleryOrder } from '../src/gallery/markup.js';
 import { SECTIONS, UNPUBLISHED, validateSections, headerNav, drawerNav, footerNav } from '../section-registry.js';
 import { createRouting, pathFor, breadcrumbFor, pageMeta } from '../site-routes.js';
 
@@ -220,25 +221,28 @@ test.describe('manifests', () => {
 });
 
 test.describe('photo gallery', () => {
+  // Gallery v4 (2026-12-17): the prerendered view is "By occasion" (chapters), so the plates follow the chapter order
+  // (galleryOrder), each chapter of four or more photos has its own lead, and every caption is in the HTML.
   test('prerendered without JavaScript: all photos, alt text, reserved sizes, first image high priority and the rest lazy, a link to each full photo', async ({ browser }) => {
     const ctx = await browser.newContext({ javaScriptEnabled: false });
     const page = await ctx.newPage();
+    const order = galleryOrder(publishedPhotos());
     for (const lang of LANGS) {
       await page.goto(url(lang, 'gallery'));
       await expect(page.locator('main h1')).toHaveText(lang === 'ar' ? 'محطات من مسيرتي العلمية والمهنية' : 'Milestones from My Scientific and Professional Journey');
       await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
-      await expect(page.locator('.gal-filter')).toBeHidden(); // its buttons need JavaScript
-      await expect(page.locator('.gal-years')).toBeHidden();
-      await expect(page.locator('.gal-cols')).toBeHidden();
-      await expect(page.locator('.gal-item.is-lead')).toHaveCount(1);
+      await expect(page.locator('.gal-desk-a')).toBeHidden(); // view, filter and count need JavaScript (the chapter index is plain links)
+      await expect(page.locator('.gal-filter')).toBeHidden();
+      await expect(page.locator('.gal-time')).toBeHidden();
       await expect(page.locator('.gal-item').first()).toHaveClass(/is-lead/);
-      await expect(page.locator('.gal-item.is-lead .gal-lead-text')).toHaveText(GALLERY[0].caption[lang]);
+      await expect(page.locator('.gal-item.is-lead')).toHaveCount(await page.locator('.gal-ch:not(.is-row)').count()); // one lead per full chapter
+      await expect(page.locator('.gal-item.is-lead .gal-text').first()).toHaveText(order[0].caption[lang]);
       await expect(page.locator('.gal-box')).toHaveCount(0); // the viewer is never prerendered
       const imgs = await page.$$eval('.gal-item img', (xs) => xs.map((i) => ({ alt: i.alt, w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.loading, prio: i.getAttribute('fetchpriority'), srcset: i.srcset, sizes: i.sizes })));
       for (const [n, i] of imgs.entries()) { if (n === 0) expect(i.lazy).not.toBe('lazy'); else expect(i.lazy).toBe('lazy'); expect(i.prio).toBe(n === 0 ? 'high' : null); expect(i.alt.length).toBeGreaterThan(10); expect(+i.w).toBeGreaterThan(0); expect(+i.h).toBeGreaterThan(0); expect(i.srcset).toMatch(/ 480w, /); expect(i.sizes).toBeTruthy(); }
       const hrefs = await page.$$eval('.gal-thumb', (xs) => xs.map((a) => a.getAttribute('href')));
-      expect(hrefs).toEqual(publishedPhotos().map((p) => p.image));
-      await expect(page.locator('.gal-item').first().locator('.gal-title')).toHaveText(GALLERY[0].title[lang]);
+      expect(hrefs).toEqual(order.map((p) => p.image));
+      await expect(page.locator('.gal-item').first().locator('.gal-title')).toHaveText(order[0].title[lang]);
     }
     await ctx.close();
   });
@@ -266,18 +270,21 @@ test.describe('photo gallery', () => {
     expect(errors).toEqual([]);
   });
 
-  test('year index, event collections, combined filters, empty state and reset', async ({ page }) => {
+  // Gallery v4 (2026-12-17): the years are a timeline, oldest first; event collections are the chapters of the default
+  // view (with an index) instead of filter cards, so the collection part checks the chapters.
+  test('year timeline, event chapters, combined filters, empty state and reset', async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(url('en', 'gallery'));
     await page.locator('.gal.is-enhanced').waitFor();
-    // a chip for every year that has a photo, plus "All years"
-    expect(await page.locator('.gal-ychip').evaluateAll((xs) => xs.map((x) => x.dataset.year))).toEqual(['all', ...galleryYears().map(String)]);
+    // "All years", then a mark for every year that has a photo, oldest first
+    expect(await page.locator('.gal-ychip').evaluateAll((xs) => xs.map((x) => x.dataset.year))).toEqual(['all', ...[...galleryYears()].reverse().map(String)]);
     const y = galleryYears()[1];
     const inYear = GALLERY.filter((p) => p.year === y);
     await page.locator(`.gal-ychip[data-year="${y}"]`).click();
     await expect(page.locator(`.gal-ychip[data-year="${y}"]`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator(`.gal-ychip[data-year="${y}"]`)).toBeFocused();
-    expect(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id))).toEqual(inYear.map((p) => p.id));
+    expect(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id))).toEqual(galleryOrder(publishedPhotos(), { year: y }).map((p) => p.id));
+    expect(new Set(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id)))).toEqual(new Set(inYear.map((p) => p.id)));
     await expect(page.locator('.gal-status')).toHaveText(`${inYear.length} ${inYear.length === 1 ? 'photo' : 'photos'}`);
     await expect(page.locator('.gal-reset')).toBeVisible();
     // category and year combine; a combination without photos says so and offers the way back
@@ -293,17 +300,11 @@ test.describe('photo gallery', () => {
     await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
     await expect(page.locator('.gal-reset')).toBeHidden();
     await expect(page.locator('.gal-chip[data-cat="all"]')).toBeFocused();
-    // an event collection: only its photos, the viewer walks them, a second press returns to all
+    // an event collection is a chapter: exactly its photos, under the event's own name
     const col = galleryCollections()[0];
-    await page.locator(`.gal-col[data-col="${col.id}"]`).click();
-    await expect(page.locator(`.gal-col[data-col="${col.id}"]`)).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.locator('.gal-item').evaluateAll((xs) => xs.map((x) => x.id))).toEqual(col.ids);
-    await expect(page.locator('.gal-ychip[data-year="all"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.gal-thumb').last().click();
-    await expect(page.locator('.gal-pos')).toContainText(`${col.ids.length} / ${col.ids.length}`);
-    await page.keyboard.press('Escape');
-    await page.locator(`.gal-col[data-col="${col.id}"]`).click();
-    await expect(page.locator('.gal-item')).toHaveCount(N_PHOTOS);
+    expect(new Set(await page.locator(`#${col.id} .gal-item`).evaluateAll((xs) => xs.map((x) => x.id)))).toEqual(new Set(col.ids));
+    await expect(page.locator(`#${col.id} .gal-ch-title`)).toHaveText(col.event.en);
+    await expect(page.locator(`.gal-toc-a[href="#${col.id}"]`)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
@@ -315,7 +316,7 @@ test.describe('photo gallery', () => {
       await page.locator('.gal.is-enhanced').waitFor();
       // the longest Arabic caption
       const longest = publishedPhotos().reduce((a, p, i, all) => (p.caption.ar.length > all[a].caption.ar.length ? i : a), 0);
-      const opener = page.locator('.gal-thumb').nth(longest);
+      const opener = page.locator(`#${publishedPhotos()[longest].id} .gal-thumb`); // v4: plates follow the chapter order
       await opener.scrollIntoViewIfNeeded();
       await opener.click();
       await expect(page.locator('.gal-box-text')).toHaveText(publishedPhotos()[longest].caption.ar);
@@ -365,9 +366,9 @@ test.describe('photo gallery', () => {
       await expect(page.locator('.gal-x')).toBeFocused();
       await expect(box).toHaveAttribute('aria-labelledby', /-title$/);
       await expect(page.locator('.gal-pos')).toContainText(`2 / ${N_PHOTOS}`);
-      await expect(page.locator('.gal-box-title')).toHaveText(GALLERY[1].title[lang]);
-      await expect(page.locator('.gal-box-text')).toHaveText(GALLERY[1].caption[lang]);
-      await expect(page.locator('.gal-box-img')).toHaveAttribute('alt', GALLERY[1].alt[lang]);
+      await expect(page.locator('.gal-box-title')).toHaveText(galleryOrder(publishedPhotos())[1].title[lang]);
+      await expect(page.locator('.gal-box-text')).toHaveText(galleryOrder(publishedPhotos())[1].caption[lang]);
+      await expect(page.locator('.gal-box-img')).toHaveAttribute('alt', galleryOrder(publishedPhotos())[1].alt[lang]);
       // the image is whole, inside the viewport, and does not cover the caption
       const geo = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const c = document.querySelector('.gal-box-cap').getBoundingClientRect(); return { i: { l: i.left, r: i.right, t: i.top, b: i.bottom }, c: { l: c.left, r: c.right, t: c.top, b: c.bottom }, vh: innerHeight, vw: innerWidth }; });
       const apart = geo.i.b <= geo.c.t + 1 || geo.i.r <= geo.c.l + 1 || geo.c.r <= geo.i.l + 1; // below, or beside (either direction)
@@ -915,7 +916,7 @@ test.describe('accessibility and small screens', () => {
       }
       await page.goto(url(lang, 'gallery'));
       await page.locator('.gal.is-enhanced').waitFor();
-      await page.locator('.gal-thumb').nth(8).click(); // a portrait photo
+      await page.locator(`#${publishedPhotos().find((p) => p.height > p.width).id} .gal-thumb`).click(); // a portrait photo (v4: by id, plates follow the chapter order)
       await page.locator('.gal-box[open]').waitFor();
       const r = await page.evaluate(() => { const i = document.querySelector('.gal-box-img').getBoundingClientRect(); const x = document.querySelector('.gal-x').getBoundingClientRect(); return { right: i.right, left: i.left, xRight: x.right }; });
       expect(r.left).toBeGreaterThanOrEqual(0);

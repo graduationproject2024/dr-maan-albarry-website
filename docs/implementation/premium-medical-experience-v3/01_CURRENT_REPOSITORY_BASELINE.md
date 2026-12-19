@@ -7,6 +7,7 @@
 
 **What is already live (from PR #8, do not redo)**
 - Gallery: 18 of 20 numbered photos published (16 and 17 private). The 39 unnumbered photos were not reviewed one by one.
+  - _Note 2026-12-17:_ this line records the baseline of 2026-12-06. The current code publishes **30** photos (`publishedPhotos()` in `src/professional/gallery.js`: 23 conferences, 7 meetings). See 08.
 - Research: 19 records, 13 with verified links; R01, R02, R10, R11, R14 and R16 have none.
 - Videos: 5 verified videos and the official channel; V03 uses a text card because its thumbnail shows a patient.
 - Lens Lab: physically based procedural street, three depth layers, guided near-to-far camera tour. The scene itself does not move.
