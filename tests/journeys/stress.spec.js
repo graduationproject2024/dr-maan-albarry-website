@@ -141,17 +141,21 @@ test('Stress — seeded rapid interaction', async ({ page }, testInfo) => {
     return { actual: `theme ${t0} → ${s.theme}; lang ${s.lang}; vsim instances=${v.instances} dir=${v.dir} theme=${v.theme}`, ok: s.theme === t0 && s.lang === 'en' && v.instances === 1 && v.dir === 'ltr' && v.theme === s.theme };
   }, { critical: false });
 
-  await j.step('Rapid lens switching: 30 seeded taps across the 5 lens buttons', 'Selected lens equals the last tap; explanation card follows; one canvas', async () => {
-    const ids = ['monofocal', 'edof', 'trifocal', 'enhanced', 'cataract']; const seq = []; // toric became a switch (2026-11-23)
+  await j.step('Rapid lens switching: 30 seeded taps across the 5 lens designs and the Before surgery button', 'Selected design (or the before-surgery view) equals what the taps add up to; explanation card follows; one canvas', async () => {
+    // Lens Lab V4 (2026-12-19): the five designs share one row and "Before surgery (cataract)" is an aria-pressed button,
+    // so no lens lives in More settings any more. Taps alternate between both kinds; the expected end state is tracked.
+    const ids = ['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'before']; const seq = [];
     const first = page.locator('#simulator-host label[for$="-lensA-monofocal"]'); await revealInFreeArea(page, first);
-    await page.locator('#simulator-host .vsim-more').tap(); // toric and cataract live in More settings since the workbench rebuild
-    await revealInFreeArea(page, page.locator('#simulator-host label[for$="-lensA-cataract"]'));
-    // the five lens types now sit in two groups (Simple row, More settings) with a sticky picture between them, so each
-    // tap uses Playwright's own scrolling and hit-target check (raw coordinates could land on the stuck picture)
-    for (let i = 0; i < 30; i++) { const id = pick(rnd, ids); seq.push(id); await page.locator(`#simulator-host label[for$="-lensA-${id}"]`).tap(); }
+    const before = page.locator('#simulator-host .vsim-before');
+    let design = (await vsimState(page)).lens; let beforeOn = (await before.getAttribute('aria-pressed')) === 'true';
+    for (let i = 0; i < 30; i++) {
+      const id = pick(rnd, ids); seq.push(id);
+      if (id === 'before') { await before.tap(); beforeOn = !beforeOn; } else { await page.locator(`#simulator-host label[for$="-lensA-${id}"]`).tap(); design = id; beforeOn = false; }
+    }
     await page.waitForTimeout(600);
-    const v = await vsimState(page);
-    return { actual: `seq=${seq.join(',')}; final lens=${v.lens}; canvases=${v.canvases}`, ok: v.lens === seq.at(-1) && v.canvases === 1 };
+    const v = await vsimState(page); const pressed = (await before.getAttribute('aria-pressed')) === 'true';
+    const ok = pressed === beforeOn && (beforeOn ? v.lens === null : v.lens === design) && v.canvases === 1;
+    return { actual: `seq=${seq.join(',')}; final lens=${v.lens}; before=${pressed} (expected ${beforeOn ? 'before' : design}); canvases=${v.canvases}`, ok };
   }, { critical: false });
 
   await j.step('Unknown and hostile URLs: /procedures/not-a-procedure/, a path and hash containing markup', 'Falls back safely; no script runs; nothing from the URL is rendered as HTML', async () => {

@@ -219,7 +219,7 @@ test.describe('gallery v4: viewer', () => {
     await expect(page.locator('.gal-pos')).toContainText(`1 / ${N}`);
   });
 
-  test('browser Back closes the viewer, stays on the page and returns focus; a filter change still opens the right photo', async ({ page }) => {
+  test('browser Back closes the viewer, stays on the page, returns focus and keeps the view', async ({ page }) => {
     await ready(page, 'ar');
     await page.locator('.gal-view[data-view="all"]').click();
     const opener = page.locator('.gal-thumb').nth(5);
@@ -232,6 +232,28 @@ test.describe('gallery v4: viewer', () => {
     expect(new URL(page.url()).pathname).toMatch(/\/gallery\/$/);
     await expect(opener).toBeFocused();
     await expect(page.locator('.gal-view[data-view="all"]')).toHaveAttribute('aria-pressed', 'true'); // the view is kept
+  });
+
+  test('closing with X or Escape takes back its own history entry: a later Back leaves the gallery, Forward does not reopen', async ({ page }) => {
+    await page.goto(url('en').replace('/gallery/', '/'));
+    await page.goto(url('en'), { waitUntil: 'networkidle' });
+    await page.locator('.gal.is-enhanced').waitFor();
+    const len0 = await page.evaluate(() => history.length);
+    for (const how of ['x', 'escape']) {
+      await page.locator('.gal-thumb').first().click();
+      await expect(page.locator('.gal-box')).toBeVisible();
+      if (how === 'x') await page.locator('.gal-x').click(); else await page.keyboard.press('Escape');
+      await expect(page.locator('.gal-box')).toBeHidden();
+      expect(new URL(page.url()).pathname, `${how}: still on the gallery`).toMatch(/\/gallery\/$/);
+      await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+    }
+    expect(await page.evaluate(() => history.state?.galViewer ?? null), 'no viewer entry left behind').toBeNull();
+    await page.goBack();
+    await expect(page.locator('main')).not.toHaveAttribute('data-page', 'gallery');
+    await page.goForward();
+    await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
+    await expect(page.locator('.gal-box')).toBeHidden();
+    expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(len0 + 1);
   });
 });
 

@@ -19,3 +19,14 @@ Method: YouTube's public oEmbed endpoint (`https://www.youtube.com/oembed?url=â€
 - V04: "among ESCRS best surgical videos 2020". The only related item found is a 2021 Eyetube video.
 
 The public text describes the technique and leaves these claims out.
+
+## Thumbnail consent record (2026-12-19, release `release/v4-final`)
+
+| Video | Where the thumbnail shows | Basis | Written document | Status |
+|---|---|---|---|---|
+| V01 dan-NlZ-yj8 | Home page video row (second, after the featured V05) and the video library | Owner statement in the project chat, 2026-12-17: the patient agreed to publication of the requested thumbnail | **None on file** (`documentReference: null` in `src/professional/videos.js`) | Published on the owner's statement. **Open:** the owner keeps the patient's written or signed consent and records its reference here |
+| V02, V05 | Home + library | No identifiable patient (unchanged, `homeSafe`) | n/a | Published |
+| V03 | Text fallback only (thumbnail shows a patient's face) | No consent | n/a | Not shown |
+| V04 | Library only; home shows the typographic plate | Operated eye, no home consent | n/a | Unchanged |
+
+How it is enforced: a thumbnail reaches the home page only if the video is in `homeSafe` or its consent record names the home page (`consentAllowsHome`). Narrowing V01's `scope` removes it from the home page and brings back the plate; `tests/content-sections.spec.js` checks both ways, and that file is now part of the deploy gate.

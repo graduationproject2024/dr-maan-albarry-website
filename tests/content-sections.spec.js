@@ -760,7 +760,7 @@ test.describe('home page professional band (UI v3)', () => {
     await page.route(/\/assets\/.*\.js$/, async (route) => {
       const res = await route.fetch();
       const body = await res.text();
-      route.fulfill({ response: res, body: body.replaceAll('thumbnail: home + library', 'thumbnail: library') });
+      await route.fulfill({ response: res, body: body.replaceAll('thumbnail: home + library', 'thumbnail: library') });
     });
     await page.goto('/');
     await page.evaluate(() => window.toggleLang()); // a client-side render of the home page from the (altered) data
@@ -770,6 +770,8 @@ test.describe('home page professional band (UI v3)', () => {
     await expect(row.locator('img')).toHaveCount(0);
     await expect(row.locator('.pb-vid-k')).toContainText('Contains surgical footage');
     await expect(page.locator('#profile .pb-vid a.jr-video[data-video="V05"] img')).toHaveCount(1); // home-safe previews are unaffected
+    // late lazy chunks (e.g. motion) can still be in this handler when the test ends; release them so the worker survives
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('one band in chapter 04: featured photo and mosaic, featured verified publication, featured home-safe video, all linked', async ({ page }) => {
