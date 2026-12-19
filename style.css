@@ -1267,11 +1267,25 @@ html.dialog-open { overflow: hidden; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); }
 .footer-reset { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) {
-  /* phones: each fact's label sits above it, so values use the full width */
-  .footer-row { grid-template-columns: minmax(0, 1fr); }
-  .footer-tels { margin-block: -6px -8px; }
+  /* phones (owner, 2026-12-19: shorter footer): the sticky booking bar already offers call and WhatsApp, so the footer keeps
+     only "Book online"; the clinic's direct number moves into the contact block as a plain tel: link (works without JS) */
+  .footer-act-call, .footer-act-wa, .footer-note { display: none; }
+  .site-footer { padding-top: 24px; }
+  .footer-top { gap: 12px; padding-bottom: 16px; }
+  .footer-book { gap: 6px; }
+  .footer-grid { gap: 10px; padding-top: 10px; }
+  .footer-notices { margin-top: 6px; padding-top: 10px; gap: 6px; }
+  .footer-bottom { margin-top: 6px; padding-top: 2px; }
+  .footer-bottom > p:first-child { padding-block: 6px 0; }
+  /* each fact's label sits above it, so values use the full width; the two phone rows keep label and number on one line */
+  .footer-row { grid-template-columns: minmax(0, 1fr); padding-block: 4px; }
+  .footer-row-tel { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; } /* the number drops below its label when large text needs the room */
+  .footer-row-tel .footer-row-k { flex: 0 1 9em; min-width: 0; }
+  .footer-tels { margin-block: -6px; }
 }
 @media (min-width: 640px) {
+  .footer-direct { display: none; } /* the booking group shows the direct line beside "Book online" */
+  .footer-direct + .footer-row { border-top: 0; }
   .footer-actions { grid-template-columns: auto auto auto; justify-content: start; }
   .footer-act-book { grid-column: auto; }
   .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap); }

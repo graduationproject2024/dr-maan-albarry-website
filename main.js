@@ -2107,6 +2107,8 @@ function renderProcedurePage(p) {
 //   2. the site's published pages (one link to the procedures overview, not every procedure) and the verified contact,
 //      hours and location
 //   3. the medical notices, copyright, official profiles and (for returning visitors only) the preferences reset.
+// Phones (< 640 px) keep only "Book online" in tier 1 (the sticky booking bar has call and WhatsApp); the clinic's direct
+// number is then a tel: link in the contact block (.footer-direct, hidden from 640 px where the booking group shows it).
 // Every value comes from doctor-data.js; every page link comes from the section registry. Pure HTML: works prerendered.
 function renderFooter() {
   const NEW_TAB = `<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>`;
@@ -2143,7 +2145,9 @@ function renderFooter() {
         </nav>
         <div class="footer-col footer-contact">
           <h3>${tr('التواصل والموقع', 'Contact & location')}</h3>
-          <p class="footer-row"><span class="footer-row-k">${tr('مركز اتصال مغربي', 'Magrabi contact center')}</span>
+          <p class="footer-row footer-row-tel footer-direct"><span class="footer-row-k">${tr('عيادة د. معن · اتصال وواتساب', 'Dr. Maan’s clinic · calls & WhatsApp')}</span>
+            <span class="footer-tels"><a href="tel:${cd.tel}" data-cta="call"><bdi dir="ltr">${cd.display}</bdi></a></span></p>
+          <p class="footer-row footer-row-tel"><span class="footer-row-k">${tr('مركز اتصال مغربي', 'Magrabi contact center')}</span>
             <span class="footer-tels"><a href="tel:${C.callCenter.tel}" data-cta="call"><bdi dir="ltr">${C.callCenter.display}</bdi></a><span aria-hidden="true">·</span><a href="tel:${C.callCenterShort.tel}" data-cta="call"><bdi dir="ltr">${C.callCenterShort.display}</bdi></a></span></p>
           <p class="footer-row"><span class="footer-row-k">${tr('مواعيد العيادة', 'Clinic hours')}</span><span>${L(D.clinic.workingHours)}</span></p>
           <div class="footer-row"><span class="footer-row-k">${tr('الموقع', 'Location')}</span>

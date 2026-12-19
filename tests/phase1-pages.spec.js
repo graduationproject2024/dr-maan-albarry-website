@@ -251,11 +251,16 @@ test.describe('Restored content is on its destination page (content preservation
         await page.goto(at);
         const f = page.locator('.site-footer');
         await expect(f).toHaveCount(1);
-        // booking CTA first, with the clinic's direct line and WhatsApp beside it
+        // booking CTA first. On phones the call / WhatsApp pair is left to the sticky booking bar (owner, 2026-12-19); the
+        // clinic's direct number stays visible as a plain tel: link in the contact block, so it works without JavaScript
         const book = f.locator('.footer-book [data-cta="book"]');
         await expect(book).toHaveAttribute('href', C.bookingUrl);
         await expect(book).toBeVisible();
-        await expect(f.locator(`.footer-book a[href="tel:${C.clinicDirect.tel}"]`)).toContainText(C.clinicDirect.display);
+        await expect(f.locator('.footer-book .footer-act-call')).toBeHidden();
+        await expect(f.locator('.footer-book .footer-act-wa')).toBeHidden();
+        const direct = f.locator(`.footer-contact a[href="tel:${C.clinicDirect.tel}"]`);
+        await expect(direct).toBeVisible();
+        await expect(direct).toContainText(C.clinicDirect.display);
         expect(await f.locator('.footer-book [data-cta="whatsapp"]').getAttribute('href')).toContain(`https://wa.me/${C.whatsapp.number}?text=`);
         // verified contact: both Magrabi numbers, hours, location and directions
         for (const t of [C.callCenter, C.callCenterShort]) await expect(f.locator(`a[href="tel:${t.tel}"]`)).toContainText(t.display);
@@ -289,6 +294,26 @@ test.describe('Restored content is on its destination page (content preservation
       await page.goto(`/${pathFor(lang, null, 'procedures')}`);
       for (const p of PROCEDURES) expect(await page.locator(`main a[href$="${pathFor(lang, p.slug)}"]`).count(), p.slug).toBeGreaterThan(0);
       await ctx.close();
+    });
+
+    // Owner, 2026-12-19: the phone footer must be no longer than the footer it replaced (measured at 390 px on c2a2ad1:
+    // 1162 px Arabic, 1371 px English, including the strip kept clear for the booking bar). Desktop keeps its booking group.
+    test(`footer (${lang}) at 390 px is no taller than the old one; at 1440 px the call and WhatsApp buttons are back`, async ({ page }) => {
+      const at = lang === 'en' ? '/en/' : '/';
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(at);
+      await expect(page.locator('html')).not.toHaveClass(/first-load/);
+      const f = page.locator('.site-footer');
+      await f.scrollIntoViewIfNeeded();
+      const h = await f.evaluate(el => el.getBoundingClientRect().height);
+      expect(h).toBeLessThanOrEqual({ ar: 1162, en: 1371 }[lang]);
+      await expect(f.locator('.footer-act-call')).toBeHidden();
+      await expect(f.locator(`.footer-contact a[href="tel:${DOCTOR.contact.clinicDirect.tel}"]`)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(f.locator('.footer-act-call')).toBeVisible();
+      await expect(f.locator('.footer-act-wa')).toBeVisible();
+      await expect(f.locator('.footer-direct')).toBeHidden(); // shown once only: beside "Book online"
     });
   }
 
