@@ -236,6 +236,62 @@ test.describe('Restored content is on its destination page (content preservation
     }
   });
 
+  // The footer (owner feedback 2026-12-17: compact, clear hierarchy). Read from the prerendered HTML with JavaScript off, so the
+  // footer a visitor gets before any script runs is the one checked.
+  for (const lang of ['ar', 'en']) {
+    test(`footer (${lang}, no JavaScript): booking CTA, verified contact, every link resolves, no procedure list, disclaimer, 320 px`, async ({ browser }) => {
+      const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+      const page = await ctx.newPage();
+      const C = DOCTOR.contact;
+      const routes = new Set(PAGES.filter(p => p.lang === lang).map(p => `/${p.path}`));
+      const external = new Set([C.bookingUrl, DOCTOR.clinic.mapUrl, DOCTOR.social.instagram, DOCTOR.social.twitter, DOCTOR.social.youtube, DOCTOR.social.magrabiProfile, DOCTOR.social.taibahProfile]);
+      const tels = new Set([C.clinicDirect.tel, C.callCenter.tel, C.callCenterShort.tel].map(t => `tel:${t}`));
+      for (const start of ['', 'about/', 'procedures/icl/', 'clinic/']) {
+        const at = lang === 'en' ? `/en/${start}` : `/${start}`;
+        await page.goto(at);
+        const f = page.locator('.site-footer');
+        await expect(f).toHaveCount(1);
+        // booking CTA first, with the clinic's direct line and WhatsApp beside it
+        const book = f.locator('.footer-book [data-cta="book"]');
+        await expect(book).toHaveAttribute('href', C.bookingUrl);
+        await expect(book).toBeVisible();
+        await expect(f.locator(`.footer-book a[href="tel:${C.clinicDirect.tel}"]`)).toContainText(C.clinicDirect.display);
+        expect(await f.locator('.footer-book [data-cta="whatsapp"]').getAttribute('href')).toContain(`https://wa.me/${C.whatsapp.number}?text=`);
+        // verified contact: both Magrabi numbers, hours, location and directions
+        for (const t of [C.callCenter, C.callCenterShort]) await expect(f.locator(`a[href="tel:${t.tel}"]`)).toContainText(t.display);
+        await expect(f.locator('.footer-contact')).toContainText(DOCTOR.clinic.workingHours[lang]);
+        await expect(f.locator('.footer-contact')).toContainText(DOCTOR.clinic.address[lang]);
+        await expect(f.locator(`.footer-contact a[href="${DOCTOR.clinic.mapUrl}"]`)).toHaveCount(1);
+        // every link is a real page of this site in this language, an approved external address, a tel: or the WhatsApp link
+        const links = await f.locator('a').evaluateAll(xs => xs.map(a => ({ raw: a.getAttribute('href'), abs: a.href, origin: new URL(a.href).origin === location.origin, path: new URL(a.href).pathname, blank: a.target === '_blank', rel: a.rel })));
+        expect(links.length).toBeGreaterThan(10);
+        for (const l of links) {
+          if (l.raw.startsWith('tel:')) expect(tels, l.raw).toContain(l.raw);
+          else if (l.origin) expect(routes, `${at}: ${l.raw}`).toContain(l.path);
+          else if (l.raw.startsWith('https://wa.me/')) expect(l.raw.startsWith(`https://wa.me/${C.whatsapp.number}?text=`)).toBe(true);
+          else expect(external, l.raw).toContain(l.raw);
+          if (!l.origin && !l.raw.startsWith('tel:')) { expect(l.blank, l.raw).toBe(true); expect(l.rel, l.raw).toContain('noopener'); }
+        }
+        // essential navigation: home and every published section once; one link to the procedures overview, no procedure list
+        const internal = links.filter(l => l.origin).map(l => l.path);
+        expect(new Set(internal)).toEqual(new Set([`/${pathFor(lang, null, 'home')}`.replace(/\/\/$/, '/'), ...SECTION_PAGES.map(s => `/${pathFor(lang, null, s.key)}`)]));
+        expect(internal.filter(p => /\/procedures\/[a-z-]+\/$/.test(p))).toEqual([]);
+        expect(internal).toContain(`/${pathFor(lang, null, 'procedures')}`);
+        expect(internal).toContain(`/${pathFor(lang, null, 'education')}`);
+        expect(internal).toContain(`/${pathFor(lang, null, 'research')}`);
+        // the medical disclaimer, whole; copyright
+        await expect(f.locator('.footer-disclaimer').first()).toContainText(DISCLAIMER[lang]);
+        await expect(f.locator('.footer-bottom')).toContainText('©');
+        // no sideways scroll at 320 px
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      }
+      // the procedure pages the footer no longer lists stay one step away: the overview links every one of them
+      await page.goto(`/${pathFor(lang, null, 'procedures')}`);
+      for (const p of PROCEDURES) expect(await page.locator(`main a[href$="${pathFor(lang, p.slug)}"]`).count(), p.slug).toBeGreaterThan(0);
+      await ctx.close();
+    });
+  }
+
   test('cataract page shows the post-operative photograph; lens pages link to the Lens Lab', async ({ page }) => {
     await page.goto('/procedures/cataract-surgery/');
     const img = page.locator('#p-recovery .proc-photo img');

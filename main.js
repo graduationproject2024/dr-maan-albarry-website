@@ -2102,38 +2102,52 @@ function renderProcedurePage(p) {
 }
 
 // --- FOOTER ---
+// One compact block in three tiers (owner feedback 2026-12-17: the old footer was crowded and long):
+//   1. who and how to book: short name, specialty, social channels; online booking + the clinic's direct line and WhatsApp
+//   2. the site's published pages (one link to the procedures overview, not every procedure) and the verified contact,
+//      hours and location
+//   3. the medical notices, copyright, official profiles and (for returning visitors only) the preferences reset.
+// Every value comes from doctor-data.js; every page link comes from the section registry. Pure HTML: works prerendered.
 function renderFooter() {
+  const NEW_TAB = `<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>`;
+  const cd = C.clinicDirect;
   return `
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid">
+      <div class="footer-top">
         <div class="footer-brand">
-          <p class="footer-name">${L(D.identity.name)}</p>
-          <p class="footer-title">${L(D.identity.title)}</p>
-          <p class="footer-place">${L(D.clinic.name)} · ${L(D.clinic.address)}</p>
-          <div class="social-row">
+          <p class="footer-name">${L(D.identity.shortName)}</p>
+          <p class="footer-title">${L(D.identity.title).split(' (')[0]}<span aria-hidden="true"> · </span>${L(D.identity.specialty)}</p>
+          <div class="social-row footer-social" role="group" aria-label="${tr('حسابات د. معن', 'Dr. Maan’s channels')}">
             <a href="${D.social.instagram}" ${EXT} class="icon-btn" aria-label="Instagram">${glyph('instagram')}</a>
             <a href="${D.social.twitter}" ${EXT} class="icon-btn" aria-label="X (Twitter)">${glyph('x', 16)}</a>
             <a href="${D.social.youtube}" ${EXT} class="icon-btn" aria-label="YouTube">${glyph('youtube')}</a>
-            <a href="${getWhatsAppUrl()}" ${EXT} class="icon-btn" aria-label="WhatsApp" data-cta="whatsapp">${glyph('whatsapp')}</a>
           </div>
         </div>
-        <nav class="footer-col" aria-label="${tr('صفحات الموقع', 'Site pages')}">
-          <h3>${tr('الموقع', 'Site')}</h3>
+        <div class="footer-book" role="group" aria-labelledby="footer-book-title">
+          <p class="footer-k" id="footer-book-title">${tr('احجز موعدك مع د. معن', 'Book an appointment with Dr. Maan')}</p>
+          <div class="footer-actions">
+            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary footer-act-book" data-cta="book">${icon('calendar', 18)}<span class="btn-label">${tr('الحجز الإلكتروني', 'Book online')}</span>${NEW_TAB}</a>
+            <a href="tel:${cd.tel}" class="btn btn-quiet footer-act-call" data-cta="call" aria-label="${tr(`اتصال بعيادة د. معن ${cd.display}`, `Call Dr. Maan’s clinic ${cd.display}`)}">${icon('phone', 18)}<bdi dir="ltr">${cd.display}</bdi></a>
+            <a href="${getWhatsAppUrl()}" ${EXT} class="btn btn-whatsapp footer-act-wa" data-cta="whatsapp" aria-label="${tr('واتساب عيادة د. معن (يفتح في نافذة جديدة)', 'WhatsApp Dr. Maan’s clinic (opens in a new tab)')}">${glyph('whatsapp', 18)}<span>${tr('واتساب', 'WhatsApp')}</span></a>
+          </div>
+          <p class="footer-note">${tr('الخط المباشر لعيادة د. معن · اتصال وواتساب', 'Dr. Maan’s direct clinic line · calls and WhatsApp')}</p>
+        </div>
+      </div>
+
+      <div class="footer-grid">
+        <nav class="footer-col footer-nav" aria-label="${tr('صفحات الموقع', 'Site pages')}">
+          <h3>${tr('صفحات الموقع', 'Site pages')}</h3>
           <a href="${pageHref()}" data-nav>${tr('الرئيسية', 'Home')}</a>
           ${footerNav().map(s => `<a href="${P(s.id)}" data-nav>${L(s.title)}</a>`).join('')}
         </nav>
-        <nav class="footer-col footer-procs" aria-label="${tr('الإجراءات', 'Procedures')}">
-          <h3>${tr('الإجراءات', 'Procedures')}</h3>
-          ${PROCEDURES.map(p => `<a href="${pageHref(currentLang, p.slug)}" data-nav>${L(p.name)}</a>`).join('')}
-        </nav>
-        <div class="footer-col">
-          <h3>${tr('التواصل', 'Contact')}</h3>
-          <a href="tel:${C.clinicDirect.tel}" data-cta="call">${tr('عيادة الدكتور: ', 'Clinic line: ')}<bdi dir="ltr">${C.clinicDirect.display}</bdi></a>
-          <a href="tel:${C.callCenter.tel}" data-cta="call">${tr('مركز اتصال مغربي: ', 'Magrabi contact center: ')}<bdi dir="ltr">${C.callCenter.display}</bdi></a>
-          <a href="${C.bookingUrl}" ${EXT}>${tr('بوابة الحجز الإلكتروني', 'Online booking')}</a>
-          <a href="${D.clinic.mapUrl}" ${EXT}>${tr('مغربي طريق المطار (خرائط جوجل)', 'Airport Road, Madinah (Maps)')}</a>
-          <p class="footer-hours">${L(D.clinic.workingHours)}</p>
+        <div class="footer-col footer-contact">
+          <h3>${tr('التواصل والموقع', 'Contact & location')}</h3>
+          <p class="footer-row"><span class="footer-row-k">${tr('مركز اتصال مغربي', 'Magrabi contact center')}</span>
+            <span class="footer-tels"><a href="tel:${C.callCenter.tel}" data-cta="call"><bdi dir="ltr">${C.callCenter.display}</bdi></a><span aria-hidden="true">·</span><a href="tel:${C.callCenterShort.tel}" data-cta="call"><bdi dir="ltr">${C.callCenterShort.display}</bdi></a></span></p>
+          <p class="footer-row"><span class="footer-row-k">${tr('مواعيد العيادة', 'Clinic hours')}</span><span>${L(D.clinic.workingHours)}</span></p>
+          <div class="footer-row"><span class="footer-row-k">${tr('الموقع', 'Location')}</span>
+            <span class="footer-place">${L(D.clinic.name)}<br>${L(D.clinic.address)}<a href="${D.clinic.mapUrl}" ${EXT} class="footer-map">${icon('pin', 18)}<span>${tr('الاتجاهات على خرائط جوجل', 'Directions on Google Maps')}</span>${icon('external', 14)}${NEW_TAB}</a></span></div>
         </div>
       </div>
 
@@ -2147,7 +2161,6 @@ function renderFooter() {
         <p class="footer-links">
           <a href="${D.social.magrabiProfile}" ${EXT}>${tr('الملف الطبي في مغربي', 'Magrabi profile')}</a>
           <a href="${D.social.taibahProfile}" ${EXT}>${tr('ملف جامعة طيبة', 'Taibah University profile')}</a>
-          <a href="${D.clinic.mapUrl}" ${EXT}>Google Maps</a>
         </p>
       </div>
     </div>
