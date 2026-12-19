@@ -101,10 +101,16 @@ for (const [w, h] of MOBILE) {
           await page.goto(lang === 'en' ? '/en/lens-lab/' : '/lens-lab/'); // the full simulator lives on the Lens Lab page (Phase 1)
           await page.locator('#simulator-host').scrollIntoViewIfNeeded();
           await expect(page.locator('#simulator-host .vsim-viewport')).toBeVisible({ timeout: 20_000 });
-          await page.locator('#simulator-host .vsim-more').click(); // toric and cataract live in More settings since the workbench rebuild
-          for (const lens of ['edof', 'trifocal', 'monofocal', 'enhanced', 'multifocal', 'cataract']) { // toric is a switch on any design since 2026-11-23
-            await page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"] + label`).click();
-            await expect(page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"]`)).toBeChecked();
+          await page.locator('#simulator-host .vsim-more').click(); // the distance slider below lives in More settings
+          // Lens Lab V4: every design is in the lens row; the cataract view is the separate "Before surgery" button
+          for (const lens of ['edof', 'trifocal', 'monofocal', 'enhanced', 'multifocal', 'cataract']) {
+            if (lens === 'cataract') {
+              await page.locator('#simulator-host .vsim-bench-actions [data-ref="before"]').click();
+              await expect(page.locator('#simulator-host .vsim-bench-actions [data-ref="before"]')).toHaveAttribute('aria-pressed', 'true');
+            } else {
+              await page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"] + label`).click();
+              await expect(page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"]`)).toBeChecked();
+            }
             // one synchronous snapshot: view and tag measured in the same frame
             const { view, tag } = await page.evaluate(() => {
               const r = el => { const b = el.getBoundingClientRect(); return { x: b.x, right: b.right, y: b.y, bottom: b.bottom, w: b.width, h: b.height }; };

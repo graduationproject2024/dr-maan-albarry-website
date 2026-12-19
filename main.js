@@ -1349,7 +1349,9 @@ const VSIM_LOAD_TIMEOUT_MS = 20000;
 // entry (replaceState), so Back still leaves the page. Keep in step with src/vision-sim/optics/params.js.
 const VSIM_STORE = 'lens-lab-choice';
 const VSIM_LENSES = ['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric', 'cataract'];
-const VSIM_SIMPLE_LENSES = ['monofocal', 'enhanced', 'edof', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric'];
+// every design and toric version in the lens row is remembered (Lens Lab V4: the multifocal joined it); the before-surgery
+// (cataract) view is a comparison, not a choice of lens, so it is shared by address only
+const VSIM_SIMPLE_LENSES = ['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric'];
 const VSIM_DIST = { near: 0.4, screen: 0.5, intermediate: 0.65, far: 6 }; // screen = 50 cm (2026-11-26, src/vision-sim/presets.js)
 const VSIM_LIGHT = { day: 'day', dim: 'dusk', night: 'night' };
 const VSIM_DEFAULT = { lens: 'monofocal', dist: 'far', light: 'day' };

@@ -25,7 +25,8 @@ const lensGroup = (page, name = 'Lens') => page.getByRole('group', { name, exact
 const pick = (group, text) => group.getByText(text, { exact: true }).click();
 // Since the workbench rebuild the essential controls are always shown; everything else sits in More settings.
 const openMore = (page) => page.locator('.vsim-more').click();
-const otherLenses = (page) => lensGroup(page, 'Other lens types');
+// Lens Lab V4 (2026-12-17): every design is in the lens row; the cataract view is the separate "Before surgery" button
+const beforeSurgery = (page) => page.getByRole('button', { name: 'Before surgery (cataract)' });
 // A distance preset brings a closer view of that object (lens-lab-distance.spec.js); this goes back to the whole scene.
 const wholeScene = (page) => page.locator('.vsim-whole').click();
 // Eye settings and the model values are folded groups inside More settings.
@@ -107,8 +108,10 @@ test.describe('vision simulator — desktop', () => {
     await wholeScene(page);
     await pick(lensGroup(page), 'Monofocal');
     const monoSign = await sample(page, SIGN);
-    await openMore(page);
-    await pick(otherLenses(page), 'Cataract');
+    await expect(page.locator('.vsim-adv')).toBeHidden(); // no need for More settings
+    await beforeSurgery(page).click();
+    expect((await S(page)).lens).toBe('cataract');
+    await expect(beforeSurgery(page)).toHaveAttribute('aria-pressed', 'true');
     const catSign = await sample(page, SIGN);
     expect(catSign.edgeEnergy).toBeLessThan(monoSign.edgeEnergy);
     expect((await S(page)).subject).toBe('distance');
@@ -153,8 +156,9 @@ test.describe('vision simulator — desktop', () => {
     const g = lensGroup(page);
     await openMore(page);
     const before = await C(page);
-    const order = ['EDOF', 'Trifocal', 'Enhanced', 'Cataract', 'Monofocal']; // toric is a switch (2026-11-23); enhanced is in the simple row (2026-11-30)
-    for (let i = 0; i < 25; i++) await (order[i % 5] === 'Cataract' ? otherLenses(page) : g).getByText(order[i % 5], { exact: true }).click({ delay: 0 });
+    // every design is in the lens row (Lens Lab V4); the before-surgery view is its own button
+    const order = ['EDOF', 'Trifocal', 'Enhanced', 'Multifocal', 'Before', 'Monofocal'];
+    for (let i = 0; i < 30; i++) await (order[i % 6] === 'Before' ? beforeSurgery(page) : g.getByText(order[i % 6], { exact: true })).click({ delay: 0 });
     await page.evaluate(() => { for (const l of ['edof', 'trifocal', 'toric', 'cataract', 'monofocal', 'trifocal']) window.__vsim.setLens(l); });
     const s = await S(page);
     expect(s.lens).toBe('trifocal');
@@ -280,8 +284,8 @@ test.describe('vision simulator — desktop', () => {
 
   test('multifocal (two-focus) lens is available and differs from trifocal at the laptop', async ({ page }) => {
     await open(page, 'lang=en&d=0.66');
-    await openMore(page);
-    await pick(otherLenses(page), 'Multifocal');
+    await expect(page.locator('.vsim-adv')).toBeHidden(); // in the lens row since Lens Lab V4
+    await pick(lensGroup(page), 'Multifocal');
     const s = await S(page);
     expect(s.lens).toBe('multifocal');
     const tri = await page.evaluate(() => { window.__vsim.setLens('trifocal'); return window.__vsim.getState().optics.A.layers.intermediate.sharpness; });
@@ -619,7 +623,7 @@ test.describe('vision simulator — realistic scene', () => {
 for (const [w, h] of [[360, 800], [390, 844], [844, 390]]) {
   test.describe(`vision simulator — scene controls ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-    test('the four designs, the distances and the tour button are all usable with the picture, each ≥ 44 px', async ({ page }) => {
+    test('the five designs, the Toric switch, the distances and the tour button are all usable with the picture, each ≥ 44 px', async ({ page }) => {
       await open(page);
       await page.locator('.vsim-bench').evaluate((b) => b.scrollIntoView({ block: 'start' }));
       const r = await page.evaluate(() => {
@@ -640,7 +644,7 @@ for (const [w, h] of [[360, 800], [390, 844], [844, 390]]) {
         expect(b.left, `${name} row left inside the viewport`).toBeGreaterThanOrEqual(-0.5);
         expect(b.right, `${name} row right inside the viewport`).toBeLessThanOrEqual(r.vw + 0.5);
       }
-      expect(r.lens).toHaveLength(4);
+      expect(r.lens, 'five designs and the Toric switch (Lens Lab V4)').toHaveLength(6);
       for (const b of [...r.lens, ...r.dist, r.tour]) { expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(43.5); }
       // the tour button sits on the picture
       expect(r.tour.top).toBeGreaterThanOrEqual(r.view.top - 0.5);
