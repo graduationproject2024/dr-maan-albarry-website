@@ -2771,7 +2771,7 @@ function renderGalleryPage() {
       after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
     <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
-      ${noJs('.gal-tools, .gal-cols, .gal-reset')}
+      ${noJs('.gal-desk, .gal-reset')}<noscript><style>.gal-item .gal-text { display: block !important; }</style></noscript>
       <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
     ${renderClosing('gallery')}`;
