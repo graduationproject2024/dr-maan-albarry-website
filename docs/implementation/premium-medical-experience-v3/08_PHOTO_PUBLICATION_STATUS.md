@@ -41,6 +41,8 @@ Derivatives: `public/images/gallery/photo-NN-480.webp` and `-960.webp` (WebP qua
 | Held for the owner | U29 | dark selfie; event not shown |
 | Held for the owner | U32 | good photo, but no event is visible and the people cannot be confirmed |
 
+> **Note 2026-12-17.** Current code count: **30 published** (`publishedPhotos()`: 23 conferences, 7 meetings; operating room 0). Photos 16 and 17: the owner stated in chat on 2026-12-17 that the patient agreed to publication with captions that name the patient and the treatment. Derivatives (`photo-16/17-480/960.webp`, metadata-free) were prepared outside the repository (private staging, not committed). They stay unpublished until the bilingual captions and alt text are supplied; the row above is kept as the record of 2026-12-08.
+
 ## Owner to confirm (does not block publication of the 12)
 
 1. That the speaker or group in photo-21, 24, 25, 27, 29, 30, 31 and 32 includes Dr. Maan. Alt texts stay neutral until then; captions 25 and 31 say only "From the … EPOMEC" and the title of 30 no longer says "Speaking" (2026-12-08). Captions 21, 24, 30 and 32 also say only "From …" (2026-12-08). Caption 27 reuses the owner's caption of the same session.
