@@ -647,9 +647,9 @@ function renderExpertise() {
 // 04 (continued) — the professional journey (owner feedback 2026-12-06: one editorial system, not three thin columns).
 // Gallery: the featured photograph, a two-photo mosaic and its full caption. Research: one featured verified publication
 // (journal, year, field) and the next newest verified records, never truncated. Videos: the featured video with a
-// home-safe preview (no surgical field on the home page), supporting videos (a typographic plate where the preview shows
-// surgery), the library and the channel. No iframe; every image is lazy with its size reserved. A section that is not
-// published leaves its part out.
+// home-visible preview, supporting videos (a typographic plate where the preview shows surgery and has no home-page consent
+// record: src/professional/videos.js), the library and the channel. Every video keeps its visible surgical-footage label.
+// No iframe; every image is lazy with its size reserved. A section that is not published leaves its part out.
 const PLAY_DISC = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="31" class="pd-bg"/><path d="M26 21.5v21l17-10.5z" class="pd-fg"/></svg>';
 const YT_NOTE = () => `<span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span>`;
 const videoNo = v => `V.${v.id.slice(1)}`;
@@ -699,7 +699,7 @@ function renderJourneyTeasers() {
   }
   if (sectionPage('videos')) {
     const { featured: fv, supporting } = homeVideos(2);
-    const media = (v, cls = '') => `${v.homeSafe ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
+    const media = (v, cls = '') => `${v.homeVisible ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
     if (fv) row.push(`
         <section class="jr jr-videos pb-vid" aria-labelledby="jr-videos-title">
           ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`مكتبة الفيديوهات (${publishedVideos().length})`, `Video library (${publishedVideos().length})`))}
@@ -710,7 +710,7 @@ function renderJourneyTeasers() {
             <span class="pb-vid-text">${esc(L(fv.summary))}</span>
             <span class="pb-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span>${icon('external', 14)}</span>${YT_NOTE()}
           </a>
-          <ul class="jr-list pb-vid-list">${supporting.map(v => `<li><a href="${v.url}" ${EXT} class="jr-video pb-vid-row" data-video="${v.id}"><span class="pb-vid-thumb">${media(v, 'is-sm')}</span><span class="jr-text pb-vid-name">${esc(L(v.title))}</span>${YT_NOTE()}</a></li>`).join('')}</ul>
+          <ul class="jr-list pb-vid-list">${supporting.map(v => `<li><a href="${v.url}" ${EXT} class="jr-video pb-vid-row" data-video="${v.id}"><span class="pb-vid-thumb">${media(v, 'is-sm')}</span><span class="pb-vid-row-body"><span class="pb-vid-k"><bdi dir="ltr">${videoNo(v)}</bdi><span aria-hidden="true"> · </span>${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span><span class="jr-text pb-vid-name">${esc(L(v.title))}</span></span>${YT_NOTE()}</a></li>`).join('')}</ul>
           <p class="pb-vid-channel"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="link-quiet">${glyph('youtube', 16)}<span>${tr('قناة د. معن على يوتيوب', 'Dr. Maan’s YouTube channel')}</span>${icon('external', 14)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
         </section>`);
   }

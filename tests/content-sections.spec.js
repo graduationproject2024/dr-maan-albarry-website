@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galleryCategoriesInUse, GALLERY_HIGHLIGHTS, isLandscape, galleryYears, galleryCollections } from '../src/professional/gallery.js';
 import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch, featuredResearch, researchIdentifiers, researchLocator, researchStatus, pubmedUrl, doiUrl, isLeadAuthor } from '../src/professional/research.js';
-import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL, libraryVideos, homeVideos, VIDEO_FEATURED } from '../src/professional/videos.js';
+import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL, libraryVideos, homeVideos, VIDEO_FEATURED, isHomeVisible, consentAllowsHome } from '../src/professional/videos.js';
 import { SECTIONS, UNPUBLISHED, validateSections, headerNav, drawerNav, footerNav } from '../section-registry.js';
 import { createRouting, pathFor, breadcrumbFor, pageMeta } from '../site-routes.js';
 
@@ -193,14 +193,36 @@ test.describe('manifests', () => {
     // held claims stay out of the public text
     const text = JSON.stringify(VIDEOS);
     expect(text).not.toMatch(/2014|ESCRS|الأولى من نوعها|best surgical/i);
-    // the library leads with the featured video; the home page shows only reviewed, home-safe previews
+    // the library leads with the featured video; the home page shows only home-safe previews or previews with a home consent record
     expect(libraryVideos()[0].id).toBe(VIDEO_FEATURED);
     expect(libraryVideos().map((v) => v.id).sort()).toEqual(VIDEOS.map((v) => v.id).sort());
-    expect(VIDEOS.filter((v) => v.homeSafe).map((v) => v.id)).toEqual(['V02', 'V05']); // reviewed 2026-12-06: no surgical field
+    expect(VIDEOS.filter((v) => v.homeSafe).map((v) => v.id)).toEqual(['V02', 'V05']); // reviewed 2026-12-06: no surgical field (unchanged)
+    expect(VIDEOS.filter((v) => v.homeVisible).map((v) => v.id)).toEqual(['V01', 'V02', 'V05']); // V01 by its consent record (owner, 2026-12-17)
+    expect(VIDEOS.filter((v) => v.consent).map((v) => v.id)).toEqual(['V01']);
     const home = homeVideos(2);
-    expect(home.featured.homeSafe).toBe(true);
+    expect(home.featured.homeVisible).toBe(true);
     expect(home.supporting.map((v) => v.id)).not.toContain(home.featured.id);
-    expect(VIDEOS.find((v) => v.id === 'V03').homeSafe).toBe(false);
+    expect(VIDEOS.find((v) => v.id === 'V03').homeVisible).toBe(false);
+  });
+
+  test('videos: V01 reaches the home page only through its consent record; a surgical preview without one stays a plate', () => {
+    const v01 = VIDEOS.find((v) => v.id === 'V01');
+    expect(v01.surgical).toBe(true);
+    expect(v01.homeSafe).toBe(false); // not an engineering "no surgical field" assessment: the preview shows the operated eye
+    expect(v01.consent).toEqual({ scope: 'thumbnail: home + library', source: 'Owner in chat, 2026-12-17: patient agreed to publication of the requested thumbnail', documentReference: null });
+    expect(consentAllowsHome(v01.consent)).toBe(true);
+    expect(v01.homeVisible).toBe(true);
+    // the same record without its consent (or with a consent that does not name the home page) is not home-visible
+    expect(isHomeVisible({ ...v01, consent: null })).toBe(false);
+    expect(isHomeVisible({ ...v01, consent: { scope: 'thumbnail: library', source: 'x', documentReference: null } })).toBe(false);
+    expect(isHomeVisible({ ...v01, consent: { scope: 'thumbnail: home + library', source: '', documentReference: null } })).toBe(false);
+    expect(isHomeVisible({ ...v01, thumb: null })).toBe(false); // no local image, nothing to show
+    // every other surgical preview (no homeSafe assessment, no consent) still gets the plate
+    for (const v of VIDEOS.filter((x) => !x.homeSafe && x.id !== 'V01')) { expect(v.consent, v.id).toBeNull(); expect(v.homeVisible, v.id).toBe(false); }
+    expect(VIDEOS.find((v) => v.id === 'V04').thumb).toBeTruthy(); // V04 has a local preview, but it stays off the home page
+    // home selection: V01 is shown, and only home-visible records are offered before the others
+    const { featured, supporting } = homeVideos(2);
+    expect([featured.id, ...supporting.map((v) => v.id)]).toEqual(['V05', 'V01', 'V02']);
   });
 
   test('registry: the three sections are published; a gallery without approved photos would leave every list', () => {
@@ -732,6 +754,23 @@ test.describe('video library', () => {
 });
 
 test.describe('home page professional band (UI v3)', () => {
+  test('a surgical preview whose consent record is withdrawn renders the typographic plate on the home page', async ({ page }) => {
+    // The shipped bundle with V01's consent scope narrowed to the library: the client render must fall back to the plate.
+    await page.route(/\/assets\/.*\.js$/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.text();
+      route.fulfill({ response: res, body: body.replaceAll('thumbnail: home + library', 'thumbnail: library') });
+    });
+    await page.goto('/');
+    await page.evaluate(() => window.toggleLang()); // a client-side render of the home page from the (altered) data
+    await expect(page).toHaveURL(/\/en\/$/);
+    const row = page.locator('#profile .pb-vid a.jr-video[data-video="V01"]');
+    await expect(row.locator('.pb-plate')).toHaveCount(1);
+    await expect(row.locator('img')).toHaveCount(0);
+    await expect(row.locator('.pb-vid-k')).toContainText('Contains surgical footage');
+    await expect(page.locator('#profile .pb-vid a.jr-video[data-video="V05"] img')).toHaveCount(1); // home-safe previews are unaffected
+  });
+
   test('one band in chapter 04: featured photo and mosaic, featured verified publication, featured home-safe video, all linked', async ({ page }) => {
     for (const lang of LANGS) {
       await page.goto(lang === 'en' ? '/en/' : '/');
@@ -753,7 +792,7 @@ test.describe('home page professional band (UI v3)', () => {
       expect(await j.locator('.pb-res-name').allInnerTexts()).toEqual(next.map((r) => r.topic[lang]));
       await expect(j.locator('.pb-res-stats dd').nth(0)).toHaveText(String(RESEARCH.length));
       await expect(j.locator('.pb-res-stats dd').nth(1)).toHaveText(String(verifiedResearch().length));
-      // videos: canonical links in a new tab; images only for reviewed home-safe previews (no surgical field), plates otherwise
+      // videos: canonical links in a new tab; images only for home-visible previews (home-safe or home consent), plates otherwise
       const { featured, supporting } = homeVideos(2);
       const vids = await j.locator('.pb-vid a.jr-video').evaluateAll((xs) => xs.map((a) => ({ id: a.dataset.video, href: a.getAttribute('href'), target: a.target, rel: a.rel, img: a.querySelector('img') && a.querySelector('img').getAttribute('src') })));
       expect(vids.map((v) => v.id)).toEqual([featured.id, ...supporting.map((v) => v.id)]);
@@ -763,7 +802,9 @@ test.describe('home page professional band (UI v3)', () => {
         expect(v.target).toBe('_blank');
         expect(v.rel).toContain('noopener');
         expect(v.rel).toContain('noreferrer');
-        expect(v.img, v.id).toBe(rec.homeSafe ? rec.thumb : null);
+        expect(v.img, v.id).toBe(rec.homeVisible ? rec.thumb : null);
+        expect(await j.locator(`a.jr-video[data-video="${v.id}"] .pb-plate`).count(), v.id).toBe(rec.homeVisible ? 0 : 1);
+        await expect(j.locator(`a.jr-video[data-video="${v.id}"] .pb-vid-k`), v.id).toContainText(lang === 'en' ? 'Contains surgical footage' : 'يحتوي على لقطات جراحية');
       }
       await expect(j.locator('.pb-vid-feat')).toContainText(lang === 'en' ? 'Contains surgical footage' : 'يحتوي على لقطات جراحية');
       await expect(j.locator('.pb-vid-channel a')).toHaveAttribute('href', YOUTUBE_CHANNEL);
