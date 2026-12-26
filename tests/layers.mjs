@@ -29,6 +29,7 @@ export const GPU_SPECS = [
   'surgical-instruments.spec.js', // surgery-v3: instruments in every stage and the instrument inspector (WebGL)
   'vision-review.spec.js',
   'vision-sim.spec.js',
+  'journey-regressions-3d.spec.js', // opens and closes the cataract 3D viewer five times
   'journeys/core-journeys.spec.js',
   'journeys/persona-c.spec.js', // persona C, D, F, premium C/F and touch gestures open the cataract 3D viewer
   'journeys/persona-d.spec.js', // (CPU-layer run 45640303933 shard 2: 12 of 13 failures were 3D step timeouts)
