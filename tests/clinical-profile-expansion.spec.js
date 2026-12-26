@@ -151,24 +151,33 @@ test.describe('lens education', () => {
     await expect(page.locator('#lab')).toContainText('اللابؤرية');
     expect(errors).toEqual([]);
   });
-  test('simulator: enhanced monofocal and a toric switch in More settings, 65 cm intermediate', async ({ page }) => {
+  test('simulator: all five designs and the Toric switch in the lens row (no More settings), 65 cm intermediate', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto('/en/lens-lab/');
     await page.locator('#simulator').scrollIntoViewIfNeeded();
-    // Since 2026-11-30 the enhanced monofocal is its own category in the simple row (monofocal, enhanced, EDOF, trifocal);
-    // toric stays a switch in More settings, and the enhanced lens is not repeated under "other lens types".
-    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(4, { timeout: 30_000 });
-    expect(await page.locator('.vsim-field-lens input[data-group="lensA"]').evaluateAll((els) => els.map((e) => e.value))).toEqual(['monofocal', 'enhanced', 'edof', 'trifocal']);
+    // Lens Lab V4 (2026-12-17): the lens row holds every focusing design the model has (standard monofocal, enhanced
+    // monofocal, EDOF, multifocal, trifocal) with the Toric switch beside them; More settings holds no lens at all.
+    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(5, { timeout: 30_000 });
+    expect(await page.locator('.vsim-field-lens input[data-group="lensA"]').evaluateAll((els) => els.map((e) => e.value))).toEqual(['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal']);
     await expect(page.locator('.vsim-field-presets')).toContainText('65 cm');
-    await page.locator('.vsim-more').click();
-    await expect(page.locator('.vsim-field-otherlens input[value="enhanced"]')).toHaveCount(0);
-    await expect(page.locator('.vsim-field-otherlens input[value="toric"]')).toHaveCount(0);
+    await expect(page.locator('.vsim-adv')).toBeHidden();
+    await expect(page.locator('.vsim-field-lens .vsim-toric')).toBeVisible(); // without opening More settings
+    await expect(page.locator('.vsim-adv input[data-group="lensA"], .vsim-adv .vsim-toric')).toHaveCount(0);
     await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
-    await page.locator('.vsim-toric').click();
+    await page.locator('.vsim-field-lens .vsim-toric').click();
     await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('edof-toric');
     await expect(page.locator('.vsim-toric-note')).toBeVisible();
     await page.locator('.vsim-field-lens label[for$="lensA-trifocal"]').click();
     await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('trifocal-toric'); // the switch stays on
+    await page.locator('.vsim-field-lens label[for$="lensA-enhanced"]').click();
+    await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('enhanced-toric');
+    // the multifocal has no toric version in the model: the switch stays visible, unavailable, with its reason
+    await page.locator('.vsim-field-lens label[for$="lensA-multifocal"]').click();
+    await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('multifocal');
+    await expect(page.locator('.vsim-field-lens [data-ref="toric"]')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('.vsim-field-lens [data-ref="toric"]')).toHaveAccessibleDescription(/multifocal/);
+    await page.locator('.vsim-field-lens label[for$="lensA-trifocal"]').click();
+    await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('lens'))).toBe('trifocal-toric');
   });
   test('optics: the enhanced monofocal sits between standard monofocal and EDOF at 65 cm; toric only helps with astigmatism', () => {
     const q = (lens, d, cyl = 0) => layerOptics({ lens, distanceM: d, pupilMm: 3, refraction: { sphereD: 0, cylD: cyl, axisDeg: 180 } }).sharpness;
@@ -278,7 +287,8 @@ test.describe('procedure simulators', () => {
 });
 
 test.describe('photo gallery', () => {
-  // 2026-11-30: 18 approved photographs were supplied, so the gallery is routed. That it stays out of every public list
+  // 2026-11-30: the first 18 approved photographs were supplied, so the gallery is routed (30 published since v3; the count
+  // comes from publishedPhotos(), never a literal). That it stays out of every public list
   // while no photo passes isPublishablePhoto() is proved with a test-only list in tests/content-sections.spec.js.
   test('is routed, linked and in the sitemap now that photographs are approved', async ({ page, request }) => {
     const sm = await (await request.get('/sitemap.xml')).text();

@@ -1,0 +1,856 @@
+{
+ "live": {
+  "commit": "a73d6fc",
+  "profile": "Chromium, phone 390x844 DPR 2, Fast 3G (1.44 Mbps down, 562 ms latency) + CPU 4x, cold cache",
+  "runs": 5,
+  "pages": [
+   {
+    "page": "home",
+    "summary": {
+     "ttfb": {
+      "median": 16,
+      "min": 13,
+      "max": 335
+     },
+     "htmlDone": {
+      "median": 822,
+      "min": 811,
+      "max": 1149
+     },
+     "fcp": {
+      "median": 2432,
+      "min": 2292,
+      "max": 3824
+     },
+     "lcp": {
+      "median": 2552,
+      "min": 2404,
+      "max": 3912
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 794,
+      "min": 743,
+      "max": 1164
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2672,
+      "min": 2665,
+      "max": 3046
+     },
+     "fontDone": {
+      "median": 3784,
+      "min": 3600,
+      "max": 7065
+     },
+     "heroImgDone": {
+      "median": 1677,
+      "min": 1664,
+      "max": 2044
+     },
+     "transferKB": {
+      "median": 879,
+      "min": 879,
+      "max": 879
+     },
+     "requests": {
+      "median": 22,
+      "min": 22,
+      "max": 22
+     },
+     "htmlKB": {
+      "median": 45,
+      "min": 45,
+      "max": 45
+     }
+    }
+   },
+   {
+    "page": "en/",
+    "summary": {
+     "ttfb": {
+      "median": 14,
+      "min": 12,
+      "max": 18
+     },
+     "htmlDone": {
+      "median": 820,
+      "min": 813,
+      "max": 829
+     },
+     "fcp": {
+      "median": 2068,
+      "min": 2032,
+      "max": 2148
+     },
+     "lcp": {
+      "median": 2168,
+      "min": 2140,
+      "max": 2280
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 581,
+      "min": 516,
+      "max": 1240
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2223,
+      "min": 2215,
+      "max": 2225
+     },
+     "fontDone": {
+      "median": 3930,
+      "min": 3883,
+      "max": 4074
+     },
+     "heroImgDone": {
+      "median": 1614,
+      "min": 1595,
+      "max": 1624
+     },
+     "transferKB": {
+      "median": 777,
+      "min": 777,
+      "max": 777
+     },
+     "requests": {
+      "median": 20,
+      "min": 20,
+      "max": 20
+     },
+     "htmlKB": {
+      "median": 43.6,
+      "min": 43.6,
+      "max": 43.6
+     }
+    }
+   },
+   {
+    "page": "procedures/cataract-surgery/",
+    "summary": {
+     "ttfb": {
+      "median": 15,
+      "min": 14,
+      "max": 17
+     },
+     "htmlDone": {
+      "median": 807,
+      "min": 800,
+      "max": 810
+     },
+     "fcp": {
+      "median": 2824,
+      "min": 2652,
+      "max": 3864
+     },
+     "lcp": {
+      "median": 2824,
+      "min": 2652,
+      "max": 3864
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 496,
+      "min": 455,
+      "max": 689
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2575,
+      "min": 2525,
+      "max": 2600
+     },
+     "fontDone": {
+      "median": 4027,
+      "min": 3900,
+      "max": 5067
+     },
+     "heroImgDone": {
+      "median": 3212,
+      "min": 3155,
+      "max": 3244
+     },
+     "transferKB": {
+      "median": 483,
+      "min": 483,
+      "max": 483
+     },
+     "requests": {
+      "median": 17,
+      "min": 17,
+      "max": 17
+     },
+     "htmlKB": {
+      "median": 42.4,
+      "min": 42.4,
+      "max": 42.4
+     }
+    }
+   },
+   {
+    "page": "gallery/",
+    "summary": {
+     "ttfb": {
+      "median": 16,
+      "min": 15,
+      "max": 558
+     },
+     "htmlDone": {
+      "median": 805,
+      "min": 797,
+      "max": 1342
+     },
+     "fcp": {
+      "median": 2716,
+      "min": 2280,
+      "max": 3808
+     },
+     "lcp": {
+      "median": 2716,
+      "min": 2280,
+      "max": 3808
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 196,
+      "min": 157,
+      "max": 334
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2864,
+      "min": 2841,
+      "max": 3364
+     },
+     "fontDone": {
+      "median": 4123,
+      "min": 3540,
+      "max": 5358
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 659,
+      "min": 659,
+      "max": 659
+     },
+     "requests": {
+      "median": 27,
+      "min": 27,
+      "max": 27
+     },
+     "htmlKB": {
+      "median": 40,
+      "min": 40,
+      "max": 40
+     }
+    }
+   },
+   {
+    "page": "videos/",
+    "summary": {
+     "ttfb": {
+      "median": 14,
+      "min": 12,
+      "max": 15
+     },
+     "htmlDone": {
+      "median": 767,
+      "min": 766,
+      "max": 796
+     },
+     "fcp": {
+      "median": 2284,
+      "min": 2124,
+      "max": 2436
+     },
+     "lcp": {
+      "median": 2376,
+      "min": 2140,
+      "max": 2504
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 38,
+      "min": 21,
+      "max": 43
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2632,
+      "min": 2628,
+      "max": 2660
+     },
+     "fontDone": {
+      "median": 3455,
+      "min": 3441,
+      "max": 3575
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 436,
+      "min": 436,
+      "max": 436
+     },
+     "requests": {
+      "median": 19,
+      "min": 19,
+      "max": 19
+     },
+     "htmlKB": {
+      "median": 34,
+      "min": 34,
+      "max": 34
+     }
+    }
+   },
+   {
+    "page": "lens-lab/",
+    "summary": {
+     "ttfb": {
+      "median": 16,
+      "min": 13,
+      "max": 18
+     },
+     "htmlDone": {
+      "median": 769,
+      "min": 761,
+      "max": 777
+     },
+     "fcp": {
+      "median": 2212,
+      "min": 2152,
+      "max": 2720
+     },
+     "lcp": {
+      "median": 2212,
+      "min": 2152,
+      "max": 2720
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 968,
+      "min": 869,
+      "max": 1264
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2578,
+      "min": 2567,
+      "max": 2609
+     },
+     "fontDone": {
+      "median": 6204,
+      "min": 5722,
+      "max": 6305
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 639,
+      "min": 639,
+      "max": 639
+     },
+     "requests": {
+      "median": 28,
+      "min": 28,
+      "max": 28
+     },
+     "htmlKB": {
+      "median": 34,
+      "min": 34,
+      "max": 34
+     }
+    }
+   }
+  ]
+ },
+ "release": {
+  "commit": "a3d3042",
+  "profile": "Chromium, phone 390x844 DPR 2, Fast 3G (1.44 Mbps down, 562 ms latency) + CPU 4x, cold cache",
+  "runs": 5,
+  "pages": [
+   {
+    "page": "home",
+    "summary": {
+     "ttfb": {
+      "median": 15,
+      "min": 14,
+      "max": 81
+     },
+     "htmlDone": {
+      "median": 838,
+      "min": 834,
+      "max": 907
+     },
+     "fcp": {
+      "median": 2420,
+      "min": 2324,
+      "max": 3572
+     },
+     "lcp": {
+      "median": 2556,
+      "min": 2496,
+      "max": 3664
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 861,
+      "min": 751,
+      "max": 1238
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2705,
+      "min": 2666,
+      "max": 2767
+     },
+     "fontDone": {
+      "median": 3821,
+      "min": 3625,
+      "max": 6774
+     },
+     "heroImgDone": {
+      "median": 1674,
+      "min": 1653,
+      "max": 1761
+     },
+     "transferKB": {
+      "median": 882,
+      "min": 882,
+      "max": 882
+     },
+     "requests": {
+      "median": 22,
+      "min": 22,
+      "max": 22
+     },
+     "htmlKB": {
+      "median": 46.5,
+      "min": 46.5,
+      "max": 46.5
+     }
+    }
+   },
+   {
+    "page": "en/",
+    "summary": {
+     "ttfb": {
+      "median": 13,
+      "min": 13,
+      "max": 16
+     },
+     "htmlDone": {
+      "median": 831,
+      "min": 808,
+      "max": 843
+     },
+     "fcp": {
+      "median": 2100,
+      "min": 2020,
+      "max": 2156
+     },
+     "lcp": {
+      "median": 2204,
+      "min": 2124,
+      "max": 2288
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 638,
+      "min": 608,
+      "max": 1022
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2242,
+      "min": 2217,
+      "max": 2259
+     },
+     "fontDone": {
+      "median": 3946,
+      "min": 3867,
+      "max": 3961
+     },
+     "heroImgDone": {
+      "median": 1612,
+      "min": 1602,
+      "max": 1626
+     },
+     "transferKB": {
+      "median": 780,
+      "min": 780,
+      "max": 780
+     },
+     "requests": {
+      "median": 20,
+      "min": 20,
+      "max": 20
+     },
+     "htmlKB": {
+      "median": 45.1,
+      "min": 45.1,
+      "max": 45.1
+     }
+    }
+   },
+   {
+    "page": "procedures/cataract-surgery/",
+    "summary": {
+     "ttfb": {
+      "median": 17,
+      "min": 13,
+      "max": 17
+     },
+     "htmlDone": {
+      "median": 813,
+      "min": 810,
+      "max": 819
+     },
+     "fcp": {
+      "median": 2860,
+      "min": 2672,
+      "max": 3816
+     },
+     "lcp": {
+      "median": 2860,
+      "min": 2672,
+      "max": 3816
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 563,
+      "min": 485,
+      "max": 815
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2609,
+      "min": 2583,
+      "max": 2625
+     },
+     "fontDone": {
+      "median": 4073,
+      "min": 3909,
+      "max": 4994
+     },
+     "heroImgDone": {
+      "median": 3236,
+      "min": 3209,
+      "max": 3252
+     },
+     "transferKB": {
+      "median": 487,
+      "min": 487,
+      "max": 487
+     },
+     "requests": {
+      "median": 17,
+      "min": 17,
+      "max": 17
+     },
+     "htmlKB": {
+      "median": 43.9,
+      "min": 43.9,
+      "max": 43.9
+     }
+    }
+   },
+   {
+    "page": "gallery/",
+    "summary": {
+     "ttfb": {
+      "median": 17,
+      "min": 14,
+      "max": 105
+     },
+     "htmlDone": {
+      "median": 820,
+      "min": 815,
+      "max": 921
+     },
+     "fcp": {
+      "median": 2544,
+      "min": 2356,
+      "max": 3468
+     },
+     "lcp": {
+      "median": 2880,
+      "min": 2652,
+      "max": 3528
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 291,
+      "min": 225,
+      "max": 409
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2904,
+      "min": 2882,
+      "max": 2971
+     },
+     "fontDone": {
+      "median": 3908,
+      "min": 3579,
+      "max": 6356
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 814,
+      "min": 814,
+      "max": 814
+     },
+     "requests": {
+      "median": 25,
+      "min": 25,
+      "max": 25
+     },
+     "htmlKB": {
+      "median": 43.2,
+      "min": 43.2,
+      "max": 43.2
+     }
+    }
+   },
+   {
+    "page": "videos/",
+    "summary": {
+     "ttfb": {
+      "median": 13,
+      "min": 12,
+      "max": 21
+     },
+     "htmlDone": {
+      "median": 774,
+      "min": 767,
+      "max": 782
+     },
+     "fcp": {
+      "median": 2232,
+      "min": 2176,
+      "max": 2456
+     },
+     "lcp": {
+      "median": 2260,
+      "min": 2200,
+      "max": 2568
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 56,
+      "min": 32,
+      "max": 248
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2642,
+      "min": 2638,
+      "max": 2670
+     },
+     "fontDone": {
+      "median": 3443,
+      "min": 3430,
+      "max": 3699
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 439,
+      "min": 439,
+      "max": 439
+     },
+     "requests": {
+      "median": 19,
+      "min": 19,
+      "max": 19
+     },
+     "htmlKB": {
+      "median": 35.6,
+      "min": 35.6,
+      "max": 35.6
+     }
+    }
+   },
+   {
+    "page": "lens-lab/",
+    "summary": {
+     "ttfb": {
+      "median": 14,
+      "min": 13,
+      "max": 21
+     },
+     "htmlDone": {
+      "median": 784,
+      "min": 779,
+      "max": 796
+     },
+     "fcp": {
+      "median": 2184,
+      "min": 2140,
+      "max": 2252
+     },
+     "lcp": {
+      "median": 2184,
+      "min": 2140,
+      "max": 2252
+     },
+     "cls": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+     },
+     "tbt": {
+      "median": 964,
+      "min": 781,
+      "max": 1171
+     },
+     "cssDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "jsDone": {
+      "median": 2595,
+      "min": 2588,
+      "max": 2616
+     },
+     "fontDone": {
+      "median": 6290,
+      "min": 6116,
+      "max": 6440
+     },
+     "heroImgDone": {
+      "median": null,
+      "min": null,
+      "max": null
+     },
+     "transferKB": {
+      "median": 644,
+      "min": 644,
+      "max": 644
+     },
+     "requests": {
+      "median": 28,
+      "min": 28,
+      "max": 28
+     },
+     "htmlKB": {
+      "median": 35.6,
+      "min": 35.6,
+      "max": 35.6
+     }
+    }
+   }
+  ]
+ }
+}

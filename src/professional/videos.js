@@ -7,8 +7,14 @@
 // YouTube preview shows a patient, so it gets the labelled fallback instead. `youtubeTitle` is the title on YouTube.
 // Held wording (unverified priority or award claims) is left out until it is verified.
 // `homeSafe`: the local preview image was assessed by engineering (2026-12-06; not a physician or owner approval, owner confirmation pending) as non-surgical and non-identifying: it shows no surgical field (V02 a drawn paintbrush, V05 the
-// title slide), so it may appear on the home page. Every other preview shows the operated eye and stays on /videos/, behind
-// the viewing notice; the home page draws a typographic plate for those instead.
+// title slide), so it may appear on the home page.
+// `consent`: a per-video publication record. A preview that shows the operated eye may appear on the home page only when
+// its record names the home page in `scope`. V01 is the only such video: the owner stated in chat on 2026-12-17 that the
+// patient agreed to publication of this thumbnail and chose to show it on the home page and in the library. That consent
+// is owner-reported; no signed document is on file (`documentReference: null`). It covers V01's thumbnail only.
+// `homeVisible` = a local thumbnail AND (homeSafe OR a consent record whose scope names the home page). Every other preview
+// shows the operated eye and stays on /videos/, behind the viewing notice; the home page draws a typographic plate for those.
+// Every card, on the home page and in the library, keeps its surgical-footage label and opens on YouTube (no embed).
 // ============================================================
 
 export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -20,12 +26,21 @@ export function youtubeUrl(id) {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-const v = (id, youtubeId, thumb, youtubeTitle, title, summary, { homeSafe = false } = {}) => Object.freeze({ id, youtubeId, thumb, youtubeTitle, title: Object.freeze(title), summary: Object.freeze(summary), surgical: true, homeSafe: Boolean(thumb && homeSafe) });
+/** Does this consent record allow the thumbnail on the home page? Only an explicit scope naming it does. */
+export const consentAllowsHome = (consent) => Boolean(consent && typeof consent.scope === 'string' && /\bhome\b/.test(consent.scope) && consent.source);
+/** May this video's local preview image appear on the home page? */
+export const isHomeVisible = (x) => Boolean(x && x.thumb && (x.homeSafe || consentAllowsHome(x.consent)));
+
+const v = (id, youtubeId, thumb, youtubeTitle, title, summary, { homeSafe = false, consent = null } = {}) => {
+  const rec = { id, youtubeId, thumb, youtubeTitle, title: Object.freeze(title), summary: Object.freeze(summary), surgical: true, homeSafe: Boolean(thumb && homeSafe), consent: consent && Object.freeze({ ...consent }) };
+  return Object.freeze({ ...rec, homeVisible: isHomeVisible(rec) });
+};
 
 export const VIDEOS = Object.freeze([
   v('V01', 'dan-NlZ-yj8', 'images/videos/dan-NlZ-yj8.webp', 'Novel removal of free floating iris cyst',
     { ar: 'إزالة كيس القزحية العائم', en: 'Removing a free-floating iris cyst' },
-    { ar: 'تقنية جراحية مبتكرة لإزالة كيس القزحية الحرّ العائم داخل العين.', en: 'An innovative surgical technique to remove a free-floating iris cyst inside the eye.' }),
+    { ar: 'تقنية جراحية مبتكرة لإزالة كيس القزحية الحرّ العائم داخل العين.', en: 'An innovative surgical technique to remove a free-floating iris cyst inside the eye.' },
+    { consent: { scope: 'thumbnail: home + library', source: 'doc 32', documentReference: null } }),
   v('V02', 'X2RHuF1aGqk', 'images/videos/X2RHuF1aGqk.webp', 'Varieties of Uveitic cataract surgery management',
     { ar: 'الماء الأبيض لدى مرضى الالتهابات العنبية', en: 'Cataract surgery in patients with uveitis' },
     { ar: 'تقنية جراحية لإزالة الماء الأبيض لدى مرضى الالتهابات العنبية، قدّمها د. معن في عدة مؤتمرات علمية دولية.', en: 'A surgical technique for removing cataract in patients with uveitis, which Dr. Maan has presented at several international scientific conferences.' }, { homeSafe: true }),
@@ -43,7 +58,7 @@ export const VIDEOS = Object.freeze([
 /** Videos whose ID is valid; each gets its canonical URL. */
 export const publishedVideos = () => VIDEOS.filter(x => YOUTUBE_ID.test(x.youtubeId)).map(x => ({ ...x, url: youtubeUrl(x.youtubeId) }));
 
-/** The video shown first in the library and on the home page (editorial choice; its preview must be home-safe). */
+/** The video shown first in the library and on the home page (editorial choice; its preview must be home-visible). */
 export const VIDEO_FEATURED = 'V05';
 /** Library order: the featured video, then the rest in manifest order. */
 export function libraryVideos() {
@@ -51,10 +66,10 @@ export function libraryVideos() {
   const f = all.find(x => x.id === VIDEO_FEATURED) || all[0];
   return f ? [f, ...all.filter(x => x !== f)] : [];
 }
-/** Home page: the featured video (with a home-safe preview) and up to `n` supporting videos, home-safe previews first. */
+/** Home page: the featured video (with a home-visible preview) and up to `n` supporting videos, home-visible previews first. */
 export function homeVideos(n = 2) {
   const [first, ...rest] = libraryVideos();
-  const featured = first && first.homeSafe ? first : rest.find(x => x.homeSafe) || first || null;
+  const featured = first && first.homeVisible ? first : rest.find(x => x.homeVisible) || first || null;
   const others = libraryVideos().filter(x => !featured || x.id !== featured.id);
-  return { featured, supporting: [...others.filter(x => x.homeSafe), ...others.filter(x => !x.homeSafe)].slice(0, n) };
+  return { featured, supporting: [...others.filter(x => x.homeVisible), ...others.filter(x => !x.homeVisible)].slice(0, n) };
 }

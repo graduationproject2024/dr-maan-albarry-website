@@ -647,9 +647,9 @@ function renderExpertise() {
 // 04 (continued) — the professional journey (owner feedback 2026-12-06: one editorial system, not three thin columns).
 // Gallery: the featured photograph, a two-photo mosaic and its full caption. Research: one featured verified publication
 // (journal, year, field) and the next newest verified records, never truncated. Videos: the featured video with a
-// home-safe preview (no surgical field on the home page), supporting videos (a typographic plate where the preview shows
-// surgery), the library and the channel. No iframe; every image is lazy with its size reserved. A section that is not
-// published leaves its part out.
+// home-visible preview, supporting videos (a typographic plate where the preview shows surgery and has no home-page consent
+// record: src/professional/videos.js), the library and the channel. Every video keeps its visible surgical-footage label.
+// No iframe; every image is lazy with its size reserved. A section that is not published leaves its part out.
 const PLAY_DISC = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="31" class="pd-bg"/><path d="M26 21.5v21l17-10.5z" class="pd-fg"/></svg>';
 const YT_NOTE = () => `<span class="sr-only">${tr(' — فيديو جراحي على يوتيوب، يفتح في نافذة جديدة', ' — surgical video on YouTube, opens in a new tab')}</span>`;
 const videoNo = v => `V.${v.id.slice(1)}`;
@@ -699,7 +699,7 @@ function renderJourneyTeasers() {
   }
   if (sectionPage('videos')) {
     const { featured: fv, supporting } = homeVideos(2);
-    const media = (v, cls = '') => `${v.homeSafe ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
+    const media = (v, cls = '') => `${v.homeVisible ? `<img src="${v.thumb}" width="480" height="270" alt="${tr('لقطة من الفيديو', 'Still from the video')}" loading="lazy" decoding="async">` : `<span class="pb-plate"><bdi dir="ltr">${videoNo(v)}</bdi></span>`}<span class="pb-play ${cls}">${PLAY_DISC}</span>`;
     if (fv) row.push(`
         <section class="jr jr-videos pb-vid" aria-labelledby="jr-videos-title">
           ${head('jr-videos-title', tr('من مكتبة الفيديوهات', 'From the video library'), 'videos', tr(`مكتبة الفيديوهات (${publishedVideos().length})`, `Video library (${publishedVideos().length})`))}
@@ -710,7 +710,7 @@ function renderJourneyTeasers() {
             <span class="pb-vid-text">${esc(L(fv.summary))}</span>
             <span class="pb-yt">${glyph('youtube', 16)}<span>${tr('مشاهدة على يوتيوب', 'Watch on YouTube')}</span>${icon('external', 14)}</span>${YT_NOTE()}
           </a>
-          <ul class="jr-list pb-vid-list">${supporting.map(v => `<li><a href="${v.url}" ${EXT} class="jr-video pb-vid-row" data-video="${v.id}"><span class="pb-vid-thumb">${media(v, 'is-sm')}</span><span class="jr-text pb-vid-name">${esc(L(v.title))}</span>${YT_NOTE()}</a></li>`).join('')}</ul>
+          <ul class="jr-list pb-vid-list">${supporting.map(v => `<li><a href="${v.url}" ${EXT} class="jr-video pb-vid-row" data-video="${v.id}"><span class="pb-vid-thumb">${media(v, 'is-sm')}</span><span class="pb-vid-row-body"><span class="pb-vid-k"><bdi dir="ltr">${videoNo(v)}</bdi><span aria-hidden="true"> · </span>${tr('يحتوي على لقطات جراحية', 'Contains surgical footage')}</span><span class="jr-text pb-vid-name">${esc(L(v.title))}</span></span>${YT_NOTE()}</a></li>`).join('')}</ul>
           <p class="pb-vid-channel"><a href="${YOUTUBE_CHANNEL}" ${EXT} class="link-quiet">${glyph('youtube', 16)}<span>${tr('قناة د. معن على يوتيوب', 'Dr. Maan’s YouTube channel')}</span>${icon('external', 14)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span></a></p>
         </section>`);
   }
@@ -1349,7 +1349,9 @@ const VSIM_LOAD_TIMEOUT_MS = 20000;
 // entry (replaceState), so Back still leaves the page. Keep in step with src/vision-sim/optics/params.js.
 const VSIM_STORE = 'lens-lab-choice';
 const VSIM_LENSES = ['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric', 'cataract'];
-const VSIM_SIMPLE_LENSES = ['monofocal', 'enhanced', 'edof', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric'];
+// every design and toric version in the lens row is remembered (Lens Lab V4: the multifocal joined it); the before-surgery
+// (cataract) view is a comparison, not a choice of lens, so it is shared by address only
+const VSIM_SIMPLE_LENSES = ['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'toric', 'enhanced-toric', 'edof-toric', 'trifocal-toric'];
 const VSIM_DIST = { near: 0.4, screen: 0.5, intermediate: 0.65, far: 6 }; // screen = 50 cm (2026-11-26, src/vision-sim/presets.js)
 const VSIM_LIGHT = { day: 'day', dim: 'dusk', night: 'night' };
 const VSIM_DEFAULT = { lens: 'monofocal', dist: 'far', light: 'day' };
@@ -1397,13 +1399,14 @@ function vsimWriteUrl(words) {
   }
   if (u.href !== location.href) history.replaceState(history.state, '', u);
 }
+const VSIM_CHOICES = ['lens', 'distance', 'lighting', 'scenario', 'reset']; // what the address and storage keep
 function vsimRemember({ what, state }) {
+  if (!VSIM_CHOICES.includes(what)) return;
   if (what === 'reset') {
     try { localStorage.removeItem(VSIM_STORE); } catch (e) { /* storage unavailable */ }
     vsimWriteUrl(VSIM_DEFAULT);
     return;
   }
-  if (!['lens', 'distance', 'lighting', 'scenario'].includes(what)) return;
   const words = vsimWords(state);
   vsimWriteUrl(words);
   const keep = { ...vsimStored() };
@@ -1444,11 +1447,14 @@ async function loadVisionSim() {
     const mod = await withTimeout(import('./src/vision-sim/index.js'), VSIM_LOAD_TIMEOUT_MS);
     if (token !== vsim.token || vsim.host !== host || !host.isConnected) return; // visitor left the page while it loaded
     host.innerHTML = ''; // drop a previous load-error message
-    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }) });
+    // choices are saved from the first tap, also while the 3D view is still being built (see mount's onChange)
+    let chosen = false;
+    const onChange = (e) => { if (token === vsim.token && vsim.host === host) { chosen ||= VSIM_CHOICES.includes(e.what); vsimRemember(e); } };
+    const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }), onChange });
     if (token !== vsim.token || vsim.host !== host) { ctrl.destroy(); return; } // left during the mount: its WebGL context must not outlive the page
     vsim.ctrl = ctrl;
-    vsim.ctrl.on('change', vsimRemember);
     vsim.ctrl.setLang(currentLang); vsim.ctrl.setTheme(resolvedTheme()); // in case they changed while loading
+    if (chosen) vsimWriteUrl(vsimWords(ctrl.getState())); // a language switch while loading dropped the query
     vsim.failed = false;
     document.getElementById('simulator-host')?.removeAttribute('data-reserve'); // mounted: it sizes itself now
   } catch (err) {
@@ -2102,38 +2108,56 @@ function renderProcedurePage(p) {
 }
 
 // --- FOOTER ---
+// One compact block in three tiers (owner feedback 2026-12-17: the old footer was crowded and long):
+//   1. who and how to book: short name, specialty, social channels; online booking + the clinic's direct line and WhatsApp
+//   2. the site's published pages (one link to the procedures overview, not every procedure) and the verified contact,
+//      hours and location
+//   3. the medical notices, copyright, official profiles and (for returning visitors only) the preferences reset.
+// Phones (< 640 px) keep only "Book online" in tier 1 (the sticky booking bar has call and WhatsApp); the clinic's direct
+// number is then a tel: link in the contact block (.footer-direct, hidden from 640 px where the booking group shows it).
+// Every value comes from doctor-data.js; every page link comes from the section registry. Pure HTML: works prerendered.
 function renderFooter() {
+  const NEW_TAB = `<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>`;
+  const cd = C.clinicDirect;
   return `
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid">
+      <div class="footer-top">
         <div class="footer-brand">
-          <p class="footer-name">${L(D.identity.name)}</p>
-          <p class="footer-title">${L(D.identity.title)}</p>
-          <p class="footer-place">${L(D.clinic.name)} · ${L(D.clinic.address)}</p>
-          <div class="social-row">
+          <p class="footer-name">${L(D.identity.shortName)}</p>
+          <p class="footer-title">${L(D.identity.title).split(' (')[0]}<span aria-hidden="true"> · </span>${L(D.identity.specialty)}</p>
+          <div class="social-row footer-social" role="group" aria-label="${tr('حسابات د. معن', 'Dr. Maan’s channels')}">
             <a href="${D.social.instagram}" ${EXT} class="icon-btn" aria-label="Instagram">${glyph('instagram')}</a>
             <a href="${D.social.twitter}" ${EXT} class="icon-btn" aria-label="X (Twitter)">${glyph('x', 16)}</a>
             <a href="${D.social.youtube}" ${EXT} class="icon-btn" aria-label="YouTube">${glyph('youtube')}</a>
-            <a href="${getWhatsAppUrl()}" ${EXT} class="icon-btn" aria-label="WhatsApp" data-cta="whatsapp">${glyph('whatsapp')}</a>
           </div>
         </div>
-        <nav class="footer-col" aria-label="${tr('صفحات الموقع', 'Site pages')}">
-          <h3>${tr('الموقع', 'Site')}</h3>
+        <div class="footer-book" role="group" aria-labelledby="footer-book-title">
+          <p class="footer-k" id="footer-book-title">${tr('احجز موعدك مع د. معن', 'Book an appointment with Dr. Maan')}</p>
+          <div class="footer-actions">
+            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary footer-act-book" data-cta="book">${icon('calendar', 18)}<span class="btn-label">${tr('الحجز الإلكتروني', 'Book online')}</span>${NEW_TAB}</a>
+            <a href="tel:${cd.tel}" class="btn btn-quiet footer-act-call" data-cta="call" aria-label="${tr(`اتصال بعيادة د. معن ${cd.display}`, `Call Dr. Maan’s clinic ${cd.display}`)}">${icon('phone', 18)}<bdi dir="ltr">${cd.display}</bdi></a>
+            <a href="${getWhatsAppUrl()}" ${EXT} class="btn btn-whatsapp footer-act-wa" data-cta="whatsapp" aria-label="${tr('واتساب عيادة د. معن (يفتح في نافذة جديدة)', 'WhatsApp Dr. Maan’s clinic (opens in a new tab)')}">${glyph('whatsapp', 18)}<span>${tr('واتساب', 'WhatsApp')}</span></a>
+          </div>
+          <p class="footer-note">${tr('الخط المباشر لعيادة د. معن · اتصال وواتساب', 'Dr. Maan’s direct clinic line · calls and WhatsApp')}</p>
+        </div>
+      </div>
+
+      <div class="footer-grid">
+        <nav class="footer-col footer-nav" aria-label="${tr('صفحات الموقع', 'Site pages')}">
+          <h3>${tr('صفحات الموقع', 'Site pages')}</h3>
           <a href="${pageHref()}" data-nav>${tr('الرئيسية', 'Home')}</a>
           ${footerNav().map(s => `<a href="${P(s.id)}" data-nav>${L(s.title)}</a>`).join('')}
         </nav>
-        <nav class="footer-col footer-procs" aria-label="${tr('الإجراءات', 'Procedures')}">
-          <h3>${tr('الإجراءات', 'Procedures')}</h3>
-          ${PROCEDURES.map(p => `<a href="${pageHref(currentLang, p.slug)}" data-nav>${L(p.name)}</a>`).join('')}
-        </nav>
-        <div class="footer-col">
-          <h3>${tr('التواصل', 'Contact')}</h3>
-          <a href="tel:${C.clinicDirect.tel}" data-cta="call">${tr('عيادة الدكتور: ', 'Clinic line: ')}<bdi dir="ltr">${C.clinicDirect.display}</bdi></a>
-          <a href="tel:${C.callCenter.tel}" data-cta="call">${tr('مركز اتصال مغربي: ', 'Magrabi contact center: ')}<bdi dir="ltr">${C.callCenter.display}</bdi></a>
-          <a href="${C.bookingUrl}" ${EXT}>${tr('بوابة الحجز الإلكتروني', 'Online booking')}</a>
-          <a href="${D.clinic.mapUrl}" ${EXT}>${tr('مغربي طريق المطار (خرائط جوجل)', 'Airport Road, Madinah (Maps)')}</a>
-          <p class="footer-hours">${L(D.clinic.workingHours)}</p>
+        <div class="footer-col footer-contact">
+          <h3>${tr('التواصل والموقع', 'Contact & location')}</h3>
+          <p class="footer-row footer-row-tel footer-direct"><span class="footer-row-k">${tr('عيادة د. معن · اتصال وواتساب', 'Dr. Maan’s clinic · calls & WhatsApp')}</span>
+            <span class="footer-tels"><a href="tel:${cd.tel}" data-cta="call"><bdi dir="ltr">${cd.display}</bdi></a></span></p>
+          <p class="footer-row footer-row-tel"><span class="footer-row-k">${tr('مركز اتصال مغربي', 'Magrabi contact center')}</span>
+            <span class="footer-tels"><a href="tel:${C.callCenter.tel}" data-cta="call"><bdi dir="ltr">${C.callCenter.display}</bdi></a><span aria-hidden="true">·</span><a href="tel:${C.callCenterShort.tel}" data-cta="call"><bdi dir="ltr">${C.callCenterShort.display}</bdi></a></span></p>
+          <p class="footer-row"><span class="footer-row-k">${tr('مواعيد العيادة', 'Clinic hours')}</span><span>${L(D.clinic.workingHours)}</span></p>
+          <div class="footer-row"><span class="footer-row-k">${tr('الموقع', 'Location')}</span>
+            <span class="footer-place">${L(D.clinic.name)}<br>${L(D.clinic.address)}<a href="${D.clinic.mapUrl}" ${EXT} class="footer-map">${icon('pin', 18)}<span>${tr('الاتجاهات على خرائط جوجل', 'Directions on Google Maps')}</span>${icon('external', 14)}${NEW_TAB}</a></span></div>
         </div>
       </div>
 
@@ -2147,7 +2171,6 @@ function renderFooter() {
         <p class="footer-links">
           <a href="${D.social.magrabiProfile}" ${EXT}>${tr('الملف الطبي في مغربي', 'Magrabi profile')}</a>
           <a href="${D.social.taibahProfile}" ${EXT}>${tr('ملف جامعة طيبة', 'Taibah University profile')}</a>
-          <a href="${D.clinic.mapUrl}" ${EXT}>Google Maps</a>
         </p>
       </div>
     </div>
@@ -2768,10 +2791,11 @@ function renderGalleryPage() {
       kicker: tr('معرض الصور', 'Photo Gallery'),
       title: tr('محطات من مسيرتي العلمية والمهنية', 'Milestones from My Scientific and Professional Journey'),
       lede: tr('محاضرات وجلسات خبراء ومناظرات علمية ولقاءات مهنية في مؤتمرات طب العيون داخل المملكة وخارجها.', 'Lectures, expert panels, scientific debates and professional meetings at ophthalmology conferences in Saudi Arabia and abroad.'),
+      cls: 'gallery-hero',
       after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
     <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
-      ${noJs('.gal-tools, .gal-cols, .gal-reset')}
+      ${noJs('.gal-desk-a, .gal-filters')}<noscript><style>.gal-item .gal-text { display: block !important; }</style></noscript>
       <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
     ${renderClosing('gallery')}`;

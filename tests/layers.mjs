@@ -18,16 +18,19 @@ export const GPU_SPECS = [
   'clinical-profile-expansion.spec.js',
   'lens-lab.spec.js',
   'lens-lab-distance.spec.js',
+  'lens-lab-jump.spec.js', // live 3D view on six phone sizes; 20 to 59 s of the 60 s limit on GitHub, timed out there on main
   'lens-lab-loading.spec.js', // first build with and without the picture worker (PF-01)
   'lens-lab-mobile.spec.js',
   'lens-lab-motion.spec.js', // Lens Lab V3 scene motion in the picture (the pose functions: lens-lab-motion-model, CPU)
   'lens-lab-recovery.spec.js',
+  'lens-lab-v4.spec.js', // Lens Lab V4: lens row, Toric switch, Before surgery, controls state, workbench geometry (WebGL)
   'module-reserve.spec.js', // mounts the Lens Lab module (WebGL comparison)
   'surgical-sim.spec.js',
   'surgical-sim-webkit.spec.js',
   'surgical-instruments.spec.js', // surgery-v3: instruments in every stage and the instrument inspector (WebGL)
   'vision-review.spec.js',
   'vision-sim.spec.js',
+  'journey-regressions-3d.spec.js', // opens and closes the cataract 3D viewer five times
   'journeys/core-journeys.spec.js',
   'journeys/persona-c.spec.js', // persona C, D, F, premium C/F and touch gestures open the cataract 3D viewer
   'journeys/persona-d.spec.js', // (CPU-layer run 45640303933 shard 2: 12 of 13 failures were 3D step timeouts)

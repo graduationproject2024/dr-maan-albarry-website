@@ -13,6 +13,12 @@
 }
 .gal-box-bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .gal-box-acts { display: flex; gap: 8px; }
+.gal-box-bar { position: relative; }
+/* the place in the sequence, as a hairline under the bar */
+.gal-rail { position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: rgba(239, 233, 224, .14); overflow: hidden; }
+.gal-rail-in { position: absolute; inset: 0; background: #D99C6C; transform-origin: left center; transform: scaleX(0); transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+.gal-box[dir="rtl"] .gal-rail-in { transform-origin: right center; }
+@media (prefers-reduced-motion: reduce) { .gal-rail-in { transition: none; } }
 .gal-pos { margin: 0; font-family: var(--f-num, Georgia, serif); font-size: 1.0625rem; letter-spacing: .02em; color: rgba(239, 233, 224, .82); font-variant-numeric: lining-nums tabular-nums; }
 .gal-x, .gal-nav, .gal-zoom {
   display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%;

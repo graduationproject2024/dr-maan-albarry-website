@@ -11,6 +11,7 @@ export const STRINGS = {
     eye: 'إعدادات العين (اختياري)',
     scenario: 'موقف يومي',
     more: 'إعدادات إضافية',
+    moreShort: 'إعدادات', // a narrow action row (the full name stays the accessible name)
     reset: 'إعادة الضبط',
     wholeScene: 'المشهد كاملاً',
     // guided tour near → far (2026-11-30) — wording pending physician review (33_LENS_LAB_REALISM…, item W-3)
@@ -32,6 +33,13 @@ export const STRINGS = {
     otherLenses: 'أنواع أخرى من العدسات',
     edofPlain: 'ممتدة المدى',
     toricSwitch: 'لابؤرية (Toric): تصحيح الانحراف اللابؤري',
+    // Lens Lab V4 (2026-12-17): the switch sits beside the designs; a short visible name, the full name for screen readers
+    toricShort: 'لابؤرية',
+    toricSub: 'Toric',
+    toricWhy: { multifocal: 'غير متاحة مع العدسة متعددة البؤر في هذه المحاكاة.', cataract: 'لا تنطبق على عرض ما قبل العملية.' },
+    toricOff: { multifocal: 'غير متاحة', cataract: 'غير متاحة' },
+    // the cataract view is a comparison, not an implanted lens (wording from the existing «الساد قبل العملية»)
+    before: { short: 'قبل العملية', sub: 'الساد', name: 'قبل العملية (الساد)' },
     toricNote: 'العدسة اللابؤرية تصحح الانحراف اللابؤري (الاستجماتيزم) في القرنية، وتتوفر بالتصاميم الأحادية والممتدة والثلاثية. تفترض الصورة انحرافاً لابؤرياً متوسطاً (١٫٥ ديوبتر) لإظهار ما تصححه؛ ولا تُحسّن الرؤية في عين بلا انحراف.',
     loading: 'جارٍ تحميل الصورة التوضيحية…',
     retry: 'إعادة المحاولة',
@@ -108,6 +116,7 @@ export const STRINGS = {
     eye: 'Eye settings (optional)',
     scenario: 'Everyday situation',
     more: 'More settings',
+    moreShort: 'More', // a narrow action row (the full name stays the accessible name)
     reset: 'Reset',
     wholeScene: 'Whole scene',
     // guided tour near → far (2026-11-30) — wording pending physician review (33_LENS_LAB_REALISM…, item W-3)
@@ -129,6 +138,13 @@ export const STRINGS = {
     otherLenses: 'Other lens types',
     edofPlain: 'Extended range',
     toricSwitch: 'Toric: astigmatism correction',
+    // Lens Lab V4 (2026-12-17): the switch sits beside the designs; a short visible name, the full name for screen readers
+    toricShort: 'Toric',
+    toricSub: 'astigmatism',
+    toricWhy: { multifocal: 'Not available with the multifocal lens in this simulation.', cataract: 'Does not apply to the before-surgery view.' },
+    toricOff: { multifocal: 'not available', cataract: 'not available' },
+    // the cataract view is a comparison, not an implanted lens (wording from the existing "Cataract (before surgery)")
+    before: { short: 'Before surgery', sub: 'cataract', name: 'Before surgery (cataract)' },
     toricNote: 'A toric lens corrects corneal astigmatism and comes in monofocal, extended-range and trifocal designs. The picture assumes moderate astigmatism (1.5 D) to show what it corrects; in an eye without astigmatism it adds nothing.',
     loading: 'Loading the picture…',
     retry: 'Try again',

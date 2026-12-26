@@ -209,24 +209,40 @@ test.describe('every option', () => {
     await expect(lbl(page, 'lensA', 'edof')).toContainText('EDOF');
   });
 
-  test('the other lens types live in More settings, in the same radio group', async ({ page }) => {
+  test('every design and the Toric switch are in the lens row; Before surgery is a separate control', async ({ page }) => {
+    // Lens Lab V4 (2026-12-17): replaces "the other lens types live in More settings" — no lens is left there
     await open(page, 'en', '?dist=near');
-    await lbl(page, 'lensA', 'trifocal').tap();
     const names = await page.locator(`${H} input[data-group="lensA"]`).evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
     expect(names).toHaveLength(1);
-    await expect(lbl(page, 'lensA', 'cataract')).toBeHidden();
-    await more(page).tap();
-    await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`${H} input[data-group="lensA"]`)).toHaveCount(5);
+    await expect(page.locator(`${H} input[data-group="lensA"][value="cataract"]`)).toHaveCount(0);
+    await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
+    await lbl(page, 'lensA', 'trifocal').tap();
     const tri = await picture(page);
-    for (const v of ['multifocal', 'cataract']) { // toric is a switch on the chosen design since 2026-11-23; enhanced is in the simple row since 2026-11-30
-      await lbl(page, 'lensA', v).tap();
-      await expect(radio(page, 'lensA', v)).toBeChecked();
-      await expect(radio(page, 'lensA', 'trifocal')).not.toBeChecked();
-      await expect(page.locator(`${H} .vsim-tag-a`)).toContainText(STRINGS.en.lenses[v].short);
-    }
-    expect(samePicture(await picture(page), tri)).toBe(false);
-    await more(page).tap();
-    await expect(page.locator(`${H} .vsim-more-now`)).toHaveText(STRINGS.en.lenses.cataract.short); // what is chosen stays visible when the panel closes
+    await lbl(page, 'lensA', 'multifocal').tap();
+    await expect(radio(page, 'lensA', 'multifocal')).toBeChecked();
+    await expect(radio(page, 'lensA', 'trifocal')).not.toBeChecked();
+    await expect(page.locator(`${H} .vsim-tag-a`)).toContainText(STRINGS.en.lenses.multifocal.short);
+    const multi = await picture(page);
+    expect(samePicture(multi, tri)).toBe(false);
+    // the toric version of the trifocal, from the row itself
+    await lbl(page, 'lensA', 'trifocal').tap();
+    await page.locator(`${H} .vsim-field-lens .vsim-toric`).tap();
+    await expect(page.locator(`${H} .vsim-field-lens [data-ref="toric"]`)).toBeChecked();
+    await expect(page.locator(`${H} .vsim-tag-a`)).toHaveText(STRINGS.en.lenses['trifocal-toric'].short);
+    expect(new URL(page.url()).searchParams.get('lens')).toBe('trifocal-toric');
+    // the eye before surgery: a pressed button, named as such on the picture, no design chosen
+    const btn = page.locator(`${H} .vsim-bench-actions [data-ref="before"]`);
+    await btn.tap();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`${H} .vsim-tag-a`)).toHaveText(STRINGS.en.before.short);
+    await expect(page.locator(`${H} input[data-group="lensA"]:checked`)).toHaveCount(0);
+    expect(samePicture(await picture(page), multi)).toBe(false);
+    expect(new URL(page.url()).searchParams.get('lens')).toBe('cataract');
+    await btn.tap();
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(radio(page, 'lensA', 'trifocal')).toBeChecked();
+    expect(new URL(page.url()).searchParams.get('lens')).toBe('trifocal-toric');
   });
 
   test('keyboard arrows move inside the lens group', async ({ browser }) => {
@@ -256,9 +272,12 @@ test.describe('Simple and Advanced', () => {
     const a = await zone(page);
     await more(page).tap();
     await expect(page.locator(`${H} .vsim`)).toHaveAttribute('data-mode', 'advanced');
-    for (const name of ['Everyday situation', 'Other lens types']) await expect(page.getByRole('group', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Everyday situation', exact: true })).toBeVisible();
+    // Lens Lab V4: no lens is left in More settings — the designs and the Toric switch are in the lens row
+    await expect(page.getByRole('group', { name: 'Other lens types', exact: true })).toHaveCount(0);
+    await expect(page.locator(`${H} .vsim-adv input[data-group="lensA"], ${H} .vsim-adv .vsim-toric`)).toHaveCount(0);
     await expect(page.locator(`${H} .vsim-field-compare .vsim-switch`)).toBeVisible();
-    await expect(page.locator(`${H} .vsim-toric`)).toBeVisible(); // Toric switch (2026-11-23)
+    await expect(page.locator(`${H} .vsim-field-lens .vsim-toric`)).toBeVisible();
     await expect(page.locator(`${H} .vsim-range`)).toBeVisible();
     await expect(page.getByRole('group', { name: 'Corneal astigmatism', exact: true }), 'eye settings are folded').toBeHidden();
     await expect(page.locator(`${H} .vsim-model`).first(), 'model numbers are folded').toBeHidden();
@@ -595,18 +614,21 @@ test.describe('focus and targets', () => {
     const page = await ctx.newPage();
     await open(page, 'en');
     await page.locator(`${H} .vsim-expand`).focus();
+    // Lens Lab V4: the whole order after the picture — distance, lens (five designs, one stop), the Toric switch,
+    // lighting, Compare, Before surgery, More settings, Reset — each stop with a visible focus mark
     const seen = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab');
-      seen.push(await page.evaluate(() => { const a = document.activeElement; return a.dataset.group || a.className; }));
-      const shown = await page.evaluate(() => { const a = document.activeElement; const el = a.matches('.vsim-radio') ? a.nextElementSibling : a; const c = getComputedStyle(el); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; });
-      expect(shown, `focus visible at step ${i}`).toBe(true);
+      seen.push(await page.evaluate(() => { const a = document.activeElement; return a.dataset.group || (a.dataset.ref === 'toric' || a.dataset.ref === 'before' ? a.dataset.ref : a.className); }));
+      // the radio and the switch are visually hidden: their label (the switch's cell) carries the focus mark
+      const shown = await page.evaluate(() => { const a = document.activeElement; const el = a.matches('.vsim-radio') ? a.nextElementSibling : a.dataset.ref === 'toric' ? a.closest('.vsim-toric') : a; const c = getComputedStyle(el); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; });
+      expect(shown, `focus visible at step ${i} (${seen[i]})`).toBe(true);
     }
-    expect(seen.slice(0, 3)).toEqual(['preset', 'lensA', 'lighting']);
-    // Compare joined the primary actions on 2026-12-07 (Lens Lab V3): it comes before More settings and Reset
-    expect(seen[3]).toContain('vsim-compare');
-    expect(seen[4]).toContain('vsim-more');
-    expect(seen[5]).toContain('vsim-reset');
+    expect(seen.slice(0, 4)).toEqual(['preset', 'lensA', 'toric', 'lighting']);
+    expect(seen[4]).toContain('vsim-compare');
+    expect(seen[5]).toBe('before');
+    expect(seen[6]).toContain('vsim-more');
+    expect(seen[7]).toContain('vsim-reset');
     await ctx.close();
   });
 

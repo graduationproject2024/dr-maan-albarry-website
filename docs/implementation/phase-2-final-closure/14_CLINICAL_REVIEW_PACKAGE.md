@@ -51,6 +51,18 @@ Presentation and wording only; no anatomy, stage order, timing or clinical claim
 
 Also open for the owner, not the physician: the Lens Lab realism level (33) and the camera composition limits the reviewer noted (34).
 
+## A3. Lens Lab V4 (2026-12-17, branch `feat/lens-lab-v4`)
+Interface only: no optical value, lens profile or model equation changed (`src/vision-sim/optics/**` untouched). Pictures: `docs/implementation/final-release/evidence/lens-lab-v4/`.
+
+| ID | Item | Question |
+|---|---|---|
+| V4-1 | The bifocal-type multifocal is now in the simulator's lens row beside standard monofocal, enhanced monofocal, EDOF and trifocal (it was under More settings). The comparison table below the simulator still shows the five categories in your order (monofocal, enhanced, EDOF, trifocal, toric), without the multifocal | OK to show the multifocal in the simulator row? Should the comparison table also show it? |
+| V4-2 | Toric switch beside the designs. With the multifocal it stays visible but unavailable: "Not available with the multifocal lens in this simulation." / "غير متاحة مع العدسة متعددة البؤر في هذه المحاكاة." (a statement about the model, not about products) | Wording OK? |
+| V4-3 | The cataract view is a separate button "Before surgery (cataract)" / "قبل العملية (الساد)", never shown as a lens; badge "Before surgery" / "قبل العملية". It can be compared with a lens ("Before surgery" against "Trifocal") | Labels OK? Is the before/after comparison acceptable to show? |
+| V4-4 | The Toric switch in the before-surgery view: "Does not apply to the before-surgery view." / "لا تنطبق على عرض ما قبل العملية." | Wording OK? |
+| V4-5 | Release note (2026-12-19): V4-1 to V4-4 ship on `release/v4-final` **pending** your answers. Nothing in them changes an optical value; each can be reverted on its own if you object | Please answer V4-1 to V4-4 |
+| V01-C | The V01 thumbnail (operated eye, iris cyst video) now shows on the home page and in the video library, on the owner's chat statement that the patient agreed (2026-12-17). No written consent reference is on file (doc 32) | Please confirm, and keep the written consent with the clinic records |
+
 ## C. Content facts awaiting confirmation (card #32)
 EDOF year 2010 (first EDOF CE mark 2014); dropless-surgery paper citation; 25,000+ = operations he performed himself?; name of the association he first presided; evidence for each "first in Madinah / KSA" claim (shown as "since 2010" until then); new dry-eye guidance text.
 

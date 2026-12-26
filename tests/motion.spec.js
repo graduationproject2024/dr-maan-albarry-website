@@ -46,7 +46,18 @@ test.describe('Motion layer — desktop', () => {
     await page.goto('/en/lens-lab/');
     await motionReady(page);
     await page.evaluate(() => window.scrollToSection('simulator'));
-    await expect.poll(async () => page.evaluate(() => { const h = document.getElementById('site-header').getBoundingClientRect().bottom; const t = document.getElementById('simulator').getBoundingClientRect().top; return Math.abs(t - h); }), { timeout: 8000 }).toBeLessThan(24);
+    // Measure once the page is at rest. A wall-clock limit cannot tell: without a GPU the 3D start-up blocks the page twice for
+    // about 5 s, in the middle of the move (GitHub run 51960521197: every jump ends at 89 px).
+    // The header's height, not where it is now: it slides away on a scroll down.
+    const off = await page.evaluate(() => new Promise((r) => {
+      let last = -1, same = 0;
+      const t = () => {
+        const y = Math.round(scrollY); same = y === last && !window.__siteMotion.lenis.isScrolling ? same + 1 : 0; last = y;
+        if (same > 10) r(Math.abs(document.getElementById('simulator').getBoundingClientRect().top - document.getElementById('site-header').offsetHeight)); else requestAnimationFrame(t);
+      };
+      t();
+    }));
+    expect(off).toBeLessThan(24);
   });
 
   test('the figure dialog fades in at full size, freezes the page behind it, and closes with Escape', async ({ page }) => {

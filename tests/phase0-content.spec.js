@@ -39,12 +39,20 @@ async function fullText(page, lang) {
   chunks.push(await page.locator('main').innerText());
   await page.locator('#simulator-host').scrollIntoViewIfNeeded();
   await page.locator('#simulator-host .vsim').waitFor({ timeout: 20_000 });
-  await page.locator('#simulator-host .vsim-more').click(); // toric and cataract live in More settings since the workbench rebuild
-  for (const lens of ['edof', 'trifocal', 'monofocal', 'enhanced', 'multifocal', 'cataract']) { // toric is a switch on any design since 2026-11-23
+  await page.locator('#simulator-host .vsim-more').click(); // the advanced settings' wording is checked too
+  // Lens Lab V4: every design is in the lens row with the Toric switch; the cataract view is the "Before surgery" button
+  for (const lens of ['edof', 'trifocal', 'monofocal', 'enhanced', 'multifocal']) {
     await page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"] + label`).click();
     await expect(page.locator(`#simulator-host input[data-group="lensA"][value="${lens}"]`)).toBeChecked();
     chunks.push(await page.locator('#simulator-host .vsim').innerText());
   }
+  await page.locator('#simulator-host label[for$="-lensA-trifocal"]').click();
+  await page.locator('#simulator-host .vsim-field-lens .vsim-toric').click(); // a toric version's wording
+  await expect(page.locator('#simulator-host .vsim-field-lens [data-ref="toric"]')).toBeChecked();
+  chunks.push(await page.locator('#simulator-host .vsim').innerText());
+  await page.locator('#simulator-host .vsim-bench-actions [data-ref="before"]').click(); // the before-surgery (cataract) view
+  await expect(page.locator('#simulator-host .vsim-bench-actions [data-ref="before"]')).toHaveAttribute('aria-pressed', 'true');
+  chunks.push(await page.locator('#simulator-host .vsim').innerText());
   await page.goto(pre + 'education/');
   await page.locator('#questionnaire').waitFor();
   chunks.push(await page.locator('main').innerText());

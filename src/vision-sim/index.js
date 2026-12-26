@@ -1,8 +1,8 @@
 // Vision simulator — public entry point (lazy-loaded chunk).
 // API: mount(host, { lang, theme, reducedMotion, debug, lens, lensB, compare, distanceM, lighting, refraction,
-//                     scenario, ui: 'full' | 'viewer', review, motion, sceneTime }) → controller
-//   { destroy, setLang, setTheme, getState, setLens, setDistance, setLighting, setCompare, setRefraction, setSplit,
-//     setScenario, reset, tour, motion, setSceneTime, on }
+//                     scenario, ui: 'full' | 'viewer', review, motion, sceneTime, onChange }) → controller
+//   { destroy, setLang, setTheme, getState, setLens, setToric, setBeforeSurgery, setDistance, setLighting, setCompare,
+//     setRefraction, setSplit, setScenario, reset, tour, motion, setSceneTime, on }
 // motion: true / false starts the ambient scene motion playing / paused (reduced motion always starts paused); by default it plays, except with reduced
 // motion or in an automated browser (navigator.webdriver: tests and evidence get a still, deterministic picture unless
 // they ask for motion). sceneTime: the scene clock at the start (seconds). See scene/motion.js.
@@ -13,7 +13,7 @@
 // docs/implementation/clinical-visual-reconstruction/VISION_SIMULATOR_REBUILD.md
 import './styles.css';
 import { computeView, clamp, normalizeRefraction, scenarioFor } from './optics/model.js';
-import { DISTANCES, LENS_IDS, LIGHTING_IDS, SCENARIOS, SCENARIO_IDS, isLensId, isToric, withToric, TORIC_BASES } from './optics/params.js';
+import { DISTANCES, LENS_IDS, LIGHTING_IDS, SCENARIOS, SCENARIO_IDS, isLensId, isToric, withToric, baseLens, TORIC_BASES } from './optics/params.js';
 import { createUI } from './ui.js';
 import { PRESET_KEYS, PRESET_DISTANCES } from './presets.js';
 import { STRINGS, formatDistance } from './i18n.js';
@@ -73,6 +73,10 @@ export async function mount(host, options = {}) {
   if (prev) prev.destroy();
   const sim = new VisionSimulator(host, options);
   instances.set(host, sim.controller);
+  // onChange listens from the start: the controls answer taps while the 3D view is still being built (PF-01), and a
+  // host that saves choices (main.js: URL and storage) must not wait for init() — on a slow device that is seconds,
+  // and choices made meanwhile, or in the static fallback, are heard only here (nothing is announced twice).
+  if (typeof options.onChange === 'function') sim.on('change', options.onChange);
   await sim.init();
   return sim.controller;
 }
@@ -104,6 +108,10 @@ class VisionSimulator {
     // the toric correction removes. Explicit eye settings are kept as given.
     if (isToric(this.state.lens) && this.state.refraction.cylD === 0 && !o.refraction) this.state.refraction = normalizeRefraction({ cylD: -1.5, axisDeg: 180 });
     if (SCENARIO_IDS.includes(o.scenario)) Object.assign(this.state, { distanceM: SCENARIOS[o.scenario].distanceM, lighting: SCENARIOS[o.scenario].lighting });
+    // Lens Lab V4 (presentation state, never part of the optics): the Toric switch is a wish that outlives a design without
+    // a toric version (multifocal) or the before-surgery view, and the lens shown before "Before surgery" was pressed
+    this.toricWanted = isToric(this.state.lens);
+    this.afterLens = this.state.lens === 'cataract' ? null : this.state.lens;
     this.status = 'idle';
     this.disposers = [];
     this.events = new Map();
@@ -137,6 +145,7 @@ class VisionSimulator {
       getState: () => self.getState(),
       setLens: (id, slot) => self.setLens(id, slot),
       setToric: (on) => self.setToric(on),
+      setBeforeSurgery: (on) => self.setBeforeSurgery(on),
       setDistance: (m) => self.setDistance(m),
       setLighting: (l) => self.setLighting(l),
       setCompare: (on, lensB) => self.setCompare(on, lensB),
@@ -193,9 +202,11 @@ class VisionSimulator {
       lang: this.lang, theme: this.theme, mode: this.mode,
       listen: (t, e, f, o) => this.listen(t, e, f, o),
       handlers: {
-        // choosing another design keeps the toric switch as it is
-        lens: (id) => this.setLens(TORIC_BASES.includes(id) ? withToric(id, isToric(this.state.lens)) : id, 'A', true), // keeps the toric switch
+        // choosing another design keeps the Toric switch as the visitor left it (also across the multifocal and the
+        // before-surgery view, where it does not apply)
+        lens: (id) => this.setLens(TORIC_BASES.includes(id) ? withToric(id, this.toricWanted) : id, 'A', true),
         toric: (on) => this.setToric(on, true),
+        before: (on) => this.setBeforeSurgery(on, true),
         lensB: (id) => this.setLens(id, 'B', true),
         compare: (on) => this.setCompare(on, undefined, true),
         distance: (m, src) => this.setDistance(m, src),
@@ -310,14 +321,6 @@ class VisionSimulator {
     this.startLoop();
     if (this.debug) this.exposeDebug();
     this.emit('ready', this.getState());
-    // A choice made while the picture was still being prepared (the controls work from the start, and since PF-01 the
-    // page answers taps during the first build) is announced once more, after the host has had the chance to listen,
-    // so a host that saves the choice (main.js: URL and storage) never misses it.
-    if (this.loadingChange && this.loadingChange.size) {
-      const kinds = [...this.loadingChange]; // every kind of change, in the order first made (lens, distance, …)
-      this.loadingChange = null;
-      this.timeout(() => { for (const what of kinds) if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
-    }
   }
 
   watchViewport() {
@@ -692,7 +695,6 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
-    if (this.status === 'loading' || this.status === 'idle') (this.loadingChange ||= new Set()).add(what);
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;
@@ -722,9 +724,24 @@ class VisionSimulator {
   setLens(id, slot = 'A', fromUI = false) {
     if (this.destroyed || !isLensId(id)) return;
     const key = slot === 'B' ? 'lensB' : 'lens';
+    if (key === 'lens') {
+      if (id !== 'cataract') this.afterLens = id;
+      if (TORIC_BASES.includes(baseLens(id))) this.toricWanted = isToric(id);
+    }
     if (this.state[key] === id && !fromUI) return;
     this.state[key] = id;
     this.changed(key, true);
+  }
+  /**
+   * "Before surgery (cataract)": the picture shows the eye before surgery instead of a lens (a comparison, never an
+   * implanted lens). Off returns to the lens shown before, with the Toric switch as the visitor left it.
+   */
+  setBeforeSurgery(on, fromUI = false) {
+    if (this.destroyed) return;
+    if (!!on === (this.state.lens === 'cataract')) return;
+    if (on) { this.state.lens = 'cataract'; this.changed('lens', true); return; }
+    const back = this.afterLens && this.afterLens !== 'cataract' ? this.afterLens : 'monofocal';
+    this.setLens(TORIC_BASES.includes(baseLens(back)) ? withToric(back, this.toricWanted) : back, 'A', fromUI);
   }
   /**
    * Toric correction on/off for the chosen design. A toric lens only matters with corneal astigmatism, so switching it
@@ -732,9 +749,13 @@ class VisionSimulator {
    */
   setToric(on, fromUI = false) {
     if (this.destroyed) return;
+    // a design without a toric version (multifocal) and the before-surgery view keep their picture: nothing to correct
+    if (!TORIC_BASES.includes(baseLens(this.state.lens))) return;
+    this.toricWanted = !!on;
     const id = withToric(this.state.lens, !!on);
     if (on && this.state.refraction.cylD === 0) this.state.refraction = normalizeRefraction({ ...this.state.refraction, cylD: -1.5 });
     this.state.lens = id;
+    this.afterLens = id;
     this.changed('lens', fromUI || true);
   }
   setCompare(on, lensB, fromUI = false) {
@@ -781,6 +802,7 @@ class VisionSimulator {
     const rebuild = this.state.lighting !== 'day';
     this.closeUp = false;
     Object.assign(this.state, { lens: 'monofocal', lensB: 'trifocal', compare: false, distanceM: DISTANCES.distance, lighting: 'day', refraction: normalizeRefraction(), split: 0.5 });
+    this.toricWanted = false; this.afterLens = 'monofocal';
     // the scene clock starts again; playing or paused stays as the visitor left it (a pause is never undone, WCAG 2.2.2)
     Object.assign(this.clock, { t: 0, last: null });
     if (rebuild) this.rebuildScenes(); else this.poseScene();
@@ -1008,6 +1030,22 @@ class VisionSimulator {
       closeUp: this.closeUp,
       frame: { ...this.framing },
       tour: { status: this.tour ? this.tour.status : 'idle', step: this.tour ? this.tour.step : -1, preset: this.tour && this.tour.step >= 0 ? PRESET_KEYS[this.tour.step] : null, gliding: !!this.glide },
+      // Lens Lab V4: the chosen design and the Toric switch, and one object for every control's state (what the
+      // buttons show: aria-pressed / aria-expanded / their labels)
+      design: this.state.lens === 'cataract' ? null : baseLens(this.state.lens),
+      toric: isToric(this.state.lens),
+      toricAvailable: TORIC_BASES.includes(baseLens(this.state.lens)),
+      beforeSurgery: this.state.lens === 'cataract',
+      controls: {
+        motion: this.clock.playing ? 'playing' : 'paused',
+        tour: this.tour ? this.tour.status : 'idle',
+        compare: this.state.compare,
+        beforeSurgery: this.state.lens === 'cataract',
+        toric: isToric(this.state.lens),
+        toricWanted: this.toricWanted,
+        expanded: !!(this.ui && this.ui.expanded),
+        more: !!(this.ui && this.ui.more),
+      },
       motion: { status: this.clock.playing ? 'playing' : 'paused', t: Math.round(this.clock.t * 1000) / 1000, fps: this.clock.fps, reason: this.clock.reason },
       pupilMm: v.A.pupilMm,
       refraction: { ...this.state.refraction },
