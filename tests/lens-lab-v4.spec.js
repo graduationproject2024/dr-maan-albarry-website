@@ -377,9 +377,34 @@ test.describe('choices made while the 3D view is still being built', () => {
       await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('edof-toric');
       await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // the address did not wait for the build
       if (abort) await expect(page.locator('.vsim--fallback')).toHaveCount(1, { timeout: 30_000 });
-      else await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
+      else {
+        await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
+        await expect(page.locator('.vsim--fallback')).toHaveCount(0); // really loaded, not the static view
+        await expect(page.locator('.vsim canvas')).toHaveCount(1);
+      }
+      await page.waitForTimeout(300); // the replay after "ready" has run
       expect(await lensParam(page)).toBe('edof-toric');
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   }
+  test('a lens chosen after a Reset during loading survives the end of loading (address and storage)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await hold(page, 6000);
+    await page.goto('/en/lens-lab/');
+    await page.locator('#simulator').scrollIntoViewIfNeeded();
+    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(5, { timeout: 30_000 });
+    await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
+    await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('edof');
+    await page.locator('.vsim [data-ref="reset"]').click();
+    await expect.poll(() => lensParam(page), { timeout: 2000 }).toBeNull();
+    await page.locator('.vsim-field-lens label[for$="lensA-trifocal"]').click();
+    await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('trifocal');
+    await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // all of it while still loading
+    await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('.vsim--fallback')).toHaveCount(0);
+    await page.waitForTimeout(300); // the replay after "ready" has run
+    expect(await lensParam(page)).toBe('trifocal');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lens-lab-choice') || '{}').lens)).toBe('trifocal');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
 });

@@ -703,7 +703,12 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
-    if (this.status === 'loading' || this.status === 'idle') (this.loadingChange ||= new Set()).add(what);
+    // Kept for the replay once the picture is ready (startPipeline). A Reset cancels what came before it and is replayed
+    // before what came after it: replayed last, it would wipe the choice the visitor made after resetting.
+    if (this.status === 'loading' || this.status === 'idle' || this.status === 'fallback') {
+      if (what === 'reset') this.loadingChange = null;
+      (this.loadingChange ||= new Set()).add(what);
+    }
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;

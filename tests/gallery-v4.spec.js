@@ -235,8 +235,10 @@ test.describe('gallery v4: viewer', () => {
   });
 
   test('closing with X or Escape takes back its own history entry: a later Back leaves the gallery, Forward does not reopen', async ({ page }) => {
-    await page.goto(url('en').replace('/gallery/', '/'));
-    await page.goto(url('en'), { waitUntil: 'networkidle' });
+    // one document throughout (a client-side visit): a fresh page load could never have the viewer open
+    await page.goto(url('en').replace('/gallery/', '/'), { waitUntil: 'networkidle' });
+    await page.evaluate(() => { window.__sameDoc = true; });
+    await page.locator('footer a[href$="en/gallery/"]').first().click();
     await page.locator('.gal.is-enhanced').waitFor();
     const len0 = await page.evaluate(() => history.length);
     for (const how of ['x', 'escape']) {
@@ -247,12 +249,17 @@ test.describe('gallery v4: viewer', () => {
       expect(new URL(page.url()).pathname, `${how}: still on the gallery`).toMatch(/\/gallery\/$/);
       await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
     }
-    expect(await page.evaluate(() => history.state?.galViewer ?? null), 'no viewer entry left behind').toBeNull();
+    await expect.poll(() => page.evaluate(() => history.state?.galViewer ?? null), { message: 'back on the gallery\'s own entry' }).toBeNull();
     await page.goBack();
     await expect(page.locator('main')).not.toHaveAttribute('data-page', 'gallery');
-    await page.goForward();
-    await expect(page.locator('main')).toHaveAttribute('data-page', 'gallery');
-    await expect(page.locator('.gal-box')).toBeHidden();
+    for (const step of ['the gallery entry', 'the closed viewer\'s old entry']) {
+      await page.goForward();
+      await expect(page.locator('main'), step).toHaveAttribute('data-page', 'gallery');
+      await page.locator('.gal.is-enhanced').waitFor();
+      await expect(page.locator('.gal-box'), step).toHaveCount(1);
+      await expect(page.locator('.gal-box'), step).toBeHidden();
+    }
+    expect(await page.evaluate(() => window.__sameDoc), 'no page load happened').toBe(true);
     expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(len0 + 1);
   });
 });
