@@ -3,7 +3,7 @@
 Purpose: each requirement, where it is built, how it is tested, the evidence, and its status.
 Status: Built and tested items are marked Done (tested locally). Items needing owner, physician or devices are Open. This is not a 100% completion.
 
-"Done" means built and covered by the local test runs in [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md) on commit 81ea560 (final commit PENDING). It does not mean approved.
+"Done" means built and covered by the local test runs in [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md) on commit a3d3042 (2026-12-26). It does not mean approved.
 
 | Area | Requirement | Where implemented | Test | Evidence | Status |
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Status: Built and tested items are marked Done (tested locally). Items needing o
 | O1-O6 | Portrait, photo identities, research, thumbnails, Lens Lab acceptance, medical review | See README | - | [README](../../../README.md) | Open |
 | O7 | VoiceOver or TalkBack on a phone. Android Back on a device | - | - | [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) | Not done |
 | Real devices | iPhone and Android tests | - | - | same | Not done |
-| Quality gate | Gate covers gallery and content | `package.json` `test:gate` | CI | [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md) | Done. Final run PENDING |
+| Quality gate | Gate covers gallery and content | `package.json` `test:gate` | CI | [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md) | Done. Final run green |
 | Security | No new dependency, endpoint or telemetry | Diff check | Scanners on PR | [FINAL_SECURITY_REPORT.md](FINAL_SECURITY_REPORT.md) | Diff checked. Scanners Open |
 | Performance | Measure | - | - | [FINAL_PERFORMANCE_REPORT.md](FINAL_PERFORMANCE_REPORT.md) | Not measured |
 | Independent audit | Cross-model review of the diff | - | - | [FINAL_BUG_REGISTER.md](FINAL_BUG_REGISTER.md) | Done: no blockers. Final acceptance audit: Not done |

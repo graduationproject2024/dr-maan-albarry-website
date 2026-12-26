@@ -1,7 +1,7 @@
 # Final execution plan
 
 Purpose: the steps from the release branch to a live site, and who does each one.
-Status: Plan written 2026-12-19. Steps 1-4 done. Steps 5-9 Open.
+Status: Plan written 2026-12-19. Steps 1-5 done (2026-12-26). Steps 6-10 Open.
 
 Branch: `release/v4-final`, built on `main` at a73d6fc (the live site). Not pushed. No PR. Not deployed.
 
@@ -22,11 +22,11 @@ Branch: `release/v4-final`, built on `main` at a73d6fc (the live site). Not push
 | 2 | Merge them into `release/v4-final` | Engineering | Done (81ea560) |
 | 3 | Run gate and GPU suite on the merge commit | Engineering | Done, see [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md) |
 | 4 | Independent review, fix findings | Reviewer, Engineering | Done, see [FINAL_BUG_REGISTER.md](FINAL_BUG_REGISTER.md) |
-| 5 | Full gate and GPU run on the final commit | Engineering | PENDING |
+| 5 | Gate, CPU and GPU runs on the final code commit | Engineering | Done on a3d3042, all green |
 | 6 | Owner answers | Owner | Open, see [OWNER_APPROVAL_PACKAGE.md](OWNER_APPROVAL_PACKAGE.md) |
 | 7 | Physician answers | Physician | Open, see [PHYSICIAN_REVIEW_PACKAGE.md](PHYSICIAN_REVIEW_PACKAGE.md) |
 | 8 | Real-device tests | Owner or tester | Not done, see [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) |
-| 9 | Push, open PR, CI checks, merge on owner instruction | Owner decides | Not done |
+| 9 | Push, open PR, CI checks, merge on owner instruction | Owner decides | PR opened on owner instruction. Merge not done |
 | 10 | After deploy: route check, private photo check, console check, Trello comments | Engineering | Not done |
 
 ## Rules for this plan
