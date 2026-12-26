@@ -1815,6 +1815,8 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-views { display: flex; max-width: 100%; padding: 3px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); }
 .gal-view { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s; }
 @media (max-width: 559px) { .gal-desk-a { gap: 8px 6px; } .gal-desk-a :is(.gal-view, .gal-ftoggle, .gal-status) { font-size: .875rem; } .gal-view { padding-inline: 7px; } .gal-ftoggle { padding-inline: 10px; } .gal-view .gal-count { display: none; } }
+/* phones: the row needs spare room where text is drawn wider. Linux, first visit: Arabic 348 of 350 px at 390, English wrapped at 375 (runs 51958453266, 51960521197) */
+@media (max-width: 429.98px) { .gal-desk-a { column-gap: 5px; } .gal-desk-a .gal-status { font-size: var(--fs-caption); } .gal-view { padding-inline: 6px; } .gal-ftoggle { padding-inline: 8px; gap: 6px; } }
 .gal-view:hover { color: var(--ink); }
 .gal-view[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-fg); }
 .gal-filter { display: flex; flex-wrap: wrap; gap: 8px; }

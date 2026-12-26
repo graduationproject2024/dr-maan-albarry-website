@@ -298,7 +298,7 @@ test.describe('gallery v4: layout', () => {
         await page.evaluate(() => document.fonts.ready);
         const r = await page.locator('.gal-desk-a').evaluate((row) => {
           const k = [...row.children].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
-          return { lines: new Set(k.map((b) => Math.round((b.top + b.bottom) / 2))).size, used: k.reduce((a, b) => a + b.width, 0) + 6 * (k.length - 1), width: row.clientWidth, short: Math.min(...[...row.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height)) };
+          return { lines: new Set(k.map((b) => Math.round((b.top + b.bottom) / 2))).size, used: k.reduce((a, b) => a + b.width, 0) + parseFloat(getComputedStyle(row).columnGap) * (k.length - 1), width: row.clientWidth, short: Math.min(...[...row.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height)) };
         });
         expect(r.lines).toBe(1);
         if (w === 390) expect(r.width - r.used).toBeGreaterThanOrEqual(6);

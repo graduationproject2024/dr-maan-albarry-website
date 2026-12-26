@@ -40,7 +40,7 @@ export const VIDEOS = Object.freeze([
   v('V01', 'dan-NlZ-yj8', 'images/videos/dan-NlZ-yj8.webp', 'Novel removal of free floating iris cyst',
     { ar: 'إزالة كيس القزحية العائم', en: 'Removing a free-floating iris cyst' },
     { ar: 'تقنية جراحية مبتكرة لإزالة كيس القزحية الحرّ العائم داخل العين.', en: 'An innovative surgical technique to remove a free-floating iris cyst inside the eye.' },
-    { consent: { scope: 'thumbnail: home + library', source: 'Owner in chat, 2026-12-17: patient agreed to publication of the requested thumbnail', documentReference: null } }),
+    { consent: { scope: 'thumbnail: home + library', source: 'doc 32', documentReference: null } }),
   v('V02', 'X2RHuF1aGqk', 'images/videos/X2RHuF1aGqk.webp', 'Varieties of Uveitic cataract surgery management',
     { ar: 'الماء الأبيض لدى مرضى الالتهابات العنبية', en: 'Cataract surgery in patients with uveitis' },
     { ar: 'تقنية جراحية لإزالة الماء الأبيض لدى مرضى الالتهابات العنبية، قدّمها د. معن في عدة مؤتمرات علمية دولية.', en: 'A surgical technique for removing cataract in patients with uveitis, which Dr. Maan has presented at several international scientific conferences.' }, { homeSafe: true }),

@@ -210,7 +210,7 @@ test.describe('manifests', () => {
     const v01 = VIDEOS.find((v) => v.id === 'V01');
     expect(v01.surgical).toBe(true);
     expect(v01.homeSafe).toBe(false); // not an engineering "no surgical field" assessment: the preview shows the operated eye
-    expect(v01.consent).toEqual({ scope: 'thumbnail: home + library', source: 'Owner in chat, 2026-12-17: patient agreed to publication of the requested thumbnail', documentReference: null });
+    expect(v01.consent).toEqual({ scope: 'thumbnail: home + library', source: 'doc 32', documentReference: null });
     expect(consentAllowsHome(v01.consent)).toBe(true);
     expect(v01.homeVisible).toBe(true);
     // the same record without its consent (or with a consent that does not name the home page) is not home-visible
