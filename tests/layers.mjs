@@ -18,6 +18,7 @@ export const GPU_SPECS = [
   'clinical-profile-expansion.spec.js',
   'lens-lab.spec.js',
   'lens-lab-distance.spec.js',
+  'lens-lab-jump.spec.js', // live 3D view on six phone sizes; 20 to 59 s of the 60 s limit on GitHub, timed out there on main
   'lens-lab-loading.spec.js', // first build with and without the picture worker (PF-01)
   'lens-lab-mobile.spec.js',
   'lens-lab-motion.spec.js', // Lens Lab V3 scene motion in the picture (the pose functions: lens-lab-motion-model, CPU)
