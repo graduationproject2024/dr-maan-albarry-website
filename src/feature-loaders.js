@@ -18,7 +18,7 @@
 //   • setLang / setTheme are forwarded; leaving the page destroys the module.
 // ============================================================
 
-import { withTimeout, recoverStaleBuild } from './chunk-recovery.js';
+import { withTimeout, loadChunk, recoverStaleBuild } from './chunk-recovery.js';
 
 /** A module that has not arrived after this long ends in the retry message instead of an endless loading state. */
 const LOAD_TIMEOUT_MS = 20000;
@@ -36,7 +36,7 @@ export const hasFeature = key => typeof MODULES[FEATURE_PATHS[key]] === 'functio
 /** Import a feature module (rejects when it is not part of this build). */
 export function loadFeature(key) {
   const loader = MODULES[FEATURE_PATHS[key]];
-  return loader ? loader() : Promise.reject(new Error(`feature "${key}" is not available in this build`));
+  return loader ? loadChunk(key, loader) : Promise.reject(new Error(`feature "${key}" is not available in this build`));
 }
 
 /**

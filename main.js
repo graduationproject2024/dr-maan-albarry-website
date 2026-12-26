@@ -12,7 +12,7 @@ import { parseRoute, splitPath, pathFor, pageMeta, breadcrumbFor, sectionPage } 
 import { headerNav, drawerNav, footerNav, publishedSections, sectionHasFeature, FEATURE_HOST_SELECTOR, NAV_GROUPS } from './section-registry.js';
 import { GUIDES, FEATURED_GUIDES, QUESTIONNAIRE, questionnaireResult, VISIT, ASSESSMENTS, AREAS, WHY_IT_MATTERS, DISCLAIMER, RED_FLAGS, LENS_SUMMARY, LIGHT_PATH, SURGERY_STAGES, OCULAR_SURFACE } from './src/site/content.js';
 import { createFeatureMount, hasFeature } from './src/feature-loaders.js';
-import { withTimeout, recoverStaleBuild } from './src/chunk-recovery.js';
+import { withTimeout, loadChunk, recoverStaleBuild } from './src/chunk-recovery.js';
 import { EMPLOYMENT, publicAchievements, achievementById, verifiedPublications, DEVICES, timelineItems, publishedPhotos, GALLERY_CATEGORIES } from './clinical-profile.js';
 import { createSectionPatterns } from './src/site/section-patterns.js';
 import { GALLERY_HIGHLIGHTS, galleryYears, galleryCollections } from './src/professional/gallery.js';
@@ -76,7 +76,7 @@ let procFilter = 'all';
 
 // Long-form procedure text is a separate lazy chunk: the homepage never downloads it.
 let PROC = null;
-const loadProcedureContent = () => PROC ? Promise.resolve(PROC) : import('./src/procedures/content.js').then(m => (PROC = m));
+const loadProcedureContent = () => PROC ? Promise.resolve(PROC) : loadChunk('procedures', () => import('./src/procedures/content.js')).then(m => (PROC = m));
 
 const tr = (ar, en) => (currentLang === 'ar' ? ar : en);
 const isHome = () => route.page === 'home';
@@ -1444,7 +1444,7 @@ async function loadVisionSim() {
   const host = vsim.host;
   const token = ++vsim.token;
   try {
-    const mod = await withTimeout(import('./src/vision-sim/index.js'), VSIM_LOAD_TIMEOUT_MS);
+    const mod = await withTimeout(loadChunk('vision-sim', () => import('./src/vision-sim/index.js')), VSIM_LOAD_TIMEOUT_MS);
     if (token !== vsim.token || vsim.host !== host || !host.isConnected) return; // visitor left the page while it loaded
     host.innerHTML = ''; // drop a previous load-error message
     // choices are saved from the first tap, also while the 3D view is still being built (see mount's onChange)
@@ -1600,7 +1600,7 @@ function c3dWarm() {
   const conn = navigator.connection;
   if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
   c3dWarmed = true;
-  import('./src/cataract-sim/index.js').catch(() => { c3dWarmed = false; }); // a failure here is silent; the tap reports it
+  loadChunk('cataract-sim', () => import('./src/cataract-sim/index.js')).catch(() => { c3dWarmed = false; }); // a failure here is silent; the tap reports it
 }
 function c3dWatchWarm() {
   if (c3dWarmIO) { c3dWarmIO.disconnect(); c3dWarmIO = null; }
@@ -1625,7 +1625,7 @@ window.startCataract3D = async function () {
   c3dSync();
   try {
     // Static specifier so Vite code-splits the module (and three.js) out of the main chunk.
-    const mod = await import('./src/cataract-sim/index.js');
+    const mod = await loadChunk('cataract-sim', () => import('./src/cataract-sim/index.js'));
     if (c3d.host !== host) return; // the visitor left while it loaded; a later start owns the module now
     const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion() });
     if (c3d.host !== host) { ctrl && ctrl.destroy && ctrl.destroy(); return; }
@@ -1646,7 +1646,7 @@ window.startCataract3D = async function () {
     revealViewer();
   } catch (e) {
     console.warn('3D cataract module unavailable:', e);
-    if (c3d.host !== host) return;
+    if (c3d.host !== host || await recoverStaleBuild(e) || c3d.host !== host) return;
     if (c3d.host) c3d.host.remove();
     c3d.host = null;
     c3d.controller = null;
@@ -1749,7 +1749,7 @@ function closeProcedure3D(refocus = true) {
 function p3dWarm() {
   const conn = navigator.connection;
   if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
-  import('./src/surgical-sim/index.js').catch(() => {});
+  loadChunk('surgical-sim', () => import('./src/surgical-sim/index.js')).catch(() => {});
 }
 function p3dWatchWarm() {
   const btn = document.getElementById('procedure-3d-start');
@@ -1769,7 +1769,7 @@ window.startProcedure3D = async function () {
   host.className = 'c3d-host p3d-host';
   p3dSync();
   try {
-    const mod = await import('./src/surgical-sim/index.js');
+    const mod = await loadChunk('surgical-sim', () => import('./src/surgical-sim/index.js'));
     if (p3d.host !== host) return;
     const ctrl = await mod.mount(host, { procedure: slug, lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion() });
     if (p3d.host !== host) { ctrl && ctrl.destroy && ctrl.destroy(); return; }
@@ -1790,7 +1790,7 @@ window.startProcedure3D = async function () {
     }
   } catch (e) {
     console.warn('procedure 3D module unavailable:', e);
-    if (p3d.host !== host) return;
+    if (p3d.host !== host || await recoverStaleBuild(e) || p3d.host !== host) return;
     if (p3d.host) p3d.host.remove();
     p3d.host = null; p3d.controller = null; p3d.state = 'error';
     p3dSync();
@@ -2807,7 +2807,7 @@ async function mountGallery() {
   if (gal.loading) return;
   gal.loading = true;
   try {
-    const mod = await import('./src/gallery/index.js');
+    const mod = await loadChunk('gallery', () => import('./src/gallery/index.js'));
     if (!host.isConnected) return;
     gal.ctrl = mod.mount(host, { lang: currentLang, photos: publishedPhotos(), categories: GALLERY_CATEGORIES });
   } catch (e) { console.warn('gallery failed to load', e); } finally { gal.loading = false; }
@@ -2935,7 +2935,7 @@ async function mountResearch() {
   if (!root || rs.ctrl || rs.loading) return;
   rs.loading = true;
   try {
-    const mod = await import('./src/research/index.js');
+    const mod = await loadChunk('research', () => import('./src/research/index.js'));
     if (root.isConnected) { rs.ctrl = mod.enhance(root, { lang: currentLang }); rs.ctrl.root = root; }
   } catch (e) { console.warn('research tools failed to load', e); } finally { rs.loading = false; }
   if (document.getElementById('research-root') !== root) mountResearch();

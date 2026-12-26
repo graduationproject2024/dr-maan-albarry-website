@@ -17,7 +17,7 @@ import { DISTANCES, LENS_IDS, LIGHTING_IDS, SCENARIOS, SCENARIO_IDS, isLensId, i
 import { createUI } from './ui.js';
 import { PRESET_KEYS, PRESET_DISTANCES } from './presets.js';
 import { STRINGS, formatDistance } from './i18n.js';
-import { withTimeout, recoverStaleBuild } from '../chunk-recovery.js';
+import { withTimeout, loadChunk, recoverStaleBuild } from '../chunk-recovery.js';
 import { loadSceneFonts } from './scene/fonts.js';
 import { MOTION_FPS, MAX_STEP_S } from './scene/motion.js';
 
@@ -250,7 +250,7 @@ class VisionSimulator {
     loadSceneFonts(this.lang);
     let pipelineMod, scenesMod;
     try {
-      [pipelineMod, scenesMod] = await withTimeout(Promise.all([import('./pipeline.js'), import('./scenes.js')]), this.loadTimeoutMs);
+      [pipelineMod, scenesMod] = await withTimeout(loadChunk('vision-sim-3d', () => Promise.all([import('./pipeline.js'), import('./scenes.js')])), this.loadTimeoutMs);
     } catch (err) {
       if (this.destroyed) return;
       console.warn('[vision-sim] could not load the 3D modules', err);
