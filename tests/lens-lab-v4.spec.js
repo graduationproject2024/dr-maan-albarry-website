@@ -382,7 +382,7 @@ test.describe('choices made while the 3D view is still being built', () => {
         await expect(page.locator('.vsim--fallback')).toHaveCount(0); // really loaded, not the static view
         await expect(page.locator('.vsim canvas')).toHaveCount(1);
       }
-      await page.waitForTimeout(300); // the replay after "ready" has run
+      await page.waitForTimeout(300); // anything the page still does after "ready" has run
       expect(await lensParam(page)).toBe('edof-toric');
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
@@ -402,9 +402,47 @@ test.describe('choices made while the 3D view is still being built', () => {
     await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // all of it while still loading
     await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
     await expect(page.locator('.vsim--fallback')).toHaveCount(0);
-    await page.waitForTimeout(300); // the replay after "ready" has run
+    await page.waitForTimeout(300); // anything the page still does after "ready" has run
     expect(await lensParam(page)).toBe('trifocal');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lens-lab-choice') || '{}').lens)).toBe('trifocal');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+  // Review of a3d3042 (2026-12-26): replaying the changes after "ready" deleted a choice that was already stored.
+  const loadingLab = async (page) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await hold(page, 6000);
+    await page.goto('/en/lens-lab/');
+    await page.locator('#simulator').scrollIntoViewIfNeeded();
+    await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(5, { timeout: 30_000 });
+  };
+  const loaded = async (page) => {
+    await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // everything before this was during loading
+    await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('.vsim--fallback')).toHaveCount(0);
+    await page.waitForTimeout(300);
+  };
+  const storedLens = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('lens-lab-choice') || '{}').lens);
+  test('Reset, a lens, then Before surgery during loading: the lens stays stored for the next visit', async ({ page }) => {
+    await loadingLab(page);
+    await page.locator('.vsim [data-ref="reset"]').click();
+    await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
+    await expect.poll(() => storedLens(page), { timeout: 2000 }).toBe('edof');
+    await page.getByRole('button', { name: 'Before surgery (cataract)' }).click();
+    await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('cataract');
+    await loaded(page);
+    expect(await storedLens(page)).toBe('edof');
+    expect(await lensParam(page)).toBe('cataract');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+  test('a lens chosen during loading is still in the address after a language switch during loading', async ({ page }) => {
+    await loadingLab(page);
+    await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
+    await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('edof');
+    await page.locator('#site-header .lang-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await loaded(page);
+    expect(new URL(page.url()).pathname).not.toContain('/en/');
+    expect(await lensParam(page)).toBe('edof');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });

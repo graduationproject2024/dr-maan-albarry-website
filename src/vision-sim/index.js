@@ -75,7 +75,7 @@ export async function mount(host, options = {}) {
   instances.set(host, sim.controller);
   // onChange listens from the start: the controls answer taps while the 3D view is still being built (PF-01), and a
   // host that saves choices (main.js: URL and storage) must not wait for init() — on a slow device that is seconds,
-  // and a build that ends in the static fallback never replays the choices made meanwhile.
+  // and choices made meanwhile, or in the static fallback, are heard only here (nothing is announced twice).
   if (typeof options.onChange === 'function') sim.on('change', options.onChange);
   await sim.init();
   return sim.controller;
@@ -321,14 +321,6 @@ class VisionSimulator {
     this.startLoop();
     if (this.debug) this.exposeDebug();
     this.emit('ready', this.getState());
-    // A choice made while the picture was still being prepared (the controls work from the start, and since PF-01 the
-    // page answers taps during the first build) is announced once more, after the host has had the chance to listen,
-    // so a host that saves the choice (main.js: URL and storage) never misses it.
-    if (this.loadingChange && this.loadingChange.size) {
-      const kinds = [...this.loadingChange]; // every kind of change, in the order first made (lens, distance, …)
-      this.loadingChange = null;
-      this.timeout(() => { for (const what of kinds) if (!this.destroyed) this.emit('change', { what, state: this.getState() }); }, 0);
-    }
   }
 
   watchViewport() {
@@ -703,12 +695,6 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
-    // Kept for the replay once the picture is ready (startPipeline). A Reset cancels what came before it and is replayed
-    // before what came after it: replayed last, it would wipe the choice the visitor made after resetting.
-    if (this.status === 'loading' || this.status === 'idle' || this.status === 'fallback') {
-      if (what === 'reset') this.loadingChange = null;
-      (this.loadingChange ||= new Set()).add(what);
-    }
     if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
     this.refreshUI();
     this.dirty = true;

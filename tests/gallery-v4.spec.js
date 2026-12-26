@@ -256,6 +256,7 @@ test.describe('gallery v4: viewer', () => {
       await page.goForward();
       await expect(page.locator('main'), step).toHaveAttribute('data-page', 'gallery');
       await page.locator('.gal.is-enhanced').waitFor();
+      if (step !== 'the gallery entry') await expect.poll(() => page.evaluate(() => history.state?.galViewer ?? null), { message: step }).not.toBeNull(); // really moved on
       await expect(page.locator('.gal-box'), step).toHaveCount(1);
       await expect(page.locator('.gal-box'), step).toBeHidden();
     }

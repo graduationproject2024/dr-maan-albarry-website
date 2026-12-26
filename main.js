@@ -1447,11 +1447,13 @@ async function loadVisionSim() {
     if (token !== vsim.token || vsim.host !== host || !host.isConnected) return; // visitor left the page while it loaded
     host.innerHTML = ''; // drop a previous load-error message
     // choices are saved from the first tap, also while the 3D view is still being built (see mount's onChange)
-    const onChange = (e) => { if (token === vsim.token && vsim.host === host) vsimRemember(e); };
+    let chosen = false;
+    const onChange = (e) => { if (token === vsim.token && vsim.host === host) { chosen = true; vsimRemember(e); } };
     const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }), onChange });
     if (token !== vsim.token || vsim.host !== host) { ctrl.destroy(); return; } // left during the mount: its WebGL context must not outlive the page
     vsim.ctrl = ctrl;
     vsim.ctrl.setLang(currentLang); vsim.ctrl.setTheme(resolvedTheme()); // in case they changed while loading
+    if (chosen) vsimWriteUrl(vsimWords(ctrl.getState())); // a language switch while loading dropped the query
     vsim.failed = false;
     document.getElementById('simulator-host')?.removeAttribute('data-reserve'); // mounted: it sizes itself now
   } catch (err) {

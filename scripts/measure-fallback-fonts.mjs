@@ -13,8 +13,8 @@ const EN_T = 'He works within the cataract unit and the cornea and refractive su
 const PAIRS = [
   { web: 'Noto Naskh Arabic', file: { 600: 'noto-naskh-arabic-600.woff2' }, local: { 600: 'Times New Roman' }, weights: [600], sample: AR_D, fallback: 'Noto Naskh Arabic Fallback', src: { 600: 'local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT")' } },
   { web: 'IBM Plex Sans Arabic', file: { 400: 'plex-arabic-400.woff2', 600: 'plex-arabic-600.woff2' }, local: { 400: 'Segoe UI', 600: 'Segoe UI' }, weights: [400, 600], sample: AR_T, fallback: 'IBM Plex Sans Arabic Fallback', src: { 400: 'local("Segoe UI")', 600: 'local("Segoe UI Semibold"), local("SegoeUI-Semibold")' } },
-  { web: 'Newsreader', file: { 400: 'newsreader-roman.woff2' }, local: { 400: 'Times New Roman' }, weights: [400], sample: EN_D, fallback: 'Newsreader Fallback', src: { 400: 'local("Times New Roman"), local("TimesNewRomanPSMT")' } },
-  { web: 'IBM Plex Sans', file: { 400: 'plex-sans-400.woff2', 600: 'plex-sans-600.woff2' }, local: { 400: 'Arial', 600: 'Arial' }, weights: [400, 600], sample: EN_T, fallback: 'IBM Plex Sans Fallback', src: { 400: 'local("Arial"), local("ArialMT")', 600: 'local("Arial Bold"), local("Arial-BoldMT")' } }
+  { web: 'Newsreader', file: { 400: 'newsreader-roman.woff2' }, local: { 400: 'Times New Roman' }, weights: [400], sample: EN_D, fallback: 'Newsreader Fallback', src: { 400: 'local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif")' } },
+  { web: 'IBM Plex Sans', file: { 400: 'plex-sans-400.woff2', 600: 'plex-sans-600.woff2' }, local: { 400: 'Arial', 600: 'Arial' }, weights: [400, 600], sample: EN_T, fallback: 'IBM Plex Sans Fallback', src: { 400: 'local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans")', 600: 'local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold")' } }
 ];
 const faces = PAIRS.flatMap(p => p.weights.map(w => `@font-face{font-family:"${p.web}";font-weight:${w};src:url(${font(p.file[w])}) format("woff2")}`)).join('\n');
 
