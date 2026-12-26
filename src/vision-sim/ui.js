@@ -705,6 +705,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.whole.style.bottom = best === 'is-low' ? `${low}px` : '';
     ref.whole.style.top = best === 'is-left' ? `${leftTop}px` : best === 'is-free' ? `${spots['is-free'].t}px` : '';
     ref.whole.style.left = best === 'is-free' ? `${spots['is-free'].l}px` : '';
+    ref.whole.style.right = best === '' && motionTopRight ? `${10 + motionTopRight}px` : ''; // beside the scene-motion button, not on it
   }
   // Closer view on/off: the "Whole scene" button is only there while the picture is close to one object.
   function setCloseUp(on) {
