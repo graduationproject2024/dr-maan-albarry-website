@@ -226,7 +226,19 @@ test.describe('Bookmarks and deep links', () => {
       await expect.poll(inPlace).toBe(true);
       // the modules on the page mount as they come into range; their real height must not push the section away
       await page.waitForFunction(() => !document.querySelector('.feature.is-loading') && (!document.getElementById('simulator-host') || document.querySelector('#simulator-host .vsim canvas, #simulator-host .vsim--fallback')), null, { timeout: 40_000 });
-      await expect.poll(inPlace).toBe(true);
+      // Read the place once the page is at rest (10 still frames). Without a GPU the 3D start-up can hold the page for
+      // more than the 5 s a poll waits for one answer, although the section is already where it belongs.
+      const top = await page.evaluate((i) => new Promise((done) => {
+        let last = null, still = 0;
+        const frame = () => {
+          const now = Math.round(document.getElementById(i).getBoundingClientRect().top);
+          still = now === last ? still + 1 : 0; last = now;
+          if (still >= 10) done(now); else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }), id);
+      expect(top, 'the section is still in place once the page is at rest').toBeGreaterThanOrEqual(-4);
+      expect(top).toBeLessThan(160);
     });
   }
 
