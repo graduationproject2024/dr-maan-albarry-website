@@ -1,7 +1,7 @@
 # Trello closure evidence
 
-Purpose: proposed action for each Trello card after this release is deployed.
-Status: Proposals only. No card was commented on, moved or closed. The board has 32 cards.
+Purpose: what was done on Trello after this release went live, and the proposed action for each card.
+Status: Evidence comments added to 7 cards on 2026-12-26, after the deploy: #2, #4, #5, #7, #22, #26 and #29. No card was moved or closed. The board has 32 cards.
 
 Policy: close a card only after its work is implemented, tested, verified and deployed. One card at a time, with an evidence comment. Never bulk-close. No reservation API or chatbot is built without an owner decision.
 
@@ -28,10 +28,12 @@ Cards #12, #14, #15, #23, #24, #28 and #31 were archived on 2026-12-17 by someon
 
 #1, #6, #10, #11, #16, #17, #18, #19, #20, #21, #25, #26, #27.
 
-Proposed action: Not decided. I did not read each card's content. Review one at a time. Close a card only with an evidence comment after the deploy.
+#26 (Lens Lab) has an evidence comment and stays open.
+
+Proposed action for the others: Not decided. I did not read the full content of each one. Review one at a time. Close a card only with an evidence comment.
 
 ## After the deploy
 
-1. Check routes return 200, private photos are absent, and the console is clean.
-2. Add an evidence comment to the cards above marked "Comment only".
-3. Ask the owner before closing any card.
+1. Check routes return 200, private photos are absent, and the console is clean. Done 2026-12-26, see the live record in [FINAL_RELEASE_HANDOVER.md](FINAL_RELEASE_HANDOVER.md#live-record).
+2. Add evidence comments. Done 2026-12-26 on the 7 cards named at the top.
+3. Ask the owner before closing any card. Open.

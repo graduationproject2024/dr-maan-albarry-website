@@ -18,7 +18,7 @@ Status: Built and tested items are marked Done. Items needing owner, physician o
 | Gallery | Chapters, All photos register, chips, year ruler, side rail, justified rows, viewer from tile, pinch, swipe, keyboard, Back closes viewer, reduced motion, no-JS fallback. 30 photos | `src/professional/gallery.js`, `src/gallery/markup.js`, `src/gallery/index.js` | `gallery-v4.spec.js` | [gallery](evidence/gallery/) | Done. Real-device check Open |
 | Footer | Three tiers, shorter phone footer, duplicates removed | `renderFooter` in `main.js` | `phase1-pages.spec.js` | [footer](evidence/footer/) | Done. Privacy link Open (no page) |
 | Research | Show only verified records. Check citations | `src/professional/research.js` | `content-sections.spec.js` | [RESEARCH_CITATION_REGISTER.md](RESEARCH_CITATION_REGISTER.md) | 15 of 19 verified. 4 pending. Owner Open |
-| Trello | Close only verified, deployed work, one by one | - | - | [TRELLO_CLOSURE_EVIDENCE.md](TRELLO_CLOSURE_EVIDENCE.md) | Not updated |
+| Trello | Close only verified, deployed work, one by one | - | - | [TRELLO_CLOSURE_EVIDENCE.md](TRELLO_CLOSURE_EVIDENCE.md) | Evidence comments on 7 cards (2026-12-26). None closed, owner decides |
 | O1-O6 | Portrait, photo identities, research, thumbnails, Lens Lab acceptance, medical review | See README | - | [README](../../../README.md) | Open |
 | O7 | VoiceOver or TalkBack on a phone. Android Back on a device | - | - | [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) | Not done |
 | Real devices | iPhone and Android tests | - | - | same | Not done |
@@ -26,6 +26,6 @@ Status: Built and tested items are marked Done. Items needing owner, physician o
 | Security | No new dependency, endpoint or telemetry | Diff check | Scanners on PR | [FINAL_SECURITY_REPORT.md](FINAL_SECURITY_REPORT.md) | Diff checked. Scanners passed |
 | Performance | Measure | - | 5 cold loads per page, live against release | [FINAL_PERFORMANCE_REPORT.md](FINAL_PERFORMANCE_REPORT.md) | Page loading measured. Interaction, frame rate and real phones Open |
 | Independent audit | Cross-model review of the diff | - | - | [FINAL_BUG_REGISTER.md](FINAL_BUG_REGISTER.md) | Done: no blockers. Final acceptance audit: NO-GO on b8bc43f (red gate), CONDITIONAL GO on fc64163, GO to merge on f75727f once all runs are green and its document corrections are made. That covers merging only: owner, physician and device items stay Open |
-| Release | Deploy and rollback steps | `deploy.yml`, `verify.yml` | - | [FINAL_RELEASE_HANDOVER.md](FINAL_RELEASE_HANDOVER.md) | Not deployed |
+| Release | Deploy and rollback steps | `deploy.yml`, `verify.yml` | - | [FINAL_RELEASE_HANDOVER.md](FINAL_RELEASE_HANDOVER.md) | Deployed 2026-12-26 (98f4cf0). Rollback not rehearsed |
 | Handover | Document set | this folder | Links checked | [FINAL_RELEASE_HANDOVER.md](FINAL_RELEASE_HANDOVER.md) | Done |
 | Domain | drmaanalbarry.com resolves | - | - | - | Open (owner, no purchase) |

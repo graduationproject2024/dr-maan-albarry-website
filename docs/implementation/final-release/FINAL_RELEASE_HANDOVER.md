@@ -1,9 +1,9 @@
 # Final release handover
 
 Purpose: one page for the owner on what this release is, its verdict, how to deploy and roll back, and what is open.
-Status: CONDITIONAL GO. The final test runs are green. Owner, physician and device items are open. This is NOT a 100% completion.
+Status: LIVE since 2026-12-26 (98f4cf0). Verdict CONDITIONAL GO. The final test runs are green. Owner, physician and device items are open. This is NOT a 100% completion.
 
-Date: 2026-12-26. Branch: `release/v4-final`. Base: `main` at a73d6fc (live site after PR #16). PR 17 opened on the owner's instruction (2026-12-26). The owner also gave the instruction to merge it once all checks are green. Whether it is live is shown on the PR and in the deploy workflow.
+Date: 2026-12-26. Branch: `release/v4-final`. Base: `main` at a73d6fc (live site after PR #16). PR 17 opened on the owner's instruction (2026-12-26). The owner also gave the instruction to merge it once all checks were green. Merged 2026-12-26 16:10 UTC as 98f4cf0. See [Live record](#live-record).
 
 ## What changed
 
@@ -28,6 +28,18 @@ CONDITIONAL GO. Conditions:
 3. Physician answers: [PHYSICIAN_REVIEW_PACKAGE.md](PHYSICIAN_REVIEW_PACKAGE.md). Now: Open. V4 items ship pending review.
 4. Real-device tests: [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md). Now: Not done.
 5. Motion and scene audit of Lens Lab. Now: Partly done. Day and night scenes checked; halo, camera and tour motion not.
+
+## Live record
+
+| Check | Result (2026-12-26) |
+|---|---|
+| Merge | PR 17 merged as 98f4cf0, 16:10 UTC |
+| Deploy | Run 51973237033 passed. Gate inside it: 479 passed, 0 failed, 0 flaky, 0 skipped |
+| Routes | 36 sitemap routes at 390 and 1440 px wide, 72 page loads. All status 200, main heading present, no console errors, no side scroll |
+| photo-16 and photo-17 | No page refers to them. The expected gallery file names return 404 |
+| Lens Lab, gallery, V01 picture, footer | Opened on the live site and shown as expected |
+
+This check ran in desktop Chromium with set window sizes. It was not run on a real phone or in Safari. The 3D views were not compared picture by picture on the live site.
 
 ## How to deploy
 
@@ -56,7 +68,7 @@ Each Lens Lab V4 choice can also be reverted on its own.
 | V4-1 to V4-5, V01-C, earlier doc 14 items | Physician |
 | Real-device tests (O7), Safari | Owner or tester |
 | Short-phone Lens Lab limits | Owner decision |
-| Trello updates | After deploy |
+| Closing Trello cards | Owner decides. Evidence comments added to 7 cards, none closed. See [Trello](TRELLO_CLOSURE_EVIDENCE.md) |
 | Interaction delay, frame rate and real-phone speed | Not measured. Page loading was, see [performance](FINAL_PERFORMANCE_REPORT.md) |
 
 ## Accepted nits

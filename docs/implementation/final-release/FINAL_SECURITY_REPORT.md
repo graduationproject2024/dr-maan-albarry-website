@@ -31,7 +31,7 @@ Results on PR 17 at f75727f (2026-12-26): CodeQL, Semgrep, Gitleaks, OSV-Scanner
 
 | Check | Status |
 |---|---|
-| photo-16 and photo-17 absent from the repo and build | Absent by file name in the source and the build (test in the deploy gate). Live site: check after deploy |
+| photo-16 and photo-17 absent from the repo and build | Absent by file name in the source and the build (test in the deploy gate). Live site, 2026-12-26: no page refers to them and the expected file names return 404 |
 | No personal data in these handover documents | Checked by reading while writing |
 
 ## Open

@@ -22,7 +22,7 @@ Rule: photo-16 and photo-17 stay private until the owner supplies captions and a
 |---|---|
 | WebP derivatives | Published photos: in `public/images/gallery/`. photo-16 and photo-17: only in an untracked local folder, never committed |
 | Original photos | Unchanged. SHA-256 verified |
-| Private photos in build | Absent by file name (`content-sections.spec.js`, in the deploy gate). Live site: check after deploy |
+| Private photos in build | Absent by file name (`content-sections.spec.js`, in the deploy gate). Live site, 2026-12-26: no page refers to them and the expected file names return 404 |
 
 ## Video thumbnails
 
