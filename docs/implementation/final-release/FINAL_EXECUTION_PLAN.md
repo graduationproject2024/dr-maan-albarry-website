@@ -1,9 +1,9 @@
 # Final execution plan
 
 Purpose: the steps from the release branch to a live site, and who does each one.
-Status: Plan written 2026-12-19. Steps 1-5 done (2026-12-26). Steps 6-10 Open.
+Status: Plan written 2026-12-19. Steps 1-5, 9 and 10 done (2026-12-26). Steps 6-8 Open.
 
-Branch: `release/v4-final`, built on `main` at a73d6fc (the live site). PR 17.
+Branch: `release/v4-final`, built on `main` at a73d6fc (the live site at that time). PR 17, merged as 98f4cf0.
 
 ## What the branch holds
 
@@ -26,8 +26,8 @@ Branch: `release/v4-final`, built on `main` at a73d6fc (the live site). PR 17.
 | 6 | Owner answers | Owner | Open, see [OWNER_APPROVAL_PACKAGE.md](OWNER_APPROVAL_PACKAGE.md) |
 | 7 | Physician answers | Physician | Open, see [PHYSICIAN_REVIEW_PACKAGE.md](PHYSICIAN_REVIEW_PACKAGE.md) |
 | 8 | Real-device tests | Owner or tester | Not done, see [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) |
-| 9 | Push, open PR, CI checks, merge on owner instruction | Owner decides | PR 17 opened. Owner instruction to merge when all checks are green: given 2026-12-26. Result on the PR |
-| 10 | After deploy: route check, private photo check, console check, Trello comments | Engineering | Not done |
+| 9 | Push, open PR, CI checks, merge on owner instruction | Owner decides | Done. Owner instruction to merge when all checks are green: given 2026-12-26. Merged the same day as 98f4cf0 |
+| 10 | After deploy: route check, private photo check, console check, Trello comments | Engineering | Done, see the live record in [FINAL_RELEASE_HANDOVER.md](FINAL_RELEASE_HANDOVER.md#live-record) |
 
 ## Rules for this plan
 
