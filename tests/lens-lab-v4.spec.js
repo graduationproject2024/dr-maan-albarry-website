@@ -354,3 +354,32 @@ test.describe('touch: page scroll and the comparison divider', () => {
     expect(Math.abs((await page.evaluate(() => scrollY)) - y0), 'the drag on the divider did not scroll the page').toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('choices made while the 3D view is still being built', () => {
+  // Found by the release GPU run (2026-12-21): on a slow device the page listened for changes only once the 3D view
+  // was ready, so a lens chosen while it loaded reached the address (and storage) seconds later, and never if the
+  // build ended in the static fallback. The picture code is held back here to make "slow" deterministic.
+  const hold = (page, ms, { abort = false } = {}) => page.route(/\/assets\/(pipeline|scenes)-[\w-]+\.js$/, async (route) => {
+    await new Promise((r) => setTimeout(r, ms));
+    try { if (abort) await route.abort(); else await route.continue(); } catch { /* the test may have ended */ }
+  });
+  const lensParam = (page) => page.evaluate(() => new URL(location.href).searchParams.get('lens'));
+  for (const [name, abort] of [['the 3D view then loads', false], ['the build then fails to the static view', true]]) {
+    test(`a lens chosen during loading is in the address at once and stays (${name})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1366, height: 900 });
+      await hold(page, 6000, { abort });
+      await page.goto('/en/lens-lab/');
+      await page.locator('#simulator').scrollIntoViewIfNeeded();
+      await expect(page.locator('.vsim-field-lens input[data-group="lensA"]')).toHaveCount(5, { timeout: 30_000 });
+      await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // still being built
+      await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();
+      await page.locator('.vsim-field-lens .vsim-toric').click();
+      await expect.poll(() => lensParam(page), { timeout: 2000 }).toBe('edof-toric');
+      await expect(page.locator('.vsim [data-ref="loading"]')).toBeVisible(); // the address did not wait for the build
+      if (abort) await expect(page.locator('.vsim--fallback')).toHaveCount(1, { timeout: 30_000 });
+      else await expect(page.locator('.vsim [data-ref="loading"]')).toBeHidden({ timeout: 30_000 });
+      expect(await lensParam(page)).toBe('edof-toric');
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  }
+});

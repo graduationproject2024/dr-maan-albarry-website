@@ -1,6 +1,6 @@
 // Vision simulator — public entry point (lazy-loaded chunk).
 // API: mount(host, { lang, theme, reducedMotion, debug, lens, lensB, compare, distanceM, lighting, refraction,
-//                     scenario, ui: 'full' | 'viewer', review, motion, sceneTime }) → controller
+//                     scenario, ui: 'full' | 'viewer', review, motion, sceneTime, onChange }) → controller
 //   { destroy, setLang, setTheme, getState, setLens, setToric, setBeforeSurgery, setDistance, setLighting, setCompare,
 //     setRefraction, setSplit, setScenario, reset, tour, motion, setSceneTime, on }
 // motion: true / false starts the ambient scene motion playing / paused (reduced motion always starts paused); by default it plays, except with reduced
@@ -73,6 +73,10 @@ export async function mount(host, options = {}) {
   if (prev) prev.destroy();
   const sim = new VisionSimulator(host, options);
   instances.set(host, sim.controller);
+  // onChange listens from the start: the controls answer taps while the 3D view is still being built (PF-01), and a
+  // host that saves choices (main.js: URL and storage) must not wait for init() — on a slow device that is seconds,
+  // and a build that ends in the static fallback never replays the choices made meanwhile.
+  if (typeof options.onChange === 'function') sim.on('change', options.onChange);
   await sim.init();
   return sim.controller;
 }
