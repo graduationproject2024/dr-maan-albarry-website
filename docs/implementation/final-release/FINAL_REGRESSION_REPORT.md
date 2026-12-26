@@ -1,11 +1,47 @@
 # Final regression report
 
-Purpose: test results for this release, as reported from local runs, and what is still pending.
-Status: Final code commit a3d3042 tested on 2026-12-26: all layers green. Commits after it change documents only.
+Purpose: test results for this release and what is still pending.
+Status: Final code commit f75727f tested on 2026-12-26: all layers green. The site code is the same as in 611019a; the three commits after it change tests only. Commits after f75727f change documents only.
 
 Machine: Windows, real GPU through ANGLE, production build. Commands are defined in `package.json` and [tests/layers.mjs](../../../tests/layers.mjs). Numbers below come from the run logs.
 
 ## Final commit (required before merge)
+
+| Commit | Date | Suite | Passed | Failed | Skipped | Setting |
+|---|---|---|---|---|---|---|
+| f75727f | 2026-12-26 | `npm run typecheck` | OK | - | - | |
+| f75727f | 2026-12-26 | `npm run test:gate` | 479 | 0 | 0 | GitHub run 51968901684, 9.5 min |
+| f75727f | 2026-12-26 | `npm run test:cpu` | 660 | 0 | 20 | GitHub run 51968901989, 4 parts |
+| f75727f | 2026-12-26 | `npm run test:gpu` | 539 | 0 | 4 | 2 workers, 26.9 min, run alone |
+| 611019a | 2026-12-26 | `npm run test:gpu` | 523 | 0 | 4 | 2 workers, 25.9 min, run alone |
+
+The gate and CPU layers ran on GitHub (Linux). The GPU layer ran on the local Windows machine, alone.
+
+Two test groups moved from the CPU layer to the GPU layer, not a word changed inside the tests: `journey-regressions-3d.spec.js` (one test, before in `journey-regressions.spec.js`) and `lens-lab-jump.spec.js` (15 tests). Both drive a live 3D view. The owner's rule of 2026-11-25 puts such tests on a real GPU. GitHub therefore no longer runs them; they run before every release instead. The two layers together still hold 1,223 tests.
+
+## GitHub runs that were not green
+
+| Commit | Run | Failed tests | Cause | Fix |
+|---|---|---|---|---|
+| 5f1e8f9 | CI | English site name cut off at 1180 and 1366 px. Gallery at 390 px, English: first photo too low | Chromium on Linux gives letters whole-pixel widths. Two rows had almost no spare room. The English fallback fonts also named no Linux font | ebb6136 and b8bc43f (B-8, B-9) |
+| ebb6136 | CI | The same two | The font names alone were not enough | b8bc43f |
+| ebb6136 | Full regression | `motion.spec.js:45`, section lands under the header | The test measured the bottom edge of a header that had slid away. The section stops 89 px from the top on both systems | Test measures the height of the header. Its 24 px limit is unchanged |
+| b8bc43f | CI | Gallery at 375 px, English: the control row took two lines (a new test) | Linux text up to 9 px wider than on Windows | 611019a (B-9) |
+| b8bc43f | Full regression | `motion.spec.js:45`, failed once, passed on retry | The GitHub machine has no graphics card. The 3D start-up blocks the page twice for about 5 s, in the middle of the move, so the 8 s limit ran out. Four measured jumps all ended in the right place (run 51960521197) | Test measures once the page is at rest. Same 24 px limit |
+| b8bc43f | Full regression | `phase1-mobile.spec.js:244`, failed once, passed on retry | A tap on a questionnaire answer had no effect. Cause not found. The questionnaire code is not changed by this release | Open (L-7) |
+| b8bc43f | Full regression | `journey-regressions.spec.js:30` (opens the 3D viewer five times) and `lens-lab-jump.spec.js` (two sizes), each failed twice on the 60 s limit | Too slow without a graphics card. When they pass on GitHub, the first needs 36.5 s (run 45620955723) to 56.0 s (run 46424732423), the second up to 59.3 s. Both also failed on `main` on 2026-12-21 (run 50777662238) | Moved to the GPU layer, tests unchanged (6b9ec49, f75727f) |
+| fc64163 | Full regression 51966978027 | `journey-regressions.spec.js:30`, failed once, passed on retry in 51.8 s | The same | The same |
+| 611019a | Full regression, shard 4 | `returning-visitor.spec.js:221`, `/en/lens-lab/#simulator`, failed twice | The section was in the right place (65 px from the top). The page was held longer than the 5 s the test waits for one answer, most likely by the 3D start-up without a graphics card (only the page with the 3D view failed). Recorded: 35 failures in 120 tries, all at 65 px (run 51965318357). One answer took up to 8.7 s, over 5 s in 30 of 120 tries (run 51966180509) | Test reads the place once the page is at rest, same limits (-4 to 160 px). 120 of 120 passed. A page moved 186 px still fails (fc64163) |
+
+The a3d3042 numbers below come from the local Windows machine only. The same code was red on GitHub (5f1e8f9).
+
+On 611019a, five suites (gallery-v4, content-sections, motion, phase1-mobile, font-shift) ran twice each on Linux without retries: 316 passed, 0 failed (run 51961003001).
+
+The site-name and motion failures are older than this release: the weekly full regression on `main` was already red with them from 2026-12-07. The motion and deep-link tests keep their position limits. They no longer have a time limit of their own (8 s and 5 s); the 60 s limit of the whole test applies.
+
+One gate test failed once and passed on retry in two GitHub runs (`phase0-content.spec.js:88`, English): run 51956187643 and, on f75727f, run 51968909325 (478 passed, 1 flaky). In the second case the 20 s wait for the 3D view in the Lens Lab ran out; no text check failed. The other gate run on f75727f had no retry. The retry may happen again in the deploy gate. Open (L-9).
+
+## Earlier green commit
 
 | Commit | Date | Suite | Passed | Failed | Skipped | Setting |
 |---|---|---|---|---|---|---|
@@ -14,7 +50,7 @@ Machine: Windows, real GPU through ANGLE, production build. Commands are defined
 | a3d3042 | 2026-12-26 | `npm run test:cpu` | 672 | 0 | 20 | 4 workers, 8.0 min |
 | a3d3042 | 2026-12-26 | `npm run test:gpu` | 520 | 0 | 4 | 2 workers, 24.0 min, run alone |
 
-The gate and CPU layers ran at the same time, in two worktrees at the same commit. The skipped tests are opt-in: 20 performance measurements (`JOURNEY_PERF=1`) and 4 cataract evidence or performance captures (`CSIM_EVIDENCE=1`, `CSIM_PERF=1`).
+For a3d3042 the gate and CPU layers ran at the same time, in two worktrees at the same commit. The skipped tests are opt-in: 20 performance measurements (`JOURNEY_PERF=1`) and 4 cataract evidence or performance captures (`CSIM_EVIDENCE=1`, `CSIM_PERF=1`).
 
 ## Earlier full GPU run, not green
 
@@ -60,9 +96,18 @@ Rerun of both files alone: 21 passed / 0 failed.
 | Item | Status |
 |---|---|
 | WebKit engine | Partly covered: 8 tests in the final run (iPhone journey with both simulators, six surgical simulators, Back position). Gallery V4, footer and Lens Lab V4 have no WebKit tests of their own |
-| Firefox | Not run this release |
+| Firefox | Checked by script, not by the test suite: see below |
 | Real devices | Not done, see [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) |
-| Motion and scene frame-by-frame audit | Not done |
-| CPU layer on GitHub (`full-regression.yml`) | Not run for this branch. The same layer passed locally |
+| Motion and scene frame-by-frame audit | Lens Lab day and night scenes done, see below. Halo, camera and tour motion not audited |
+
+## Firefox check
+
+Firefox 155 (Playwright build), 2026-12-26, build ebb6136. 36 page loads at 390 and 1440 px wide: status 200, no sideways scroll. The gallery viewer and filters, language and theme switch, video pages, Lens Lab and the cataract 3D view worked.
+
+One gallery load logged `Could not load "util"`. The text is not in this site's code, and ten more gallery loads did not repeat it. It most likely comes from the Google map on the clinic page opened just before.
+
+## Lens Lab motion check
+
+2026-12-26, build ebb6136, trifocal: 60 frames 0.2 s apart for day and for night. EDOF: 6 frames 2 s apart for day and night at three distances. No jump, no frozen frame, no console error. Signs and the laptop text stay still. People and cars move evenly. Samples: [day](evidence/motion/lens-lab-day-2.0-6.4s.jpg), [night](evidence/motion/lens-lab-night-2.0-6.4s.jpg).
 
 Screenshot evidence: [footer](evidence/footer/), [gallery](evidence/gallery/), [lens-lab-v4](evidence/lens-lab-v4/).

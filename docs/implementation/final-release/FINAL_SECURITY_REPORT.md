@@ -1,7 +1,7 @@
 # Final security report
 
 Purpose: what was checked for security in this release and what was not.
-Status: Diff checks done. Scanner results for this release are Open until a PR runs them.
+Status: Diff checks done. All scanners passed on PR 17 (f75727f, 2026-12-26).
 
 ## Checks I ran on the diff (a73d6fc..HEAD)
 
@@ -25,16 +25,15 @@ Limit: this was a text search of the diff, not a manual review of every changed 
 | Production dependency audit (`npm audit --omit=dev --audit-level=high`) | `verify.yml` | Every PR and deploy |
 | Security journey tests `tests/journeys/security.spec.js` | In `test:gate` | Every PR and deploy |
 
-Results for this branch: Not run (no PR yet). Earlier triage: [doc 15](../phase-2-final-closure/15_SECURITY_RESULTS.md).
+Results on PR 17 at f75727f (2026-12-26): CodeQL, Semgrep, Gitleaks, OSV-Scanner with npm audit, and OWASP ZAP all passed. Earlier triage: [doc 15](../phase-2-final-closure/15_SECURITY_RESULTS.md).
 
 ## Privacy checks
 
 | Check | Status |
 |---|---|
-| photo-16 and photo-17 absent from the repo and build | Not re-verified in this report. Check after deploy |
+| photo-16 and photo-17 absent from the repo and build | Absent by file name in the source and the build (test in the deploy gate). Live site: check after deploy |
 | No personal data in these handover documents | Checked by reading while writing |
 
 ## Open
 
 - Trello card #2 (security) stays open.
-- Scanner results on the final PR: Open.

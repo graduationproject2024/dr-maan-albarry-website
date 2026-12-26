@@ -15,7 +15,7 @@ Cards #12, #14, #15, #23, #24, #28 and #31 were archived on 2026-12-17 by someon
 | #3 | Domain | Keep open | Domain does not resolve. Needs owner authorization |
 | #4 | Pictures | Comment only | Gallery V4 published 30 photos. photo-16 and photo-17 wait for captions and consent |
 | #5 | Real data | Keep open | Research items and content facts Open |
-| #7 | Automation | Comment only | Gate extended. Performance not measured |
+| #7 | Automation | Comment only | Gate extended. Page loading measured, automation still missing |
 | #8 | Reservation | Keep open | No API without owner decision |
 | #9 | Bot | Keep open | No chatbot without owner decision |
 | #13 | D-1 to D-14 | Keep open | Not reviewed here |

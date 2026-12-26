@@ -19,6 +19,6 @@ NVDA on Windows passed earlier (2026-12-14, [doc 28](../premium-medical-experien
 | 10 | Any phone, landscape | Lens Lab on a short landscape screen (known limit L-1) | - | - | Not done |
 | 11 | Any phone | Dark and light theme, Arabic and English | - | - | Not done |
 
-Other browsers: Firefox was not run. The WebKit engine ran for 8 automated tests only, see [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md); real Safari was not tested. Related open item: O7 in the [README](../../../README.md).
+Other browsers: Firefox 155 on the PC was checked by script, not on a phone. The WebKit engine ran for 8 automated tests only, see [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md); real Safari was not tested. Related open item: O7 in the [README](../../../README.md).
 
 How to record a result: write Passed or Failed, the device model, browser version, date, and one line of what was seen. Do not record a row as passed without running it.
