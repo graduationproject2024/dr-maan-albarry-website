@@ -434,6 +434,17 @@ test.describe('choices made while the 3D view is still being built', () => {
     expect(await lensParam(page)).toBe('cataract');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
+  test('opening More settings during loading is not a choice: a stored lens stays out of the address', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lens-lab-choice', JSON.stringify({ lens: 'edof' })));
+    await loadingLab(page);
+    await expect(page.locator('.vsim-field-lens input[value="edof"]')).toBeChecked(); // the stored lens is shown
+    const more = page.locator('.vsim [data-ref="more"]');
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await loaded(page);
+    expect(new URL(page.url()).search).toBe('');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
   test('a lens chosen during loading is still in the address after a language switch during loading', async ({ page }) => {
     await loadingLab(page);
     await page.locator('.vsim-field-lens label[for$="lensA-edof"]').click();

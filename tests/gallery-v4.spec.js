@@ -289,6 +289,24 @@ test.describe('gallery v4: layout', () => {
     }
   }
 
+  // A row that wraps pushes the lead photo 31 px down (GitHub run 51954399765). 6 px spare: other systems draw text wider.
+  for (const w of [375, 390]) {
+    for (const lang of LANGS) {
+      test(`phones ${w}px (${lang}): view switch, Filter and count share one row with room to spare`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: 844 });
+        await ready(page, lang);
+        await page.evaluate(() => document.fonts.ready);
+        const r = await page.locator('.gal-desk-a').evaluate((row) => {
+          const k = [...row.children].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+          return { lines: new Set(k.map((b) => Math.round((b.top + b.bottom) / 2))).size, used: k.reduce((a, b) => a + b.width, 0) + 6 * (k.length - 1), width: row.clientWidth, short: Math.min(...[...row.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height)) };
+        });
+        expect(r.lines).toBe(1);
+        if (w === 390) expect(r.width - r.used).toBeGreaterThanOrEqual(6);
+        expect(r.short).toBeGreaterThanOrEqual(44);
+      });
+    }
+  }
+
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     test(`aspect ratios kept at ${w}px: every plate within 2% of its photo's width / height, in both views`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });

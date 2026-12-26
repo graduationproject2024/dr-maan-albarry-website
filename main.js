@@ -1399,13 +1399,14 @@ function vsimWriteUrl(words) {
   }
   if (u.href !== location.href) history.replaceState(history.state, '', u);
 }
+const VSIM_CHOICES = ['lens', 'distance', 'lighting', 'scenario', 'reset']; // what the address and storage keep
 function vsimRemember({ what, state }) {
+  if (!VSIM_CHOICES.includes(what)) return;
   if (what === 'reset') {
     try { localStorage.removeItem(VSIM_STORE); } catch (e) { /* storage unavailable */ }
     vsimWriteUrl(VSIM_DEFAULT);
     return;
   }
-  if (!['lens', 'distance', 'lighting', 'scenario'].includes(what)) return;
   const words = vsimWords(state);
   vsimWriteUrl(words);
   const keep = { ...vsimStored() };
@@ -1448,7 +1449,7 @@ async function loadVisionSim() {
     host.innerHTML = ''; // drop a previous load-error message
     // choices are saved from the first tap, also while the 3D view is still being built (see mount's onChange)
     let chosen = false;
-    const onChange = (e) => { if (token === vsim.token && vsim.host === host) { chosen = true; vsimRemember(e); } };
+    const onChange = (e) => { if (token === vsim.token && vsim.host === host) { chosen ||= VSIM_CHOICES.includes(e.what); vsimRemember(e); } };
     const ctrl = await mod.mount(host, { lang: currentLang, theme: resolvedTheme(), reducedMotion: reducedMotion(), ...vsimMotionFromUrl(), ...vsimOptions({ ...vsimStored(), ...vsimFromUrl() }), onChange });
     if (token !== vsim.token || vsim.host !== host) { ctrl.destroy(); return; } // left during the mount: its WebGL context must not outlive the page
     vsim.ctrl = ctrl;

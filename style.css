@@ -331,6 +331,9 @@ main:focus, main h1:focus { outline: none; }
 }
 /* seven header items (the journey group, 2026-11-30): on narrow laptops the decorative numerals give way to the wordmark */
 @media (min-width: 1180px) and (max-width: 1365.98px) { .nav-links { gap: 12px; } .nav-links .nav-num { display: none; } }
+/* spare room at the two tightest widths: Linux draws letters on whole pixels, which makes the English row about 10 px longer */
+@media (min-width: 1180px) and (max-width: 1279.98px) { .nav-links { gap: 10px; } }
+@media (min-width: 1366px) and (max-width: 1439.98px) { .nav-links { gap: 14px; } }
 @media (max-width: 380px) { .header-actions .theme-toggle { display: none; } .wordmark-sub { font-size: .6875rem; } }
 
 /* menu sheet: full height under the header */
@@ -1811,7 +1814,7 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 }
 .gal-views { display: flex; max-width: 100%; padding: 3px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); }
 .gal-view { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s; }
-@media (max-width: 559px) { .gal-desk-a { gap: 8px; } .gal-desk-a :is(.gal-view, .gal-ftoggle, .gal-status) { font-size: .875rem; } .gal-view { padding-inline: 9px; } .gal-ftoggle { padding-inline: 12px; } .gal-view .gal-count { display: none; } }
+@media (max-width: 559px) { .gal-desk-a { gap: 8px 6px; } .gal-desk-a :is(.gal-view, .gal-ftoggle, .gal-status) { font-size: .875rem; } .gal-view { padding-inline: 7px; } .gal-ftoggle { padding-inline: 10px; } .gal-view .gal-count { display: none; } }
 .gal-view:hover { color: var(--ink); }
 .gal-view[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-fg); }
 .gal-filter { display: flex; flex-wrap: wrap; gap: 8px; }

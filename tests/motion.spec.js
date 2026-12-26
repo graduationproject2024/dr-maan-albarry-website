@@ -46,7 +46,8 @@ test.describe('Motion layer — desktop', () => {
     await page.goto('/en/lens-lab/');
     await motionReady(page);
     await page.evaluate(() => window.scrollToSection('simulator'));
-    await expect.poll(async () => page.evaluate(() => { const h = document.getElementById('site-header').getBoundingClientRect().bottom; const t = document.getElementById('simulator').getBoundingClientRect().top; return Math.abs(t - h); }), { timeout: 8000 }).toBeLessThan(24);
+    // the header's height, not where it is now: it slides away on a scroll down (on a slower machine during this jump)
+    await expect.poll(async () => page.evaluate(() => { const h = document.getElementById('site-header').offsetHeight; const t = document.getElementById('simulator').getBoundingClientRect().top; return Math.abs(t - h); }), { timeout: 8000 }).toBeLessThan(24);
   });
 
   test('the figure dialog fades in at full size, freezes the page behind it, and closes with Escape', async ({ page }) => {
