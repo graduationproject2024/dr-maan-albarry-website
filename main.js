@@ -2316,6 +2316,7 @@ function go(next, { push = true, hash = '', scrollTo = null } = {}) {
   const turn = ++goTurn;
   const commit = () => {
     if (turn !== goTurn) return; // the text arrived late and the visitor has chosen another page since
+    if (!push && !samePage(next, parseRoute(relOf(location.href) || ''))) return; // Back, then Forward before it arrived
     const changed = !samePage(next, route);
     if (releaseScrollHold) releaseScrollHold();
     if (changed) {

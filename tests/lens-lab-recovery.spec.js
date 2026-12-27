@@ -175,6 +175,27 @@ test.describe('F1c · the connection drops while a viewer downloads', () => {
     await expect(page).toHaveURL(/\/en\/about\/$/);
   });
 
+  test('Back to a procedure page that arrives late, then Forward: the page shown matches the address', async ({ page }) => {
+    let held = null, release;
+    await page.route(/\/assets\/content-[^/]*\.js$/, async (r) => { if (held) await held; return r.continue(); });
+    await page.goto('/en/procedures/icl/');
+    await page.evaluate(() => document.querySelector('a[data-nav][href$="en/about/"]').click());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    held = new Promise((r) => { release = r; });
+    await page.reload(); // the procedure text is not in memory any more
+    const title = await page.locator('main h1').textContent();
+    const asked = page.waitForRequest(/\/assets\/content-[^/]*\.js$/);
+    await page.evaluate(() => history.back());
+    await asked;
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    const arrived = page.waitForResponse(/\/assets\/content-[^/]*\.js$/);
+    release();
+    await (await arrived).finished();
+    await page.waitForTimeout(500);
+    await expect(page.locator('main h1')).toHaveText(title);
+  });
+
   test('only the styles of the simulator fail: it says so until they arrive, and the Lens Lab is not affected', async ({ page }) => {
     let online = false;
     await page.route(/\/assets\/vision-sim-[^/]*\.css$/, (r) => (online ? r.continue() : r.abort('connectionfailed')));
