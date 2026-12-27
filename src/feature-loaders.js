@@ -50,8 +50,12 @@ function holdPlace(block) {
   const root = document.documentElement;
   root.style.overflowAnchor = 'none'; // the browser must not correct a second time
   return () => {
-    const moved = block.getBoundingClientRect().bottom - before;
-    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: 'instant' });
+    const moved = block.isConnected ? block.getBoundingClientRect().bottom - before : 0;
+    if (Math.abs(moved) >= 1) {
+      const lenis = window.__siteMotion?.lenis; // the desktop wheel smoothing writes its own position in every frame
+      if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + moved, { immediate: true, force: true }); }
+      else window.scrollBy({ top: moved, behavior: 'instant' });
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
   };
 }
@@ -97,7 +101,7 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
     if (st.loading || st.ctrl) return;
     st.loading = true; mark();
     const token = ++st.token;
-    let release = () => {};
+    let release = null;
     try {
       const mod = await withTimeout(load(key), LOAD_TIMEOUT_MS);
       if (token !== st.token || !st.host || !st.host.isConnected) return; // visitor left the page while it loaded
@@ -115,8 +119,9 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
       if (token !== st.token) return;
       console.warn(`${key} failed to load`, err);
       if (await recoverStaleBuild(err)) return; // stale tab after a deploy: one reload brings the current build
+      release ??= holdPlace(wrap()); // the error is far shorter than the reserved space
       if (token === st.token) showError();
-    } finally { if (token === st.token) st.loading = false; mark(); release(); }
+    } finally { if (token === st.token) st.loading = false; mark(); release?.(); }
   }
 
   return {

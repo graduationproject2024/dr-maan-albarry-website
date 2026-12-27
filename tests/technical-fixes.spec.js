@@ -209,4 +209,37 @@ test.describe('A Lens Lab that arrives late does not move a reader below it', ()
       expect(await page.evaluate(() => document.documentElement.style.overflowAnchor)).toBe('');
     });
   }
+
+  test('nor in the middle of a wheel scroll on a desktop, nor when it cannot be loaded', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const works of [true, false]) {
+      let release;
+      const held = new Promise((r) => { release = r; });
+      let asked = false;
+      await page.route(/\/assets\/lens-lab-[^/]*\.js$/, async (route) => { asked = true; await held; await (works ? route.continue() : route.abort()); });
+      await page.goto('/en/lens-lab/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).not.toHaveClass(/first-load/);
+      await page.locator('#lens-lab-host').evaluate((el) => el.closest('section').scrollIntoView());
+      await expect.poll(() => asked).toBe(true);
+      const link = page.locator('.site-footer a').first();
+      await link.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 500, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      // the link may only go on up with the wheel (240 px at most): a step the other way, or a longer one, is a jump
+      const steps = await link.evaluateHandle((el) => {
+        const all = [];
+        const f = () => { all.push(el.getBoundingClientRect().top); requestAnimationFrame(f); };
+        f();
+        return all;
+      });
+      if (works) { await page.mouse.move(640, 400); await page.mouse.wheel(0, 240); }
+      release();
+      await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted, .feature-lens-lab.is-failed'));
+      await page.waitForTimeout(1500);
+      const tops = await steps.jsonValue();
+      const back = Math.max(...tops.map((t, i) => (i ? t - tops[i - 1] : 0)));
+      expect(back, works ? 'wheel' : 'failed load').toBeLessThanOrEqual(2);
+      expect(tops[0] - tops.at(-1)).toBeLessThanOrEqual(242);
+      await page.unroute(/\/assets\/lens-lab-[^/]*\.js$/);
+    }
+  });
 });
