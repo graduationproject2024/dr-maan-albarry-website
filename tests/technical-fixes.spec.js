@@ -182,3 +182,31 @@ test.describe('Keyboard focus is never hidden behind the booking bar (phone widt
     }
   }
 });
+
+// Found in Firefox (2026-12-27): a reader who passes the Lens Lab while it still loads and reads on below it was thrown
+// 1,800 px up when it arrived; in Chrome the page slid by up to 132 px.
+test.describe('A Lens Lab that arrives late does not move a reader below it', () => {
+  for (const [w, h, url] of [[360, 652, '/en/lens-lab/'], [390, 844, '/lens-lab/'], [1280, 800, '/en/lens-lab/']]) {
+    test(`${w}×${h} ${url}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      let release;
+      const held = new Promise((r) => { release = r; });
+      let asked = false;
+      await page.route(/\/assets\/lens-lab-[^/]*\.js$/, async (route) => { asked = true; await held; await route.continue(); });
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).not.toHaveClass(/first-load/);
+      await page.locator('#lens-lab-host').evaluate((el) => el.closest('section').scrollIntoView());
+      await expect.poll(() => asked).toBe(true);
+      const link = page.locator('.site-footer a').first();
+      await link.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      const top = () => link.evaluate((el) => el.getBoundingClientRect().top);
+      const before = await top();
+      release();
+      await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted'));
+      await page.waitForTimeout(500);
+      expect(Math.abs(await top() - before)).toBeLessThanOrEqual(2);
+      expect(await page.evaluate(() => document.documentElement.style.overflowAnchor)).toBe('');
+    });
+  }
+});
