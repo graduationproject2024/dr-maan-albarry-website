@@ -1,12 +1,12 @@
 # Project state
 
-Updated: 2026-12-27, code commit `afb1320` (documents after it), branch `fix/open-notes` (pushed, no pull request)
+Updated: 2026-12-27, code commit `afb1320` (documents after it), branch `fix/open-notes`, pull request 20 open (the owner said yes to opening it)
 
-**Next action:** ask the owner: open a pull request from `fix/open-notes` to `main`? All three test layers are green. Do not open it without a yes. A merge deploys, and needs its own yes.
+**Next action:** check that the checks of pull request 20 are green (`gh pr checks 20`), then ask the owner: merge it? A merge deploys the site. Do not merge without a new yes.
 
 | | |
 | --- | --- |
-| Goal | Finish the open notes after the v4 release, then ask the owner whether to open a pull request |
+| Goal | Get the owner's decision on pull request 20 (the open notes after the v4 release) |
 | Profile and size | A Maximum quality, large |
 | Live now | `main` at f337fa7 (PR 19, 2026-12-27). Verdict CONDITIONAL GO, not 100% |
 | Done, with evidence | On the branch: L-1, L-3, L-5, L-6, L-8 to L-10 and B-16 to B-21. See the [bug register](implementation/final-release/FINAL_BUG_REGISTER.md). The flaky test is explained and fixed (a wait in the test, not the site): see the [regression report](implementation/final-release/FINAL_REGRESSION_REPORT.md). Independent review: approved at 87bc13c; afb1320 approved with notes, all applied |
