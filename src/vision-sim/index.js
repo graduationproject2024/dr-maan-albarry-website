@@ -477,6 +477,7 @@ class VisionSimulator {
   }
 
   enterFallback(reason, retry = false) {
+    this.setRelighting(null); // no change of light goes on without a 3D view
     this.fallbackReason = reason;
     this.stopLoop();
     this.ui.showLoading(false);

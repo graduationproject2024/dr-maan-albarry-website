@@ -632,8 +632,13 @@ test.describe('vision simulator — realistic scene', () => {
     await tap('day'); await done();
     expect(await page.evaluate(() => { document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click(); window.__vsim.setLighting('night'); return window.__visionSim.relighting; })).toBe(false);
     // another language, another size, and the end of the module during a change
-    await tap('day'); await done(); await tap('night');
-    await page.evaluate(() => window.__vsim.setLang('ar')); await done();
+    await tap('day'); await done();
+    expect(await page.evaluate(() => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const under = window.__visionSim.relighting;
+      window.__vsim.setLang('ar');
+      return [under, window.__visionSim.relighting];
+    }), 'the rebuild for the new language finishes the change of light').toEqual([true, false]);
     expect((await S(page)).lighting).toBe('night');
     expect(Math.abs(await luma() - night)).toBeLessThan(6); // the signs are in another language
     await tap('day'); await page.setViewportSize({ width: 1100, height: 900 }); await done();
