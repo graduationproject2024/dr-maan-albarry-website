@@ -35,10 +35,11 @@ async function fullText(page, lang) {
   }
   await page.goto(pre + 'lens-lab/');
   await page.locator('#lens-lab-host').scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted'), null, { timeout: 20_000 });
+  // no limit of its own for the two 3D views: without a graphics card the start-up alone passed 20 s (L-9); the 150 s of the test hold
+  await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted'), null, { timeout: 0 });
   chunks.push(await page.locator('main').innerText());
   await page.locator('#simulator-host').scrollIntoViewIfNeeded();
-  await page.locator('#simulator-host .vsim').waitFor({ timeout: 20_000 });
+  await page.locator('#simulator-host .vsim').waitFor({ timeout: 0 });
   await page.locator('#simulator-host .vsim-more').click(); // the advanced settings' wording is checked too
   // Lens Lab V4: every design is in the lens row with the Toric switch; the cataract view is the "Before surgery" button
   for (const lens of ['edof', 'trifocal', 'monofocal', 'enhanced', 'multifocal']) {

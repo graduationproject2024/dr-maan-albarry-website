@@ -297,7 +297,7 @@ test.describe('gallery v4: layout', () => {
   }
 
   // A row that wraps pushes the lead photo 31 px down (GitHub run 51954399765). 6 px spare: other systems draw text wider.
-  for (const w of [375, 390]) {
+  for (const w of [360, 375, 390]) {
     for (const lang of LANGS) {
       test(`phones ${w}px (${lang}): view switch, Filter and count share one row with room to spare`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: 844 });
@@ -309,6 +309,7 @@ test.describe('gallery v4: layout', () => {
         });
         expect(r.lines).toBe(1);
         if (w === 390) expect(r.width - r.used).toBeGreaterThanOrEqual(6);
+        if (w === 360) expect(r.width - r.used, 'Linux draws the row up to 9 px wider (L-8)').toBeGreaterThanOrEqual(process.platform === 'win32' ? 10 : 0);
         expect(r.short).toBeGreaterThanOrEqual(44);
       });
     }

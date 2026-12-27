@@ -201,7 +201,7 @@ class LensLab {
     if (!this.sim) return;
     this.sim.setLens(SIM_LENS[this.left()], 'A');
     this.sim.setCompare(true, SIM_LENS[this.right()]);
-    this.sim.setScenario(this.scenario);
+    this.sim.setScenario(this.scenario, { sliced: true });
     this.sim.setRefraction(this.refraction());
   }
 

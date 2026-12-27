@@ -447,45 +447,28 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
   test.describe(`short landscape ${w}×${h} (${name})`, () => {
     test.use(phone(w, h));
 
-    // Lens Lab V4 (2026-12-17): with five designs, the Toric switch and four actions, the controls column of these
-    // screens (122-206 px between the bars) cannot hold the lens, lighting and action rows at 44 px together. What must
-    // hold: the picture, the distances and the whole lens row fit at rest; lighting and the actions are one short scroll
-    // away, during which the picture column stays between the bars. (Was: all five parts between the bars at rest.)
-    test('normal text: picture, distances and lenses fit together, the rest is reached with the picture held, no word is broken, overlays leave the picture visible', async ({ page }) => {
-      await openPublic(page, 'en');
-      const held = await page.evaluate(async (host) => {
-        const q = (s) => document.querySelector(`${host} ${s}`);
-        const r = (e) => e.getBoundingClientRect();
-        const header = () => r(document.getElementById('site-header')).bottom, bar = () => r(document.querySelector('.booking-bar')).top;
-        const between = (e) => r(e).top >= header() - 1 && r(e).bottom <= bar() + 1;
-        const out = [];
-        for (const sel of ['.vsim-field-light', '.vsim-bench-actions']) {
-          const e = q(sel);
-          if (r(e).bottom > bar() + 1) { scrollBy(0, r(e).bottom - bar() + 4); await new Promise((res) => setTimeout(res, 250)); }
-          out.push({ sel, between: between(e), picture: between(q('.vsim-viewport')), presets: between(q('.vsim-field-presets')) });
-        }
-        return out;
-      }, H);
-      for (const v of held) {
-        expect(v.between, `${v.sel} can be brought between the bars`).toBe(true);
-        expect(v.picture && v.presets, `${v.sel}: the picture and the distances stay between the bars`).toBe(true);
-      }
-      await openPublic(page, 'en');
+    // All five parts are between the bars at rest. (Lens Lab V4, 2026-12-17, needed one scroll for lighting and the actions;
+    // since 2026-12-27 the two bars and the gaps are tighter on screens up to 360 px high, L-1.)
+    for (const lang of ['en', 'ar']) test(`normal text (${lang}): picture, distances, lenses, lighting and actions fit together, no word is broken, overlays leave the picture visible`, async ({ page }) => {
+      await openPublic(page, lang);
       const m = await page.evaluate((host) => {
         const q = (s) => document.querySelector(`${host} ${s}`);
         const r = (e) => e.getBoundingClientRect();
         const header = r(document.getElementById('site-header')).bottom, bar = r(document.querySelector('.booking-bar')).top;
-        const parts = ['.vsim-viewport', '.vsim-field-presets', '.vsim-field-lens'].map(q);
+        const parts = ['.vsim-viewport', '.vsim-field-presets', '.vsim-field-lens', '.vsim-field-light', '.vsim-bench-actions'].map(q);
         // a label broken inside a word is taller than its words need: compare with the same text set not to break words
         const broken = [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-main`)].filter((e) => e.getClientRects().length).filter((e) => {
           const lines = Math.round(r(e).height / parseFloat(getComputedStyle(e).lineHeight));
           return lines > e.textContent.trim().split(/\s+/).length;
         }).map((e) => e.textContent);
         const v = r(q('.vsim-viewport')), cap = r(q('.vsim-caption'));
-        return { fit: parts.every((e) => r(e).top >= header - 1 && r(e).bottom <= bar + 1), broken, viewerH: v.height, captionShare: (cap.width * cap.height) / (v.width * v.height), sw: document.documentElement.scrollWidth - innerWidth };
+        // the drawn words only: "(cataract)" and the long "More settings" are kept for screen readers in a 1 px box here
+        const cut = [...document.querySelectorAll(`${host} .vsim-action`)].flatMap((e) => { const b = r(e), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), bad = []; while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || r(n.parentElement).width <= 2) continue; const t = document.createRange(); t.selectNodeContents(n); const a = t.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) bad.push(n.data.trim()); } return bad; });
+        return { cut, fit: parts.every((e) => r(e).top >= header - 1 && r(e).bottom <= bar + 1), broken, viewerH: v.height, captionShare: (cap.width * cap.height) / (v.width * v.height), sw: document.documentElement.scrollWidth - innerWidth };
       }, H);
-      expect(m.fit, 'picture, distances and the lens row between the bars').toBe(true);
+      expect(m.fit, 'picture, distances, lenses, lighting and actions between the bars').toBe(true);
       expect(m.broken, 'no option label is broken inside a word').toEqual([]);
+      expect(m.cut, 'every action label is inside its button').toEqual([]);
       expect(m.captionShare, 'the caption covers a small part of the picture').toBeLessThan(0.2);
       expect(m.sw).toBeLessThanOrEqual(0);
       const small = await page.evaluate((host) => [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-action, ${host} .vsim-expand`)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((b) => b.width < 44 || b.height < 44).length, H);

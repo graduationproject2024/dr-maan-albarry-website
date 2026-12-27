@@ -585,6 +585,45 @@ test.describe('vision simulator — realistic scene', () => {
     expect(s.tour.status).toBe('idle');
   });
 
+  test('a tap on another light: the button answers at once, the picture follows in slices, and the last tap wins (L-10)', async ({ page }) => {
+    await open(page, 'lang=en&lens=monofocal');
+    const luma = () => page.evaluate(() => window.__visionSim.sample().mean); // sample() finishes a change under way
+    const tap = (...ids) => page.evaluate((list) => {
+      const out = [];
+      for (const id of list) {
+        document.querySelector(`#vsim-host input[data-group="lighting"][value="${id}"]`).click();
+        out.push({ checked: document.querySelector('#vsim-host input[data-group="lighting"]:checked').value, state: window.__vsim.getState().lighting, working: window.__visionSim.relighting });
+      }
+      return out;
+    }, ids);
+    const done = () => page.waitForFunction(() => !window.__visionSim.relighting);
+    const day = await luma();
+    // the choice is on the control in the task of the tap; the picture is still being prepared
+    expect(await tap('night')).toEqual([{ checked: 'night', state: 'night', working: true }]);
+    await done();
+    const night = await luma();
+    expect(night, 'the night picture is darker').toBeLessThan(day * 0.7);
+    // to night and back before the night picture is there: nothing is left to do, and the day picture stays
+    await tap('day'); await done();
+    expect(await tap('dusk', 'day')).toEqual([{ checked: 'dusk', state: 'dusk', working: true }, { checked: 'day', state: 'day', working: false }]);
+    expect(Math.abs(await luma() - day)).toBeLessThan(2);
+    // two different lights in a row: the last one is shown
+    await tap('dusk', 'night'); await done();
+    expect(Math.abs(await luma() - night)).toBeLessThan(2);
+    // Reset during a change ends in day, and a saved picture is never one of a change under way
+    await tap('day'); await done(); await tap('night');
+    await page.locator('#vsim-host .vsim-reset').first().click(); await done();
+    expect((await S(page)).lighting).toBe('day');
+    expect(Math.abs(await luma() - day)).toBeLessThan(2);
+    const [during, after] = await page.evaluate(async () => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const a = window.__visionSim.screenshot();
+      await new Promise((r) => setTimeout(r, 1200));
+      return [a, window.__visionSim.screenshot()];
+    });
+    expect(during === after, 'the saved picture shows the light that was chosen').toBe(true);
+  });
+
   test('lighting and language changes reuse shaders and free what they replace', async ({ page }) => {
     await open(page);
     const info = () => page.evaluate(() => { const r = window.__visionSim.renderer; window.__visionSim.renderNow(); return { programs: r.info.programs.length, geometries: r.info.memory.geometries, textures: r.info.memory.textures }; });

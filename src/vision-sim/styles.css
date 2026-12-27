@@ -438,6 +438,12 @@
   .vsim .vsim-seg { padding: 3px; }
 }
 
+/* the smallest phones sideways (320-360 px high): tighter gaps, so the picture and every control are on screen together */
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 360px) {
+  .vsim-bench-controls { gap: 2px; padding: 0; }
+  .vsim-bench-controls .vsim-seg { padding: 2px; }
+}
+
 /* ---------- closer view (final stabilization) ----------
    Near / Intermediate / Far bring the camera to that object; "Whole scene" goes back. Framing only: see
    OPTICAL_MODEL_FINDINGS.md. The caption carries one plain line about the chosen lens at that distance. */
@@ -621,6 +627,8 @@
 @container (min-width: 27em) and (max-width: 39.99em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* enlarged text or a narrow column: two by two, so no word is cut */
 @container (max-width: 19em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a small phone sideways at normal text has the width for one row, and not the height for two */
+@media (orientation: landscape) and (max-height: 360px) { @container (min-width: 16.5em) and (max-width: 19em) { .vsim-bench-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .vsim-bench-actions .vsim-action { font-size: 0.77rem; } } }
 .vsim-action { min-width: 0; padding-inline: 6px; text-align: center; overflow-wrap: normal; }
 .vsim-action-two { display: grid; justify-items: center; line-height: 1.15; }
 .vsim-action-sub { font-size: 0.78em; font-weight: 500; opacity: 0.85; }

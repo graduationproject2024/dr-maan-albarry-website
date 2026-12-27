@@ -26,3 +26,27 @@ test('on a normal load the web fonts are used, not the fallbacks', async ({ page
   const loaded = await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''))));
   expect(loaded).toEqual(expect.arrayContaining(['Noto Naskh Arabic', 'IBM Plex Sans Arabic']));
 });
+
+// L-5 (2026-12-27): Android has none of the Windows and Linux fonts of the first fallback faces. Its own fonts get faces
+// with measured sizes, after the others in every stack (checked by hand on Android 14: FINAL_REGRESSION_REPORT.md).
+test('Android fallback faces: size-matched, from the phone itself, and after the other fallbacks in each stack', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'load' });
+  const { faces, stacks } = await page.evaluate(() => {
+    const rules = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } });
+    const root = getComputedStyle(document.documentElement);
+    return {
+      faces: rules.filter((r) => r instanceof CSSFontFaceRule && /Fallback Android/.test(r.cssText)).map((r) => r.cssText),
+      stacks: Object.fromEntries(['--f-ar-display', '--f-ar-text', '--f-en-display', '--f-num'].map((k) => [k, root.getPropertyValue(k).split(',').map((x) => x.trim().replace(/["']/g, ''))])),
+    };
+  });
+  expect(faces.length).toBe(4);
+  for (const f of faces) {
+    expect(f).toMatch(/size-adjust:\s*\d/); expect(f).toMatch(/ascent-override:\s*\d/);
+    expect(f, 'nothing is downloaded').not.toMatch(/url\(/);
+  }
+  for (const [k, names] of Object.entries(stacks)) {
+    const android = names.map((n, i) => (/Fallback Android$/.test(n) ? i : -1)).filter((i) => i >= 0), other = names.map((n, i) => (/Fallback$/.test(n) ? i : -1)).filter((i) => i >= 0);
+    expect(android.length, k).toBeGreaterThan(0);
+    expect(Math.min(...android), `${k}: ${names}`).toBeGreaterThan(Math.max(...other));
+  }
+});

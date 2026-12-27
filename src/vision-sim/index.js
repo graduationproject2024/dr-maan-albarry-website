@@ -67,6 +67,9 @@ const automated = () => typeof navigator !== 'undefined' && navigator.webdriver 
 /** Give the page a turn between slices of the first build (PF-01): input and painting are never held for long. */
 const pause = () => (globalThis.scheduler && typeof globalThis.scheduler.yield === 'function' ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
 
+/** Resolves once the browser had a chance to paint what the last tap changed (also in a hidden tab, which never paints). */
+const painted = () => new Promise((r) => { const t = setTimeout(r, 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
+
 export async function mount(host, options = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('vision-sim mount(host): host must be an element');
   const prev = instances.get(host);
@@ -151,7 +154,7 @@ class VisionSimulator {
       setCompare: (on, lensB) => self.setCompare(on, lensB),
       setRefraction: (r) => self.setRefraction(r),
       setSplit: (x) => self.setSplit(x),
-      setScenario: (id) => self.setScenario(id),
+      setScenario: (id, { sliced = false } = {}) => self.setScenario(id, false, sliced), // sliced: a visitor's tap in another module (see relight)
       reset: () => self.reset(),
       tour: (action) => self.tourAction(action),
       motion: (action) => self.motionAction(action),
@@ -186,13 +189,13 @@ class VisionSimulator {
     for (const cb of [...set]) { try { cb(payload); } catch (err) { console.warn('[vision-sim] listener error', err); } }
   }
 
-  views() {
+  views(lighting = this.state.lighting) {
     const s = this.state, c = this.viewCache;
     // motion frames redraw with an unchanged state: reuse the views (computeView is pure in these inputs)
-    if (c && c.distanceM === s.distanceM && c.lighting === s.lighting && c.refraction === s.refraction && c.lens === s.lens && c.lensB === s.lensB && c.compare === s.compare) return c.v;
-    const base = { distanceM: s.distanceM, lighting: s.lighting, refraction: s.refraction };
+    if (c && c.distanceM === s.distanceM && c.lighting === lighting && c.refraction === s.refraction && c.lens === s.lens && c.lensB === s.lensB && c.compare === s.compare) return c.v;
+    const base = { distanceM: s.distanceM, lighting, refraction: s.refraction };
     const v = { A: computeView({ ...base, lens: s.lens }), B: s.compare ? computeView({ ...base, lens: s.lensB }) : null };
-    this.viewCache = { distanceM: s.distanceM, lighting: s.lighting, refraction: s.refraction, lens: s.lens, lensB: s.lensB, compare: s.compare, v };
+    this.viewCache = { distanceM: s.distanceM, lighting, refraction: s.refraction, lens: s.lens, lensB: s.lensB, compare: s.compare, v };
     return v;
   }
 
@@ -426,7 +429,7 @@ class VisionSimulator {
   /** PNG of the current view (rendered now, read in the same task, so the drawing buffer is intact). */
   screenshot() {
     if (!this.pipe || this.status !== 'ready') return null;
-    this.fadeStart = null; // the finished view, never a frame of a cross-fade
+    this.settle(); // the finished view, never a frame of a cross-fade
     this.dirty = true;
     this.renderNow();
     try { return this.pipe.renderer.domElement.toDataURL('image/png'); } catch { return null; }
@@ -533,7 +536,7 @@ class VisionSimulator {
   renderNow() {
     if (!this.pipe || !this.scenes || this.status === 'error') return false;
     this.dirty = false;
-    const v = this.views();
+    const v = this.views(this.sceneLighting); // the light of the scene on screen: a new one arrives with its scene (relight)
     let mix = 1;
     if (this.fadeStart != null) {
       mix = (performance.now() - this.fadeStart) / FADE_MS;
@@ -581,7 +584,32 @@ class VisionSimulator {
     if (this.texCache && this.scenesMod) this.scenesMod.disposeCache(this.texCache);
     this.texCache = null;
   }
+  /**
+   * New light, chosen by the visitor. The controls answer at once; the pictures of the new light are painted in short
+   * slices like those of the first build (prepareScenes), and the picture changes when they are ready. In one go, the
+   * first tap on Night held the page for 0.8 s on a slow phone (L-10). Until then the picture on screen keeps its own
+   * light. Any other rebuild (size, language, lighting set by code) finishes the change by itself.
+   */
+  async relight() {
+    if (this.status !== 'ready' || !this.scenes) { this.rebuildScenes(); return; }
+    if (this.state.lighting === this.sceneLighting) { this.relighting = null; this.dirty = true; return; } // back before it changed
+    const job = this.relighting = {};
+    const cache = this.texCache ||= new Map(), renderer = this.pipe.renderer;
+    const alive = () => this.relighting === job && !this.destroyed && this.texCache === cache;
+    try {
+      await painted();
+      if (!alive()) return;
+      await this.scenesMod.prepareScenes({ lighting: this.state.lighting, lang: this.lang, renderer, cache, detail: this.detail, pause, alive });
+    } catch (err) { console.warn('[vision-sim] lighting could not be prepared in slices', err); } // the build below makes what is missing
+    if (alive()) { this.fade(); this.rebuildScenes(); }
+  }
+  /** The finished view for a measurement or a saved picture: a lighting change under way is completed now. */
+  settle() {
+    this.fadeStart = null;
+    if (this.relighting) this.rebuildScenes();
+  }
   rebuildScenes() {
+    this.relighting = null;
     if (!this.scenesMod || !this.pipe) return;
     const vp = this.ui.ref.viewport;
     const aspect = Math.max(1, vp.clientWidth) / Math.max(1, vp.clientHeight);
@@ -590,6 +618,7 @@ class VisionSimulator {
     if (this.scenes) (this.retired ||= []).push(this.scenes);
     if (!this.texCache) this.texCache = new Map();
     this.scenes = this.scenesMod.buildScenes({ lighting: this.state.lighting, lang: this.lang, aspect, renderer: this.pipe.renderer, cache: this.texCache, detail: this.detail || 'full' });
+    this.sceneLighting = this.state.lighting;
     if (this.scenes.animate) this.scenes.animate(this.clock.t); // new scenes show the same moment
     this.watchSceneFonts();
     this.sceneK = Math.min(1, aspect / 1.6);
@@ -695,7 +724,7 @@ class VisionSimulator {
     if (this.pipe.holdFrame()) this.fadeStart = performance.now();
   }
   changed(what, announce) {
-    if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what)) this.fade();
+    if (['lens', 'lensB', 'compare', 'distance', 'lighting', 'scenario', 'refraction', 'reset', 'closeUp'].includes(what) && !(what === 'lighting' && this.relighting)) this.fade();
     this.refreshUI();
     this.dirty = true;
     this.emit('change', { what, state: this.getState() });
@@ -779,11 +808,11 @@ class VisionSimulator {
     if (l === this.state.lighting && !fromUI) return;
     const rebuild = l !== this.state.lighting;
     this.state.lighting = l;
-    if (rebuild) this.rebuildScenes();
+    if (rebuild) { if (fromUI) this.relight(); else this.rebuildScenes(); }
     this.changed('lighting', true);
   }
   /** Everyday situation: one distance + one lighting level (see SCENARIOS). Unknown ids are ignored. */
-  setScenario(id, fromUI = false) {
+  setScenario(id, fromUI = false, sliced = fromUI) {
     if (this.destroyed || !SCENARIO_IDS.includes(id)) return;
     this.stopTour();
     const sc = SCENARIOS[id];
@@ -792,7 +821,7 @@ class VisionSimulator {
     this.state.distanceM = sc.distanceM;
     this.state.lighting = sc.lighting;
     if (fromUI) this.closeUp = true;
-    if (rebuild) this.rebuildScenes();
+    if (rebuild) { if (sliced) this.relight(); else this.rebuildScenes(); }
     this.changed('scenario', true);
   }
   /** Back to the starting view: monofocal, far, daylight, no comparison, no eye settings. */
@@ -805,7 +834,7 @@ class VisionSimulator {
     this.toricWanted = false; this.afterLens = 'monofocal';
     // the scene clock starts again; playing or paused stays as the visitor left it (a pause is never undone, WCAG 2.2.2)
     Object.assign(this.clock, { t: 0, last: null });
-    if (rebuild) this.rebuildScenes(); else this.poseScene();
+    if (rebuild && !fromUI) this.rebuildScenes(); else { this.poseScene(); if (rebuild) this.relight(); }
     this.showMotion();
     this.changed('reset', fromUI);
   }
@@ -1071,14 +1100,15 @@ class VisionSimulator {
       get frames() { return self.frames; },
       blurKeys: () => (self.pipe ? self.pipe.blurKeys() : null),
       get lastBlurred() { return self.lastBlurred || []; },
-      renderNow() { self.dirty = true; return self.renderNow(); },
+      renderNow() { if (self.relighting) self.settle(); self.dirty = true; return self.renderNow(); },
+      get relighting() { return !!self.relighting; },
       screenshot: () => self.screenshot(),
       get review() { return self.review ? self.review.data : null; },
       get reviewPanel() { return self.review || null; },
       // Render now and summarise the frame buffer (proves the canvas is not blank).
       sample(region) {
         if (!self.pipe) return null;
-        self.fadeStart = null; // measure the finished view, not a frame of a cross-fade
+        self.settle(); // measure the finished view, not a frame of a cross-fade
         self.dirty = true; self.renderNow();
         const gl = self.pipe.renderer.getContext();
         const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
