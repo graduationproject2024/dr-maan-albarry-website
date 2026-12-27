@@ -50,18 +50,33 @@ function repair(link) { // shared: two viewers may start at the same time
 const styleLinks = () => [...document.querySelectorAll('link[rel="stylesheet"]')];
 const stylesOf = new Map(); // chunk name → the stylesheets its first import added
 
-/**
- * Runs the dynamic import of chunk `name`; what failed before is asked for again first. Rejects while one of the
- * chunk's own stylesheets is still missing: a viewer without its styles is not a success.
- */
-export async function loadChunk(name, load) {
-  const again = [...failedLinks.keys()].filter((l) => l.rel === 'modulepreload' || stylesOf.get(name)?.has(l.href));
-  if (again.length) await Promise.all(again.map(repair));
+const failedFor = (name) => [...failedLinks.keys()].filter((l) => l.rel === 'modulepreload' || stylesOf.get(name)?.has(l.href));
+
+function importChunk(name, load) {
   if (stylesOf.has(name)) return load();
   const before = new Set(styleLinks());
   const loading = load(); // the build tool adds the links before this returns
   stylesOf.set(name, new Set(styleLinks().filter((l) => !before.has(l)).map((l) => l.href)));
   return loading;
+}
+
+/**
+ * Runs the dynamic import of chunk `name`; what failed before is asked for again first. Rejects while one of the
+ * chunk's own stylesheets is still missing: a viewer without its styles is not a success. If the files that failed
+ * just now do arrive when asked again (WebKit still remembers a failure from before a page reload), it imports once more.
+ */
+export async function loadChunk(name, load) {
+  await Promise.all(failedFor(name).map(repair));
+  try {
+    return await importChunk(name, load);
+  } catch (err) {
+    if (!isChunkError(err)) throw err;
+    await new Promise((r) => { setTimeout(r); }); // the links report their errors
+    const failed = failedFor(name);
+    await Promise.allSettled(failed.map(repair));
+    if (!failed.length || failed.some((l) => failedLinks.has(l))) throw err;
+    return load();
+  }
 }
 
 /** True for the errors browsers / Vite raise when a script or CSS chunk cannot be fetched or evaluated. */
