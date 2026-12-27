@@ -4,6 +4,7 @@
 //   mount(host, { procedure, lang, theme, reducedMotion, variant?, autoplay?, debug? }) → controller
 //   controller: play pause resume seek setStage nextStage previousStage reset setVariant setLang setTheme
 //               setQuality setCameraMode setSection setOption showAnatomy hideAnatomy getState getReviewMetadata on destroy
+import { loadChunk } from '../chunk-recovery.js';
 import { mountEngine, counters, ENGINE_VERSION, reviewMetadata } from './core/engine.js';
 
 export const PROCEDURES = {
@@ -20,12 +21,12 @@ export { counters, ENGINE_VERSION };
 
 export async function loadDefinition(slug) {
   if (!hasProcedure(slug)) throw new Error(`no simulator for "${slug}"`);
-  return (await PROCEDURES[slug]()).default;
+  return (await loadChunk(`procedure-${slug}`, PROCEDURES[slug])).default;
 }
 
 export async function mount(host, options = {}) {
   const def = await loadDefinition(options.procedure);
-  const { COMPARE } = await import('./procedures/compare.js');
+  const { COMPARE } = await loadChunk('procedure-compare', () => import('./procedures/compare.js'));
   return mountEngine(host, COMPARE[options.procedure] && !def.compare ? { ...def, compare: COMPARE[options.procedure] } : def, options);
 }
 

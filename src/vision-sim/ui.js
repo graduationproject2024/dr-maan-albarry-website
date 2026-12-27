@@ -362,12 +362,12 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   const end = (e) => { if (drag === e.pointerId) drag = null; };
   listen(root, 'pointerup', end);
   listen(root, 'pointercancel', end);
+  // the enlarged view keeps keyboard focus inside it; on the document, because a click on the picture leaves focus on the page
+  listen(document, 'keydown', (e) => {
+    if (!expanded || !ref.stage) return;
+    if (e.key === 'Escape') { e.preventDefault(); setExpanded(false); } else if (e.key === 'Tab') keepFocus(e, ref.stage, 'button, [tabindex="0"]');
+  });
   listen(root, 'keydown', (e) => {
-    if (e.key === 'Escape' && expanded) { e.preventDefault(); setExpanded(false); return; }
-    if (e.key === 'Tab' && expanded && ref.stage) { // the enlarged view keeps keyboard focus inside it
-      keepFocus(e, ref.stage, 'button, [tabindex="0"]');
-      return;
-    }
     if (e.target !== ref.divider) return;
     const cur = Number(ref.divider.getAttribute('aria-valuenow')) / 100;
     const step = { ArrowLeft: -0.05, ArrowDown: -0.05, ArrowRight: 0.05, ArrowUp: 0.05, PageDown: -0.2, PageUp: 0.2 }[e.key];

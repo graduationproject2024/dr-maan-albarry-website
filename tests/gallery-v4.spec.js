@@ -161,6 +161,13 @@ test.describe('gallery v4: viewer', () => {
         await page.keyboard.press(i < 5 ? 'Tab' : 'Shift+Tab');
         expect(await page.evaluate(() => Boolean(document.activeElement && document.activeElement.closest('.gal-box')))).toBe(true);
       }
+      // every step is made by the page, not only the wrap: Safari on a Mac leaves buttons out of its own Tab order
+      expect(await page.evaluate(() => {
+        const items = [...document.querySelectorAll('.gal-box button, .gal-box a[href], .gal-box [tabindex="0"]')].filter((el) => !el.hidden && !el.disabled && el.offsetParent !== null);
+        const press = (shiftKey) => { const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return [e.defaultPrevented, items.indexOf(document.activeElement)]; };
+        items[0].focus();
+        return [press(false), press(true)];
+      })).toEqual([[true, 1], [true, 0]]);
       await page.keyboard.press('Escape');
       await expect(box).toBeHidden();
       await expect(opener).toBeFocused();

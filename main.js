@@ -2311,8 +2311,11 @@ window.toggleLang = function () {
 // --- CLIENT-SIDE NAVIGATION ---
 // Commit a route: push history, re-render, then scroll (to a section, a saved position or the top).
 const samePage = (a, b) => a.lang === b.lang && a.slug === b.slug && a.page === b.page && (a.known === false) === (b.known === false);
+let goTurn = 0;
 function go(next, { push = true, hash = '', scrollTo = null } = {}) {
+  const turn = ++goTurn;
   const commit = () => {
+    if (turn !== goTurn) return; // the text arrived late and the visitor has chosen another page since
     const changed = !samePage(next, route);
     if (releaseScrollHold) releaseScrollHold();
     if (changed) {

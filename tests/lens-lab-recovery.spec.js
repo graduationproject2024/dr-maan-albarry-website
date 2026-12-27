@@ -130,6 +130,51 @@ test.describe('F1c · the connection drops while a viewer downloads', () => {
     });
   }
 
+  test('procedure viewer: the file of the procedure itself fails (the viewer is there): Start asks for it again', async ({ page }) => {
+    let online = false;
+    const asked = [];
+    await page.route(/\/assets\/icl-[^/]*\.js$/, (r) => { asked.push(r.request().resourceType()); return online ? r.continue() : r.abort('connectionfailed'); });
+    await page.goto('/en/procedures/icl/');
+    const start = page.locator('#procedure-3d-start');
+    await start.scrollIntoViewIfNeeded();
+    await start.tap();
+    await expect(page.locator('#procedure-3d .c3d-status')).toContainText('could not', { timeout: 30_000 });
+    online = true; asked.length = 0;
+    await start.tap();
+    await expect(page.locator('#procedure-3d-stage canvas').first()).toBeVisible({ timeout: 45_000 });
+    expect(asked[0], 'a plain request comes first (Safari)').toBe('fetch');
+  });
+
+  test('a procedure page whose text cannot load opens at once, also while the repair of a viewer hangs', async ({ page }) => {
+    let plain = 0;
+    await page.route(/\/assets\/(vision-sim|content)-[^/]*\.js$/, (r) => {
+      if (r.request().resourceType() === 'fetch' && ++plain) return undefined; // never answered
+      return r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect.poll(() => plain, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.evaluate(() => document.querySelector('a[data-nav][href*="procedures/icl"], a[data-nav][href*="procedures/lens-implants"]').click());
+    await expect(page).toHaveURL(/\/en\/procedures\/(icl|lens-implants)\//, { timeout: 5_000 });
+  });
+
+  test('a procedure page that arrives late does not replace the page chosen after it', async ({ page }) => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route(/\/assets\/content-[^/]*\.js$/, async (r) => { await held; return r.continue(); });
+    await page.goto('/en/procedures/');
+    const asked = page.waitForRequest(/\/assets\/content-[^/]*\.js$/);
+    await page.evaluate(() => document.querySelector('main a[data-nav][href$="en/procedures/icl/"]').click());
+    await asked;
+    await page.evaluate(() => document.querySelector('a[data-nav][href$="en/about/"]').click());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    const arrived = page.waitForResponse(/\/assets\/content-[^/]*\.js$/);
+    release();
+    await (await arrived).finished();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+  });
+
   test('only the styles of the simulator fail: it says so until they arrive, and the Lens Lab is not affected', async ({ page }) => {
     let online = false;
     await page.route(/\/assets\/vision-sim-[^/]*\.css$/, (r) => (online ? r.continue() : r.abort('connectionfailed')));
