@@ -80,7 +80,8 @@ class LightJourney {
     if (this.mq && this.reducedOpt === null) this.listen(this.mq, 'change', () => this.applyMotion(), true);
     // autoplay when on screen; pause when off screen or when the tab is hidden
     if (typeof IntersectionObserver === 'function') {
-      this.play_.io = new IntersectionObserver(([e]) => {
+      this.play_.io = new IntersectionObserver((entries) => {
+        const e = entries.at(-1); // the newest notice: two can arrive in one call
         this.play_.onScreen = e.isIntersecting && e.intersectionRatio >= 0.35;
         if (this.play_.onScreen && !this.play_.userPaused && !this.play_.done && !this.reduced) this.play(false);
         else if (!this.play_.onScreen) this.halt();

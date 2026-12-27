@@ -1506,8 +1506,8 @@ function mountVisionSim() {
   if (vsim.loading) return;
   if (vsim.failed) { showVisionSimError(); return; } // re-render in the new language; retry stays one tap away
   if (vsim.io) vsim.io.disconnect();
-  vsim.io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
+  vsim.io = new IntersectionObserver((entries) => { // every notice is read, as in feature-loaders.js
+    if (!entries.some((e) => e.isIntersecting)) return;
     vsim.io.disconnect(); vsim.io = null;
     loadVisionSim();
   }, { rootMargin: '400px 0px' });

@@ -143,8 +143,9 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
       if (st.loading) { mark(); return; }
       if (st.failed) { showError(); return; } // re-render in the new language; retry stays one tap away
       if (st.io) st.io.disconnect();
-      st.io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
+      // every notice is read: the browser may hand over "far away" and "near" in one call, and "near" is not repeated
+      st.io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
         st.io.disconnect(); st.io = null;
         load_();
       }, { rootMargin: '400px 0px' });
