@@ -16,7 +16,7 @@ NVDA on Windows passed earlier (2026-12-14, [doc 28](../premium-medical-experien
 | 7 | Android, Chrome, TalkBack | Lens Lab: lens row, Toric switch, Before surgery | - | - | Not done |
 | 8 | Android, Chrome | System Back key closes the gallery viewer and the Instruments dialog | - | - | Not done |
 | 9 | Android, Chrome | Videos page and V01 thumbnail | - | - | Not done |
-| 10 | Any phone, landscape | Lens Lab on a short landscape screen (known limit L-1) | - | - | Not done |
+| 10 | Any phone, landscape | Lens Lab on a short landscape screen (L-1: all controls beside the picture without scrolling) | - | - | Not done |
 | 11 | Any phone | Dark and light theme, Arabic and English | - | - | Not done |
 
 Other browsers: Firefox 155 on the PC was checked by script, not on a phone. Safari's engine ran a wider set of automated tests on a Mac, see [FINAL_REGRESSION_REPORT.md](FINAL_REGRESSION_REPORT.md); real Safari on an iPhone was not tested. Related open item: O7 in the [README](../../../README.md).

@@ -40,6 +40,27 @@ export function loadFeature(key) {
 }
 
 /**
+ * A block that changes height above the reader must not move what they read. Browsers try (scroll anchoring), but Chrome
+ * let the page slide by the difference (up to 132 px) and Firefox could throw the reader 1,800 px up. Call before the
+ * change; call the result after it, in the same task. Does nothing unless the whole block is above the screen.
+ */
+function holdPlace(block) {
+  const before = block ? block.getBoundingClientRect().bottom : 1;
+  if (before > 0) return () => {};
+  const root = document.documentElement;
+  root.style.overflowAnchor = 'none'; // the browser must not correct a second time
+  return () => {
+    const moved = block.isConnected ? block.getBoundingClientRect().bottom - before : 0;
+    if (Math.abs(moved) >= 1) {
+      const lenis = window.__siteMotion?.lenis; // the desktop wheel smoothing writes its own position in every frame
+      if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + moved, { immediate: true, force: true }); }
+      else window.scrollBy({ top: moved, behavior: 'instant' });
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+  };
+}
+
+/**
  * One lazily mounted feature for the lifetime of the app.
  *   key        'lens-lab' | 'light-journey'
  *   slotId     id of the element in the page markup that receives the host (carries data-*-host + data-reserve)
@@ -80,9 +101,11 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
     if (st.loading || st.ctrl) return;
     st.loading = true; mark();
     const token = ++st.token;
+    let release = null;
     try {
       const mod = await withTimeout(load(key), LOAD_TIMEOUT_MS);
       if (token !== st.token || !st.host || !st.host.isConnected) return; // visitor left the page while it loaded
+      release = holdPlace(wrap());
       st.host.innerHTML = '';
       const ctrl = await mod.mount(st.host, options());
       if (token !== st.token || !st.host || !st.host.isConnected) { try { ctrl && ctrl.destroy && ctrl.destroy(); } catch (e) { /* ignore */ } return; }
@@ -96,8 +119,9 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
       if (token !== st.token) return;
       console.warn(`${key} failed to load`, err);
       if (await recoverStaleBuild(err)) return; // stale tab after a deploy: one reload brings the current build
+      release ??= holdPlace(wrap()); // the error is far shorter than the reserved space
       if (token === st.token) showError();
-    } finally { if (token === st.token) st.loading = false; mark(); }
+    } finally { if (token === st.token) st.loading = false; mark(); release?.(); }
   }
 
   return {
@@ -119,8 +143,9 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
       if (st.loading) { mark(); return; }
       if (st.failed) { showError(); return; } // re-render in the new language; retry stays one tap away
       if (st.io) st.io.disconnect();
-      st.io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
+      // every notice is read: the browser may hand over "far away" and "near" in one call, and "near" is not repeated
+      st.io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
         st.io.disconnect(); st.io = null;
         load_();
       }, { rootMargin: '400px 0px' });

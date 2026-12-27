@@ -354,5 +354,7 @@ export function timelineItems() {
   for (const e of EMPLOYMENT) items.push({ id: e.id, from: e.from, to: e.to, kind: 'employment', title: e.place, text: e.role });
   for (const q of QUALIFICATIONS) items.push({ id: q.id, from: q.years[0], to: q.years[1] || null, kind: 'qualification', title: q.public, text: q.institution });
   for (const a of ACHIEVEMENTS) if (a.year && a.display !== 'internal') items.push({ id: a.id, from: a.year, to: null, kind: a.category, title: a.public, text: null });
-  return items.sort((x, y) => x.from - y.from || (x.to ? -1 : 1));
+  // same year: items with an end first, else as listed. The rule must be the same both ways round, or each browser orders
+  // equal years in its own way (Firefox showed another order than the prerendered page, 2026-12-27)
+  return items.sort((x, y) => x.from - y.from || (x.to ? 0 : 1) - (y.to ? 0 : 1));
 }

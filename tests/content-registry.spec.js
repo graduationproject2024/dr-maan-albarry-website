@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DOCTOR, PROCEDURES } from '../doctor-data.js';
+import { timelineItems } from '../clinical-profile.js';
 
 const registry = JSON.parse(fs.readFileSync(path.resolve('content/internal-registry.json'), 'utf8'));
 const byId = id => registry.facts.find(f => f.id === id);
@@ -60,6 +61,21 @@ test.describe('Protected doctor content registry', () => {
     // Magrabi-published scope vs owner-confirmed scope (2026-11-01)
     expect(PROCEDURES.filter(p => p.source === 'magrabi').map(p => p.slug)).toEqual(['cataract-surgery', 'lens-implants', 'laser-vision-correction', 'keratoconus-cxl']);
     for (const p of PROCEDURES.filter(p => p.source === 'owner')) { expect(p.status).toBe('confirmed'); expect(p.confirmedOn).toBe('2026-11-01'); }
+  });
+
+  // The page is written by Node and drawn again by the visitor's browser: with a rule that says "x first" both ways round,
+  // Firefox put equal years in another order than the page it was given (2026-12-27).
+  test('the timeline order is one clear rule, so every browser gives the same order', () => {
+    const sort = Array.prototype.sort;
+    let rule = null;
+    Array.prototype.sort = function (f) { rule = f; return sort.call(this, f); };
+    let items;
+    try { items = timelineItems(); } finally { Array.prototype.sort = sort; }
+    expect(items.length).toBeGreaterThan(5);
+    expect(items.some((x, i) => i && x.from === items[i - 1].from), 'some years are equal').toBe(true);
+    for (const x of items) for (const y of items) expect(Math.sign(rule(x, y)) + Math.sign(rule(y, x)), `${x.id} and ${y.id}`).toBe(0);
+    const ordered = items.map((x) => x.id);
+    expect(items.slice().sort(rule).map((x) => x.id)).toEqual(ordered);
   });
 
   test('25,000+ is labelled as surgical operations over his career, owner-supplied', () => {

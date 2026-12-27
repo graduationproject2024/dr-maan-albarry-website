@@ -45,7 +45,7 @@
   text-align: start;
   -webkit-tap-highlight-color: transparent;
 }
-.vsim[lang="ar"] { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "Segoe UI", Tahoma, sans-serif; line-height: 1.7; }
+.vsim[lang="ar"] { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Arabic Fallback Android", "Segoe UI", Tahoma, sans-serif; line-height: 1.7; }
 .vsim[data-theme="dark"] {
   --vsim-bg: #181a1e;
   --vsim-surface: #1f2227;
@@ -130,6 +130,8 @@
 /* Headings take the simulator's own ink: the host page styles h1–h4 with its --ink, which is the light stage ink
    inside the dark band and made card / meter titles ~1.1:1 on the light simulator surface (BUG-16, axe). */
 .vsim h3, .vsim h4 { color: var(--vsim-text); }
+/* The same for <strong>: the site rule `strong { color: var(--ink) }` made the lens names of the static view (no 3D) 1.13:1. */
+.vsim strong { color: inherit; }
 .vsim-fallback { position: relative; z-index: 5; background: var(--vsim-surface); color: var(--vsim-text); padding: 16px; }
 .vsim--fallback .vsim-viewport { aspect-ratio: auto; background: var(--vsim-surface); }
 .vsim-fallback-body { display: grid; gap: 12px; }
@@ -375,6 +377,7 @@
   box-shadow: 0 0 0 1.5px rgba(9, 18, 26, 0.6), inset 0 0 0 1.5px rgba(9, 18, 26, 0.35);
   transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
+.vsim-target.is-following { transition: none; } /* the guided tour moves the picture: the frame moves with it */
 .vsim--fallback .vsim-target { display: none; }
 .vsim-seg-main { max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .vsim-caption {
@@ -436,6 +439,12 @@
   .vsim-explain, .vsim-help { padding-inline: 12px; }
   .vsim .vsim-seg-sub { font-size: 0.72rem; }
   .vsim .vsim-seg { padding: 3px; }
+}
+
+/* the smallest phones sideways (320-360 px high): tighter gaps, so the picture and every control are on screen together */
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 360px) {
+  .vsim-bench-controls { gap: 2px; padding: 0; }
+  .vsim-bench-controls .vsim-seg { padding: 2px; }
 }
 
 /* ---------- closer view (final stabilization) ----------
@@ -566,8 +575,6 @@
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; }
-  .vsim-bench .vsim-tour, .vsim-bench .vsim-expand { transition: top 0.2s ease; }
-  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-tour, .vsim[data-reduced-motion="true"] .vsim-bench .vsim-expand { transition: none; }
 }
 
 /* Scene-motion pause / play (Lens Lab V3, 2026-12-07; WCAG 2.2.2): a square button like Enlarge, in the top-right corner
@@ -585,9 +592,8 @@
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-motion {
     left: var(--vsim-stack-dx, 10px); right: auto;
-    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; transition: top 0.2s ease;
+    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto;
   }
-  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-motion { transition: none; }
 }
 /* guided tour: the step line heads the caption */
 .vsim-caption-guide { display: block; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.01em; opacity: 0.96; }
@@ -621,6 +627,8 @@
 @container (min-width: 27em) and (max-width: 39.99em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* enlarged text or a narrow column: two by two, so no word is cut */
 @container (max-width: 19em) { .vsim-bench-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a small phone sideways at normal text has the width for one row, and not the height for two */
+@media (orientation: landscape) and (max-height: 360px) { @container (min-width: 16.5em) and (max-width: 19em) { .vsim-bench-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .vsim-bench-actions .vsim-action { font-size: 0.77rem; } } }
 .vsim-action { min-width: 0; padding-inline: 6px; text-align: center; overflow-wrap: normal; }
 .vsim-action-two { display: grid; justify-items: center; line-height: 1.15; }
 .vsim-action-sub { font-size: 0.78em; font-weight: 500; opacity: 0.85; }

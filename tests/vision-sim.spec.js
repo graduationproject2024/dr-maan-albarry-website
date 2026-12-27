@@ -585,6 +585,93 @@ test.describe('vision simulator — realistic scene', () => {
     expect(s.tour.status).toBe('idle');
   });
 
+  test('a tap on another light: the button answers at once, the picture follows in slices, and the last tap wins (L-10)', async ({ page }) => {
+    await open(page, 'lang=en&lens=monofocal');
+    const luma = () => page.evaluate(() => window.__visionSim.sample().mean); // sample() finishes a change under way
+    const tap = (...ids) => page.evaluate((list) => {
+      const out = [];
+      for (const id of list) {
+        document.querySelector(`#vsim-host input[data-group="lighting"][value="${id}"]`).click();
+        out.push({ checked: document.querySelector('#vsim-host input[data-group="lighting"]:checked').value, state: window.__vsim.getState().lighting, working: window.__visionSim.relighting });
+      }
+      return out;
+    }, ids);
+    const done = () => page.waitForFunction(() => !window.__visionSim.relighting);
+    const day = await luma();
+    // the choice is on the control in the task of the tap; the picture is still being prepared
+    expect(await tap('night')).toEqual([{ checked: 'night', state: 'night', working: true }]);
+    await done();
+    const night = await luma();
+    expect(night, 'the night picture is darker').toBeLessThan(day * 0.7);
+    // to night and back before the night picture is there: nothing is left to do, and the day picture stays
+    await tap('day'); await done();
+    expect(await tap('dusk', 'day')).toEqual([{ checked: 'dusk', state: 'dusk', working: true }, { checked: 'day', state: 'day', working: false }]);
+    expect(Math.abs(await luma() - day)).toBeLessThan(2);
+    // two different lights in a row: the last one is shown
+    await tap('dusk', 'night'); await done();
+    expect(Math.abs(await luma() - night)).toBeLessThan(2);
+    // Reset during a change ends in day, and a saved picture is never one of a change under way
+    await tap('day'); await done();
+    expect(await page.evaluate(() => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const under = window.__visionSim.relighting;
+      document.querySelector('#vsim-host .vsim-reset').click();
+      return under;
+    }), 'Reset came while the light was changing').toBe(true);
+    await done();
+    expect((await S(page)).lighting).toBe('day');
+    expect(Math.abs(await luma() - day)).toBeLessThan(2);
+    const [during, after] = await page.evaluate(async () => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const a = window.__visionSim.screenshot();
+      await new Promise((r) => setTimeout(r, 1200));
+      return [a, window.__visionSim.screenshot()];
+    });
+    expect(during === after, 'the saved picture shows the light that was chosen').toBe(true);
+    // code that sets the same light while a visitor's change is under way gets the finished picture
+    await tap('day'); await done();
+    expect(await page.evaluate(() => { document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click(); window.__vsim.setLighting('night'); return window.__visionSim.relighting; })).toBe(false);
+    // another language, another size, and the end of the module during a change
+    await tap('day'); await done();
+    expect(await page.evaluate(() => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const under = window.__visionSim.relighting;
+      window.__vsim.setLang('ar');
+      return [under, window.__visionSim.relighting];
+    }), 'the rebuild for the new language finishes the change of light').toEqual([true, false]);
+    expect((await S(page)).lighting).toBe('night');
+    expect(Math.abs(await luma() - night)).toBeLessThan(6); // the signs are in another language
+    await tap('day'); await page.setViewportSize({ width: 1100, height: 900 }); await done();
+    expect(await luma()).toBeGreaterThan(night * 1.3);
+    await tap('dusk'); await page.evaluate(() => window.__vsim.destroy()); await page.waitForTimeout(800);
+    await expect(page.locator('#vsim-host canvas')).toHaveCount(0); // and no console error (afterEach)
+  });
+
+  test('the first tap on Night holds the page for a much shorter time than painting the night picture in one go (L-10)', async ({ page }) => {
+    // the same work twice on a CPU slowed 4 times: set by code (in one go), and by a tap (in slices). Each on a new page.
+    const cdp = await page.context().newCDPSession(page);
+    const longest = async (byTap) => {
+      await open(page, 'lang=en&lens=monofocal');
+      await page.waitForTimeout(1500); // the work after the first picture is over
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      const ms = await page.evaluate(async (tap) => {
+        const seen = [];
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) seen.push(e.duration); }).observe({ type: 'longtask' });
+        await new Promise((r) => setTimeout(r, 300));
+        seen.length = 0;
+        await new Promise((r) => setTimeout(() => { if (tap) document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click(); else window.__vsim.setLighting('night'); r(); }, 0));
+        await new Promise((r) => setTimeout(r, 2500));
+        return Math.max(0, ...seen);
+      }, byTap);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      expect(await page.evaluate(() => window.__visionSim.relighting)).toBe(false);
+      return Math.round(ms);
+    };
+    const whole = await longest(false), sliced = await longest(true);
+    console.log(`longest task: in one go ${whole} ms, by a tap ${sliced} ms`);
+    expect(sliced, `longest task ${sliced} ms by a tap, ${whole} ms in one go`).toBeLessThan(whole * 0.65);
+  });
+
   test('lighting and language changes reuse shaders and free what they replace', async ({ page }) => {
     await open(page);
     const info = () => page.evaluate(() => { const r = window.__visionSim.renderer; window.__visionSim.renderNow(); return { programs: r.info.programs.length, geometries: r.info.memory.geometries, textures: r.info.memory.textures }; });

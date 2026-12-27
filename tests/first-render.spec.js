@@ -101,7 +101,8 @@ test.describe('first load keeps the prerendered page', () => {
     let release;
     const held = new Promise((r) => { release = r; });
     await page.route(/assets\/content-.*\.js/, async (route) => { await held; await route.continue(); });
-    await page.goto('/procedures/cataract-surgery/');
+    // not 'load': Firefox holds that event back until the held file has come
+    await page.goto('/procedures/cataract-surgery/', { waitUntil: 'domcontentloaded' });
     await booted(page, 'ar');
     const q = page.locator('.faq-question').first();
     await q.click();

@@ -89,7 +89,7 @@
   --lj-refract: rgba(240, 170, 60, 0.75);
   --lj-pin: #82776a;
 
-  --lj-f-display: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Georgia, serif;
+  --lj-f-display: "Newsreader", "Newsreader Fallback", "Newsreader Fallback Android", "Iowan Old Style", Georgia, serif;
   --lj-f-text: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   container-type: inline-size;
@@ -112,8 +112,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .lj[lang="ar"] {
-  --lj-f-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", serif;
-  --lj-f-text: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "Segoe UI", Tahoma, sans-serif;
+  --lj-f-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", "Noto Naskh Arabic Fallback Android", "Newsreader Fallback Android", serif;
+  --lj-f-text: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Arabic Fallback Android", "Segoe UI", Tahoma, sans-serif;
   line-height: 1.85;
 }
 .lj[data-theme="dark"] {

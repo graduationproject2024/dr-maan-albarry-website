@@ -14,6 +14,9 @@
    All faces use font-display: optional (the first-screen pair is preloaded per language): on a real network a face could arrive after
    the first paint and re-wrap the hero (doctor's name 2 → 1 lines at 920 px, CLS 0.19 at 800 px on the live site,
    2026-11-28). Now a face that misses the first paint is used from the next page view on (cached), never swapped in.
+   Android has none of the Windows / Linux fonts above. Its own Noto fonts get faces of their own ("… Fallback Android",
+   measured 2026-12-27 with the files of Android 14; found by name in its Chrome): without them the English headings were
+   7.6 % wider on a slow first visit. English body text needs none (Roboto is within 1 % and keeps its real weights).
    ------------------------------------------------------------ */
 @font-face { font-family: "Noto Naskh Arabic"; src: url("/fonts/noto-naskh-arabic-600.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: optional; unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: optional; unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
@@ -29,6 +32,10 @@
 @font-face { font-family: "Newsreader Fallback"; src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif"); font-weight: 100 900; size-adjust: 107.11%; ascent-override: 69.09%; descent-override: 25.21%; line-gap-override: 0%; }
 @font-face { font-family: "IBM Plex Sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"); font-weight: 100 549; size-adjust: 101.17%; ascent-override: 101.81%; descent-override: 27.68%; line-gap-override: 0%; }
 @font-face { font-family: "IBM Plex Sans Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"); font-weight: 550 900; size-adjust: 97.44%; ascent-override: 105.71%; descent-override: 28.74%; line-gap-override: 0%; }
+@font-face { font-family: "Noto Naskh Arabic Fallback Android"; src: local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold"), local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"); font-weight: 100 900; size-adjust: 98.17%; ascent-override: 109%; descent-override: 64.18%; line-gap-override: 0%; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic Fallback Android"; src: local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI"); font-weight: 100 549; size-adjust: 102.43%; ascent-override: 106.42%; descent-override: 41%; line-gap-override: 0%; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic Fallback Android"; src: local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"); font-weight: 550 900; size-adjust: 102.44%; ascent-override: 106.4%; descent-override: 41%; line-gap-override: 0%; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Newsreader Fallback Android"; src: local("Noto Serif"), local("NotoSerif"); font-weight: 100 900; size-adjust: 92.42%; ascent-override: 80.07%; descent-override: 29.22%; line-gap-override: 0%; }
 
 /* ------------------------------------------------------------
    1. TOKENS
@@ -62,11 +69,11 @@
   --ap-line: #7B7266; --ap-fill: #FAF6F0;
 
   /* type families */
-  --f-ar-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", "Newsreader Fallback", serif;
-  --f-ar-text: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Fallback", system-ui, sans-serif;
-  --f-en-display: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Georgia, serif;
+  --f-ar-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", "Newsreader Fallback", "Noto Naskh Arabic Fallback Android", "Newsreader Fallback Android", serif;
+  --f-ar-text: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Fallback", "IBM Plex Sans Arabic Fallback Android", system-ui, sans-serif;
+  --f-en-display: "Newsreader", "Newsreader Fallback", "Newsreader Fallback Android", "Iowan Old Style", Georgia, serif;
   --f-en-text: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-num: "Newsreader", "Newsreader Fallback", Georgia, serif;   /* every numeral device */
+  --f-num: "Newsreader", "Newsreader Fallback", "Newsreader Fallback Android", Georgia, serif;   /* every numeral device */
   --font-ar: var(--f-ar-text); --font-en: var(--f-en-text);           /* consumed by src/cataract-sim */
   --f-display: var(--f-ar-display);
   --f-text: var(--f-ar-text);
@@ -134,6 +141,8 @@
   :root:not([data-theme]) { color-scheme: dark; --paper: #181A1E; --paper-2: #1F2227; --paper-3: #272A30; --ink: #EFE9E0; --ink-2: #ADA59A; --ink-3: #A19A8E; --rule: #353840; --rule-ink: #EFE9E0; --rule-strong: #767982; --accent: #D99C6C; --cta-bg: #EFE9E0; --cta-fg: #181A1E; --focus: #D99C6C; --night: #111316; --night-2: #191B1F; }
 }
 @media (min-width: 1024px) { :root { --header-h: 80px; } }
+/* small phones held sideways: the two fixed bars leave more of the short screen to the page (the buttons stay 44 px) */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 360px) { :root { --header-h: clamp(44px, 3.25rem, 64px); } }
 
 /* Night scope: full-bleed chapters, stages and closing bands — the same token names, re-valued */
 .chapter-night, .section-stage, .closing {
@@ -310,7 +319,7 @@ main:focus, main h1:focus { outline: none; }
 :root[lang="en"] .wordmark-name { font-weight: 500; font-size: 1.3rem; letter-spacing: -.01em; line-height: 1.15; }
 .wordmark-sub { font-size: .75rem; color: var(--ink-3); white-space: nowrap; line-height: 1.5; }
 .header-nav { display: none; }
-.nav-links { display: flex; align-items: center; gap: clamp(12px, 1.25vw, 28px); }
+.nav-links { display: flex; align-items: center; gap: clamp(12px, 1.25vw, 26px); } /* 26px: past 2080 px the row stops growing, so the site name keeps its room (L-6) */
 .nav-links a { display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; padding-block: 12px 10px; border-bottom: 1px solid transparent; color: var(--ink); font-size: .9375rem; font-weight: 500; line-height: 1.3; white-space: nowrap; transition: border-color .2s; }
 .nav-links a:hover { border-bottom-color: var(--rule-strong); }
 .nav-links a.active { border-bottom-color: var(--ink); }
@@ -1021,6 +1030,7 @@ html.dialog-open { overflow: hidden; }
    heights of the header and the booking bar; these are the same values for the very first layout. */
 #simulator-host { --vsim-chrome-top: calc(var(--header-h) + 1px); --vsim-chrome-bottom: 0px; --vsim-sticky-top: var(--vsim-chrome-top); }
 @media (max-width: 1023px) { #simulator-host { --vsim-chrome-bottom: calc(71px + env(safe-area-inset-bottom)); } }
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 360px) { #simulator-host { --vsim-chrome-bottom: calc(57px + env(safe-area-inset-bottom)); } }
 /* the header slides away while reading down and returns on scroll up: the stuck picture follows it, so it is never covered */
 @supports selector(:has(*)) { html:has(.site-header.is-hidden) #simulator-host { --vsim-sticky-top: env(safe-area-inset-top, 0px); } }
 /* phones: the workbench goes edge to edge and sits close under a compact hero */
@@ -1337,6 +1347,10 @@ html.dialog-open { overflow: hidden; }
   /* A margin on the focusable elements, not page-wide scroll-padding: the vision simulator's controls keep their own,
      more specific margins (src/vision-sim/styles.css), which are tuned so a tap never moves the page. */
   :is(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-block-end: calc(var(--booking-bar-h, 70px) + 12px); }
+}
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 360px) { /* small phones held sideways: see --header-h */
+  .booking-bar { padding-block: 6px calc(6px + env(safe-area-inset-bottom)); }
+  .booking-action { min-height: 44px; }
 }
 
 /* ------------------------------------------------------------
@@ -1820,6 +1834,7 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 @media (max-width: 559px) { .gal-desk-a { gap: 8px 6px; } .gal-desk-a :is(.gal-view, .gal-ftoggle, .gal-status) { font-size: .875rem; } .gal-view { padding-inline: 7px; } .gal-ftoggle { padding-inline: 10px; } .gal-view .gal-count { display: none; } }
 /* phones: the row needs spare room where text is drawn wider. Linux, first visit: Arabic 348 of 350 px at 390, English wrapped at 375 (runs 51958453266, 51960521197) */
 @media (max-width: 429.98px) { .gal-desk-a { column-gap: 5px; } .gal-desk-a .gal-status { font-size: var(--fs-caption); } .gal-view { padding-inline: 6px; } .gal-ftoggle { padding-inline: 8px; gap: 6px; } }
+@media (max-width: 374.98px) { .gal-desk-a { column-gap: 4px; } .gal-view { padding-inline: 5px; } } /* 360 px: room for the wider letters of Linux (L-8) */
 .gal-view:hover { color: var(--ink); }
 .gal-view[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-fg); }
 .gal-filter { display: flex; flex-wrap: wrap; gap: 8px; }

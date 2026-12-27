@@ -1,7 +1,7 @@
 # Owner approval package
 
 Purpose: the questions only the owner can answer, with what happens on each answer.
-Status: Question 13 is answered (merge once all checks are green, 2026-12-26). All others Open.
+Status: Questions 11 and 13 are answered. All others Open.
 
 Answer by number. Nothing in this list is assumed.
 
@@ -17,7 +17,7 @@ Answer by number. Nothing in this list is assumed.
 | 8 | Domain drmaanalbarry.com does not resolve. Authorize a purchase and DNS setup? | A. Yes. B. No, not now | A: setup is a separate task. B: the site stays on the GitHub Pages address. No purchase is made without your authorization |
 | 9 | Deferred scope: reservation API and chatbot. Build either? | A. Yes, with a written scope. B. No | A: a separate plan is made. B: nothing is built |
 | 10 | Multifocal in the Lens Lab row and Toric switch design (V4 choices). Accept until the physician answers? | A. Accept. B. Revert before release | A: ships pending physician review. B: the Lens Lab V4 change is reverted on its own |
-| 11 | Lens Lab short-phone limits (L-1, L-2 in [FINAL_BUG_REGISTER.md](FINAL_BUG_REGISTER.md)): accept for this release? L-1 is new: on a short phone held sideways, lighting and the buttons now need one scroll. The live site does not need it. | A. Accept. B. Fix before the merge. C. Fix in the next release | B delays the release. B and C need a more compact control row on sideways phones |
+| 11 | Lens Lab short-phone limits (L-1, L-2 in [FINAL_BUG_REGISTER.md](FINAL_BUG_REGISTER.md)) | Answered by the instruction of 2026-12-27 to solve all problems | L-1 is fixed on branch `fix/open-notes`, not live. L-2 stays: the picture is about 16:9 there and every control is on screen |
 | 12 | Real-device tests: who runs them and when? | A. Before merge. B. After merge | A delays the merge. B means the site ships without them. Both are your call |
 | 13 | Merge `release/v4-final` to `main`? | A. Yes, after the final gate and GPU run are green. B. Wait | A: deploy follows. Answered 2026-12-26: A, once all checks are green |
 

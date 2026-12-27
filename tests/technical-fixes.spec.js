@@ -182,3 +182,130 @@ test.describe('Keyboard focus is never hidden behind the booking bar (phone widt
     }
   }
 });
+
+// Found in Firefox (2026-12-27): a reader who passes the Lens Lab while it still loads and reads on below it was thrown
+// 1,800 px up when it arrived; in Chrome the page slid by up to 132 px.
+test.describe('A Lens Lab that arrives late does not move a reader below it', () => {
+  // The notice that the Lens Lab is near comes with the next drawn frame. Without a graphics card (GitHub) the simulator
+  // above it builds its scene in software and the browser draws nothing for seconds: up to 5.1 s from the scroll to the
+  // request was measured (2026-12-27; at most 126 ms with a graphics card), and the usual 5 s ran out once in GitHub run
+  // 52078326605. These tests are about the reader's place, not about how soon the file is asked for.
+  const NOTICE_WAIT = { timeout: 20_000 };
+  for (const [w, h, url] of [[360, 652, '/en/lens-lab/'], [390, 844, '/lens-lab/'], [1280, 800, '/en/lens-lab/']]) {
+    test(`${w}×${h} ${url}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      let release;
+      const held = new Promise((r) => { release = r; });
+      let asked = false;
+      await page.route(/\/assets\/lens-lab-[^/]*\.js$/, async (route) => { asked = true; await held; await route.continue(); });
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).not.toHaveClass(/first-load/);
+      await page.locator('#lens-lab-host').evaluate((el) => el.closest('section').scrollIntoView());
+      await expect.poll(() => asked, NOTICE_WAIT).toBe(true);
+      const link = page.locator('.site-footer a').first();
+      await link.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      const top = () => link.evaluate((el) => el.getBoundingClientRect().top);
+      const before = await top();
+      release();
+      await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted'));
+      await page.waitForTimeout(500);
+      expect(Math.abs(await top() - before)).toBeLessThanOrEqual(2);
+      expect(await page.evaluate(() => document.documentElement.style.overflowAnchor)).toBe('');
+    });
+  }
+
+  test('nor in the middle of a wheel scroll on a desktop, nor when it cannot be loaded', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const works of [true, false]) {
+      let release;
+      const held = new Promise((r) => { release = r; });
+      let asked = false;
+      await page.route(/\/assets\/lens-lab-[^/]*\.js$/, async (route) => { asked = true; await held; await (works ? route.continue() : route.abort()); });
+      await page.goto('/en/lens-lab/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).not.toHaveClass(/first-load/);
+      await page.locator('#lens-lab-host').evaluate((el) => el.closest('section').scrollIntoView());
+      await expect.poll(() => asked, NOTICE_WAIT).toBe(true);
+      const link = page.locator('.site-footer a').first();
+      await link.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 500, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      // the link may only go on up with the wheel (240 px at most): a step the other way, or a longer one, is a jump
+      const steps = await link.evaluateHandle((el) => {
+        const all = [];
+        const f = () => { all.push(el.getBoundingClientRect().top); requestAnimationFrame(f); };
+        f();
+        return all;
+      });
+      if (works) { await page.mouse.move(640, 400); await page.mouse.wheel(0, 240); }
+      release();
+      await page.waitForFunction(() => document.querySelector('.feature-lens-lab.is-mounted, .feature-lens-lab.is-failed'));
+      await page.waitForTimeout(1500);
+      const tops = await steps.jsonValue();
+      const back = Math.max(...tops.map((t, i) => (i ? t - tops[i - 1] : 0)));
+      expect(back, works ? 'wheel' : 'failed load').toBeLessThanOrEqual(2);
+      expect(tops[0] - tops.at(-1)).toBeLessThanOrEqual(242);
+      await page.unroute(/\/assets\/lens-lab-[^/]*\.js$/);
+    }
+  });
+});
+
+// Found while looking into a flaky run (2026-12-27), and not shown to be its cause: the browser may hand an observer two notices
+// in one call, "far away" and then "near". The loaders read only the first, so the module was never asked for and the
+// reader kept an empty reserved space until they scrolled away and back. The Light Journey read the older of two
+// notices the same way and stopped while it was on screen.
+test.describe('Two notices that arrive together are both read', () => {
+  /** Notices about `selector` are held until the test hands them over, all in one call. */
+  const hold = (page, selector) => page.addInitScript((sel) => {
+    const Real = window.IntersectionObserver;
+    const waiting = [];
+    let held = [];
+    window.__held = () => held.filter((e) => e.target.matches(sel)).map((e) => e.isIntersecting);
+    window.__handOver = () => { held = []; waiting.splice(0).forEach((f) => f()); };
+    window.IntersectionObserver = class extends Real {
+      constructor(cb, opts) {
+        let mine = [];
+        super((entries, obs) => {
+          if (!entries.some((e) => e.target.matches(sel))) return cb(entries, obs);
+          if (!mine.length) waiting.push(() => { const all = mine; mine = []; cb(all, obs); });
+          mine.push(...entries);
+          held.push(...entries);
+        }, opts);
+      }
+    };
+  }, selector);
+  const held = (page) => page.evaluate(() => window.__held());
+
+  test('the Lens Lab is asked for when "far" and "near" arrive together', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await hold(page, '#lens-lab-host');
+    let asked = false;
+    await page.route(/\/assets\/lens-lab-[^/]*\.js$/, async (route) => { asked = true; await route.continue(); });
+    await page.goto('/en/lens-lab/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).not.toHaveClass(/first-load/);
+    await expect.poll(() => held(page), { timeout: 20_000 }).toEqual([false]); // a notice needs a drawn frame: slow without a graphics card
+    await page.locator('#lens-lab-host').evaluate((el) => el.closest('section').scrollIntoView());
+    await expect.poll(() => held(page), { timeout: 20_000 }).toEqual([false, true]);
+    expect(asked).toBe(false);
+    await page.evaluate(() => window.__handOver());
+    await expect.poll(() => asked).toBe(true);
+  });
+
+  test('the Light Journey goes on playing when "off screen" and "back on screen" arrive together', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await hold(page, '#light-journey-host .feature-host-inner');
+    await page.goto('/en/how-vision-works/');
+    const lj = page.locator('.lj');
+    await lj.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    // it plays once enough of it is on screen: hand each notice over as it comes until it does
+    await expect.poll(async () => { await page.evaluate(() => window.__handOver()); return lj.getAttribute('data-playing'); }, { timeout: 20_000 }).toBe('true');
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.evaluate(() => window.__handOver()); // nothing is left waiting from the start
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect.poll(async () => { const h = await held(page); return h.length > 0 && !h.includes(true); }, { timeout: 20_000 }).toBe(true);
+    await lj.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect.poll(async () => { const h = await held(page); return h.length > 1 && h[0] === false && h.at(-1); }, { timeout: 20_000 }).toBe(true);
+    await page.evaluate(() => window.__handOver());
+    await expect(lj).toHaveAttribute('data-playing', 'true');
+    expect(await page.evaluate(() => document.querySelector('.lj').getBoundingClientRect().top < innerHeight)).toBe(true);
+  });
+});

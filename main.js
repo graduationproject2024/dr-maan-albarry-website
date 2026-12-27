@@ -1506,8 +1506,8 @@ function mountVisionSim() {
   if (vsim.loading) return;
   if (vsim.failed) { showVisionSimError(); return; } // re-render in the new language; retry stays one tap away
   if (vsim.io) vsim.io.disconnect();
-  vsim.io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
+  vsim.io = new IntersectionObserver((entries) => { // every notice is read, as in feature-loaders.js
+    if (!entries.some((e) => e.isIntersecting)) return;
     vsim.io.disconnect(); vsim.io = null;
     loadVisionSim();
   }, { rootMargin: '400px 0px' });
@@ -2750,6 +2750,19 @@ function headerScrollShadow() {
   };
   window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   document.addEventListener('focusin', e => { const h = document.getElementById('site-header'); if (h && h.contains(e.target)) h.classList.remove('is-hidden'); });
+  // Firefox does not scroll to a focused control while any part of it is on screen, so its end stayed behind the fixed
+  // booking bar (or its top behind the header). After Tab, move the page just enough to clear it. Chrome already has.
+  document.addEventListener('keyup', e => {
+    const el = document.activeElement;
+    if (e.key !== 'Tab' || !el || el === document.body || el.closest('.booking-bar, .site-header, dialog')) return;
+    const box = (/^(radio|checkbox)$/.test(el.type) && el.labels?.[0] || el).getBoundingClientRect(); // these show as their label
+    const bar = document.querySelector('.booking-bar'), h = document.getElementById('site-header');
+    const top = (h ? h.offsetHeight : 0) + 12, bottom = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 12;
+    if (box.height > bottom - top) return; // too tall to show whole: leave the page where the reader has it
+    const under = (y, sel) => !!document.elementFromPoint(box.left + box.width / 2, Math.min(Math.max(y, 1), innerHeight - 2))?.closest(sel);
+    if (box.top < 0 || under(box.top + 1, '.site-header')) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); // keeps clear of the simulator's stuck picture too
+    else if (under(box.bottom - 1, '.booking-bar')) window.scrollBy({ top: box.bottom - bottom, behavior: 'instant' });
+  });
 }
 
 // "On this page" scrollspy (procedure pages, education library): marks the section being read in the sticky

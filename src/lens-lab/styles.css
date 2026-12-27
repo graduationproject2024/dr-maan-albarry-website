@@ -23,7 +23,7 @@
   --llab-focus: #8a4b22;
   --llab-radius: 14px;
   --llab-font: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --llab-display: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --llab-display: "Newsreader", "Newsreader Fallback", "Newsreader Fallback Android", Georgia, "Times New Roman", serif;
   container-type: inline-size;
   container-name: llab;
   box-sizing: border-box;
@@ -44,8 +44,8 @@
   -webkit-text-size-adjust: 100%;
 }
 .llab[lang="ar"] {
-  --llab-font: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "Segoe UI", Tahoma, sans-serif;
-  --llab-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", serif;
+  --llab-font: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Arabic Fallback Android", "Segoe UI", Tahoma, sans-serif;
+  --llab-display: "Noto Naskh Arabic", "Newsreader", "Noto Naskh Arabic Fallback", "Noto Naskh Arabic Fallback Android", "Newsreader Fallback Android", serif;
   line-height: 1.75;
 }
 .llab[data-theme="dark"] {
