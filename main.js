@@ -2750,6 +2750,15 @@ function headerScrollShadow() {
   };
   window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   document.addEventListener('focusin', e => { const h = document.getElementById('site-header'); if (h && h.contains(e.target)) h.classList.remove('is-hidden'); });
+  // Firefox does not scroll to a focused control while any part of it is on screen, so its end stayed behind the fixed
+  // booking bar (or its top behind the header). Bring it fully out; scroll margins do the measuring. Chrome already has.
+  document.addEventListener('keyup', e => {
+    const el = document.activeElement;
+    if (e.key !== 'Tab' || !el || el === document.body || el.closest('.booking-bar, .site-header')) return;
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+    const under = y => !!document.elementFromPoint(x, Math.min(Math.max(y, 1), innerHeight - 2))?.closest('.booking-bar, .site-header');
+    if (under(r.bottom - 1) || under(r.top + 1)) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  });
 }
 
 // "On this page" scrollspy (procedure pages, education library): marks the section being read in the sticky

@@ -491,6 +491,8 @@ test.describe('photo gallery', () => {
       await page.locator('.gal.is-enhanced').waitFor();
       await page.locator('.gal-thumb').nth(0).click();
       await expect(page.locator('.gal-pos')).toContainText(`1 / ${N_PHOTOS}`);
+      // Firefox starts its own image drag, and the swipe is lost, unless the picture says no (2026-12-27)
+      expect(await page.locator('.gal-box-img').evaluateAll((xs) => xs.map((x) => x.draggable))).not.toContain(true);
       const f = await page.locator('.gal-box-fig').boundingBox();
       const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
       const drag = async (dx) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx / 2, cy, { steps: 4 }); await page.mouse.move(cx + dx, cy, { steps: 4 }); await page.mouse.up(); };
