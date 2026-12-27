@@ -40,6 +40,23 @@ export function loadFeature(key) {
 }
 
 /**
+ * A block that changes height above the reader must not move what they read. Browsers try (scroll anchoring), but Chrome
+ * let the page slide by the difference (up to 132 px) and Firefox could throw the reader 1,800 px up. Call before the
+ * change; call the result after it, in the same task. Does nothing unless the whole block is above the screen.
+ */
+function holdPlace(block) {
+  const before = block ? block.getBoundingClientRect().bottom : 1;
+  if (before > 0) return () => {};
+  const root = document.documentElement;
+  root.style.overflowAnchor = 'none'; // the browser must not correct a second time
+  return () => {
+    const moved = block.getBoundingClientRect().bottom - before;
+    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: 'instant' });
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+  };
+}
+
+/**
  * One lazily mounted feature for the lifetime of the app.
  *   key        'lens-lab' | 'light-journey'
  *   slotId     id of the element in the page markup that receives the host (carries data-*-host + data-reserve)
@@ -80,9 +97,11 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
     if (st.loading || st.ctrl) return;
     st.loading = true; mark();
     const token = ++st.token;
+    let release = () => {};
     try {
       const mod = await withTimeout(load(key), LOAD_TIMEOUT_MS);
       if (token !== st.token || !st.host || !st.host.isConnected) return; // visitor left the page while it loaded
+      release = holdPlace(wrap());
       st.host.innerHTML = '';
       const ctrl = await mod.mount(st.host, options());
       if (token !== st.token || !st.host || !st.host.isConnected) { try { ctrl && ctrl.destroy && ctrl.destroy(); } catch (e) { /* ignore */ } return; }
@@ -97,7 +116,7 @@ export function createFeatureMount({ key, slotId, options, messages, load = load
       console.warn(`${key} failed to load`, err);
       if (await recoverStaleBuild(err)) return; // stale tab after a deploy: one reload brings the current build
       if (token === st.token) showError();
-    } finally { if (token === st.token) st.loading = false; mark(); }
+    } finally { if (token === st.token) st.loading = false; mark(); release(); }
   }
 
   return {

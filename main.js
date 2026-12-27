@@ -2754,14 +2754,14 @@ function headerScrollShadow() {
   // booking bar (or its top behind the header). After Tab, move the page just enough to clear it. Chrome already has.
   document.addEventListener('keyup', e => {
     const el = document.activeElement;
-    if (e.key !== 'Tab' || !el || el === document.body || el.closest('.booking-bar, .site-header')) return;
-    const box = (el.type === 'radio' && el.labels?.[0] || el).getBoundingClientRect(); // a radio shows as its label
+    if (e.key !== 'Tab' || !el || el === document.body || el.closest('.booking-bar, .site-header, dialog')) return;
+    const box = (/^(radio|checkbox)$/.test(el.type) && el.labels?.[0] || el).getBoundingClientRect(); // these show as their label
     const bar = document.querySelector('.booking-bar'), h = document.getElementById('site-header');
     const top = (h ? h.offsetHeight : 0) + 12, bottom = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 12;
     if (box.height > bottom - top) return; // too tall to show whole: leave the page where the reader has it
-    const under = y => !!document.elementFromPoint(box.left + box.width / 2, Math.min(Math.max(y, 1), innerHeight - 2))?.closest('.booking-bar, .site-header');
-    if (under(box.bottom - 1)) window.scrollBy({ top: box.bottom - bottom, behavior: 'instant' });
-    else if (box.top < 0 || under(box.top + 1)) window.scrollBy({ top: box.top - top, behavior: 'instant' });
+    const under = (y, sel) => !!document.elementFromPoint(box.left + box.width / 2, Math.min(Math.max(y, 1), innerHeight - 2))?.closest(sel);
+    if (box.top < 0 || under(box.top + 1, '.site-header')) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); // keeps clear of the simulator's stuck picture too
+    else if (under(box.bottom - 1, '.booking-bar')) window.scrollBy({ top: box.bottom - bottom, behavior: 'instant' });
   });
 }
 
