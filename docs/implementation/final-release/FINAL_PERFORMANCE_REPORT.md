@@ -1,7 +1,7 @@
 # Final performance report
 
 Purpose: state what was measured about speed in this release.
-Status: Page loading measured on 2026-12-26 in a lab setup. Interaction delay, frame rate and real phones not measured.
+Status: Page loading, tap delay and frame rate measured on 2026-12-26 in a lab setup. Real phones not measured.
 
 ## Page loading, live site against release
 
@@ -26,13 +26,33 @@ What it shows:
 
 Limits: lab numbers from one PC, not from real visitors. The commits after a3d3042 change header and gallery spacing, fallback font names and the Lens Lab loading code. They were not measured again.
 
+## Tap delay and frame rate
+
+2026-12-26, one Windows PC with a real GPU. "Phone" is an emulated phone, 390 px wide, CPU slowed 4 times. Time from the tap to the next picture on screen, 3 runs, in ms. Raw values: [taps-and-frames-2026-12-26.json](evidence/performance/taps-and-frames-2026-12-26.json).
+
+| Tap | Phone | Desktop |
+|---|---|---|
+| Home: theme | 160-176 | 32 (1 run) |
+| Gallery: open a photo | 176-216 | 24-32 |
+| Gallery: next photo | 24-40 | up to 24 |
+| Gallery: close | 72-88 | 16-40 |
+| Lens Lab: Trifocal | 128-192 | 16-24 |
+| Lens Lab: Near | 200-216 | 24-40 |
+| Lens Lab: Compare | 120-152 | 24 |
+| Lens Lab: Night, first time | **768-808** | 128-160 |
+| Lens Lab: More settings | 136-144 | 16-32 |
+| Lens Lab: Reset | 344-400 | 56-64 |
+
+Under 200 ms counts as good. On the slowed-down phone setting the first Night tap is slow; its cause is known (L-10 in the [bug register](FINAL_BUG_REGISTER.md)). Reset is noticeable.
+
+Lens Lab frame rate with the scene moving: 16.7 ms per frame (60 per second) on desktop and on the phone setting. Ready after 0.8 s on desktop and 2.6 s on the phone setting (Fast 3G, median).
+
 ## Not measured
 
 | Measure | Note |
 |---|---|
-| Interaction to Next Paint | Needs real use or a scripted interaction run |
-| Lens Lab frame rate and first scene build time | Phone and desktop |
-| Gallery viewer open and pinch response | Phone |
+| Interaction to Next Paint of real visitors | Needs real use. No measuring code was added |
+| Pinch in the gallery viewer | Phone |
 | Any value on a real phone | See [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) |
 
 ## Facts that are not measurements of speed

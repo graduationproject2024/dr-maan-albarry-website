@@ -92,6 +92,204 @@ test.describe('F1b · Lens Lab comparison picture (desktop) chunk fails', () => 
   });
 });
 
+// The connection drops: the script AND the stylesheet of a viewer fail. The build tool's <link> tags for them stay on the
+// page, and a new try used to trip over them: no styles in any browser, and in Safari no new request for the script.
+test.describe('F1c · the connection drops while a viewer downloads', () => {
+  test.use(phone);
+  const viewers = [
+    { name: 'simulator', path: '/en/lens-lab/', files: /\/assets\/vision-sim-[^/]*\.(js|css)$/, area: H, again: `${H} .vsim-load-error button`, ready: `${H} canvas` },
+    { name: 'Lens Lab', path: '/en/lens-lab/', files: /\/assets\/lens-lab-[^/]*\.(js|css)$/, area: '#lens-lab-host', again: '#lens-lab-host [data-feature-retry]', ready: '#lens-lab-host .llab' },
+    { name: 'cataract walkthrough', path: '/en/procedures/cataract-surgery/', files: /\/assets\/cataract-sim-[^/]*\.(js|css)$/, area: '#cataract-3d-start', again: '#cataract-3d-start', status: '#cataract-3d .c3d-status', ready: '#cataract-3d-stage canvas' },
+    { name: 'procedure viewer', path: '/en/procedures/icl/', files: /\/assets\/surgical-sim-[^/]*\.(js|css)$/, area: '#procedure-3d-start', again: '#procedure-3d-start', status: '#procedure-3d .c3d-status', ready: '#procedure-3d-stage canvas' },
+  ];
+  for (const v of viewers) {
+    test(`${v.name}: Try again brings it back, with its styles, on the same page`, async ({ page }) => {
+      let documents = 0, online = false;
+      const asked = [];
+      page.on('domcontentloaded', () => { documents++; });
+      await page.route(v.files, (r) => {
+        if (online) asked.push(`${r.request().resourceType()} ${r.request().url().split('.').pop()}`);
+        return online ? r.continue() : r.abort('connectionfailed');
+      });
+      await page.goto(v.path);
+      await page.locator(v.area).scrollIntoViewIfNeeded();
+      const again = page.locator(v.again);
+      if (v.status) { // these viewers start with the visitor's tap
+        await again.tap();
+        await expect(page.locator(v.status)).toContainText('could not', { timeout: 30_000 });
+      }
+      await expect(again).toBeVisible({ timeout: 30_000 });
+      online = true;
+      await again.tap();
+      await expect(page.locator(v.ready).first()).toBeVisible({ timeout: 45_000 });
+      expect(asked, 'the failed script is asked for with a plain request first (Safari)').toContain('fetch js');
+      expect(asked, 'the stylesheet is asked for again').toContain('stylesheet css');
+      const sheets = await page.evaluate((re) => [...document.styleSheets].filter((s) => new RegExp(re).test(s.href || '')).map((s) => s.cssRules.length > 0), v.files.source);
+      expect(sheets).toEqual([true]);
+      expect(documents, 'the page is not loaded again').toBe(1);
+    });
+  }
+
+  test('procedure viewer: the file of the procedure itself fails (the viewer is there): Start asks for it again', async ({ page }) => {
+    let online = false;
+    const asked = [];
+    await page.route(/\/assets\/icl-[^/]*\.js$/, (r) => { asked.push(r.request().resourceType()); return online ? r.continue() : r.abort('connectionfailed'); });
+    await page.goto('/en/procedures/icl/');
+    const start = page.locator('#procedure-3d-start');
+    await start.scrollIntoViewIfNeeded();
+    await start.tap();
+    await expect(page.locator('#procedure-3d .c3d-status')).toContainText('could not', { timeout: 30_000 });
+    online = true; asked.length = 0;
+    await start.tap();
+    await expect(page.locator('#procedure-3d-stage canvas').first()).toBeVisible({ timeout: 45_000 });
+    expect(asked[0], 'a plain request comes first (Safari)').toBe('fetch');
+  });
+
+  test('a procedure page whose text cannot load opens at once, also while the repair of a viewer hangs', async ({ page }) => {
+    let plain = 0;
+    await page.route(/\/assets\/(vision-sim|content)-[^/]*\.js$/, (r) => {
+      if (r.request().resourceType() === 'fetch' && ++plain) return undefined; // never answered
+      return r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect.poll(() => plain, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.evaluate(() => document.querySelector('a[data-nav][href*="procedures/icl"], a[data-nav][href*="procedures/lens-implants"]').click());
+    await expect(page).toHaveURL(/\/en\/procedures\/(icl|lens-implants)\//, { timeout: 5_000 });
+  });
+
+  test('a procedure page that arrives late does not replace the page chosen after it', async ({ page }) => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route(/\/assets\/content-[^/]*\.js$/, async (r) => { await held; return r.continue(); });
+    await page.goto('/en/procedures/');
+    const asked = page.waitForRequest(/\/assets\/content-[^/]*\.js$/);
+    await page.evaluate(() => document.querySelector('main a[data-nav][href$="en/procedures/icl/"]').click());
+    await asked;
+    await page.evaluate(() => document.querySelector('a[data-nav][href$="en/about/"]').click());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    const arrived = page.waitForResponse(/\/assets\/content-[^/]*\.js$/);
+    release();
+    await (await arrived).finished();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+  });
+
+  test('Back to a procedure page that arrives late, then Forward: the page shown matches the address', async ({ page }) => {
+    let held = null, release;
+    await page.route(/\/assets\/content-[^/]*\.js$/, async (r) => { if (held) await held; return r.continue(); });
+    await page.goto('/en/procedures/icl/');
+    await page.evaluate(() => document.querySelector('a[data-nav][href$="en/about/"]').click());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    held = new Promise((r) => { release = r; });
+    await page.reload(); // the procedure text is not in memory any more
+    const title = await page.locator('main h1').textContent();
+    const asked = page.waitForRequest(/\/assets\/content-[^/]*\.js$/);
+    await page.evaluate(() => history.back());
+    await asked;
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    const arrived = page.waitForResponse(/\/assets\/content-[^/]*\.js$/);
+    release();
+    await (await arrived).finished();
+    await page.waitForTimeout(500);
+    await expect(page.locator('main h1')).toHaveText(title);
+  });
+
+  test('only the styles of the simulator fail: it says so until they arrive, and the Lens Lab is not affected', async ({ page }) => {
+    let online = false;
+    await page.route(/\/assets\/vision-sim-[^/]*\.css$/, (r) => (online ? r.continue() : r.abort('connectionfailed')));
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    const again = page.locator(viewers[0].again);
+    await expect(again).toBeVisible({ timeout: 30_000 });
+    await again.evaluate((b) => { b.dataset.old = '1'; });
+    await again.tap();
+    await expect(page.locator(`${viewers[0].again}:not([data-old])`)).toBeVisible({ timeout: 15_000 }); // never unstyled
+    await expect(page.locator(`${H} canvas`)).toHaveCount(0);
+    await page.locator('#lens-lab-host').scrollIntoViewIfNeeded();
+    await expect(page.locator('#lens-lab-host .llab')).toBeVisible({ timeout: 30_000 });
+    online = true;
+    await again.tap();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 45_000 });
+  });
+
+  test('a failure remembered from before a page reload heals by itself (Safari)', async ({ page }) => {
+    // the engine answers the import from its memory until a plain request for the file has succeeded
+    let healed = false, scripts = 0;
+    await page.route(VS_CHUNK, async (r) => {
+      if (r.request().resourceType() === 'fetch') { healed = true; return r.continue(); }
+      scripts++;
+      return healed ? r.continue() : r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 45_000 }); // no tap was needed
+    expect(healed).toBe(true);
+    expect(scripts).toBeGreaterThan(1);
+    await expect(page.locator(viewers[0].again)).toHaveCount(0);
+  });
+
+  test('a repair that hangs holds up nobody else, ends by itself, and the next try asks anew', async ({ page }) => {
+    test.setTimeout(90_000);
+    let mode = 'drop', plain = 0;
+    await page.route(VS_CHUNK, (r) => {
+      if (mode === 'online') return r.continue();
+      if (r.request().resourceType() === 'fetch' && ++plain) return undefined; // never answered
+      return r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect.poll(() => plain, { timeout: 15_000 }).toBeGreaterThan(0); // the simulator's repair hangs now
+    await page.locator('#lens-lab-host').scrollIntoViewIfNeeded();
+    await expect(page.locator('#lens-lab-host .llab')).toBeVisible({ timeout: 8_000 }); // the Lens Lab does not wait for it
+    const again = page.locator(viewers[0].again);
+    await expect(again).toBeVisible({ timeout: 25_000 });
+    mode = 'online';
+    await again.tap();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('still offline: the message returns, and a later try works', async ({ page }) => {
+    let online = false;
+    await page.route(viewers[0].files, (r) => (online ? r.continue() : r.abort('internetdisconnected')));
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    const again = page.locator(viewers[0].again);
+    await expect(again).toBeVisible({ timeout: 30_000 });
+    for (let i = 0; i < 2; i++) {
+      await again.evaluate((b) => { b.dataset.old = '1'; });
+      await again.tap();
+      await expect(page.locator(`${viewers[0].again}:not([data-old])`)).toBeVisible({ timeout: 15_000 }); // a new message
+    }
+    online = true;
+    await again.tap();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 45_000 });
+  });
+
+  for (const v of viewers.slice(2)) {
+    test(`${v.name}: a tab from before a deploy loads the page once more, then Start works`, async ({ page }) => {
+      let documents = 0;
+      page.on('domcontentloaded', () => { documents++; });
+      await page.route(v.files, (r) => (documents < 2 ? r.fulfill({ status: 404, body: 'gone' }) : r.continue()));
+      await page.route(new RegExp(`${v.path}(\\?.*)?$`), async (r) => {
+        if (r.request().resourceType() !== 'fetch') return r.continue();
+        const res = await r.fetch();
+        return r.fulfill({ response: res, body: (await res.text()).replace(/\/assets\/index-[\w-]+\.js/g, '/assets/index-NEWBUILD.js') });
+      });
+      await page.goto(v.path);
+      await page.locator(v.again).scrollIntoViewIfNeeded();
+      await page.locator(v.again).tap();
+      await expect.poll(() => documents, { timeout: 15_000 }).toBe(2);
+      await page.locator('main h1').waitFor();
+      await page.locator(v.again).scrollIntoViewIfNeeded();
+      await page.locator(v.again).tap();
+      await expect(page.locator(v.ready).first()).toBeVisible({ timeout: 45_000 });
+      expect(documents).toBe(2);
+    });
+  }
+});
+
 test.describe('F2 · WebGL 2 unavailable', () => {
   test.use(phone);
   test('the public page shows the static comparison with the educational content, no retry, no spinner', async ({ page }) => {

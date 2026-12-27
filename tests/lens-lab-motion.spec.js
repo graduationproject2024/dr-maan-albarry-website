@@ -250,6 +250,21 @@ test.describe('scene motion in the picture', () => {
       const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
       return document.activeElement === items[items.length - 1];
     }), 'Shift+Tab wraps to the last control').toBe(true);
+    // Safari on a Mac leaves buttons out of its own Tab order, so the view must move focus itself on every Tab, not only at the ends
+    expect(await page.evaluate(() => {
+      const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
+      const press = (shiftKey) => { const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return [e.defaultPrevented, items.indexOf(document.activeElement)]; };
+      items[0].focus();
+      return [press(false), press(true)];
+    }), 'Tab and Shift+Tab between two controls').toEqual([[true, 1], [true, 0]]);
+    // a click on the picture leaves focus on the page: Tab still goes into the view, and Escape below still closes it
+    const pic = await page.locator('.vsim-stage canvas').boundingBox();
+    const click = () => page.mouse.click(pic.x + pic.width / 2, pic.y + pic.height * 0.3);
+    await click();
+    expect(await page.evaluate(() => !!document.activeElement.closest('.vsim-stage'))).toBe(false);
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement.closest('.vsim-stage')), 'Tab after a click on the picture').toBe(true);
+    await click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.vsim')).not.toHaveClass(/vsim--expanded/);
     await expect(page.locator('.vsim-expand'), 'focus goes back to Enlarge').toBeFocused();

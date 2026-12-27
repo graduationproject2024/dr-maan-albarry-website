@@ -320,6 +320,47 @@ for (const [w, h] of SIZES) {
   }
 }
 
+// ---------- "Whole scene" beside the scene-motion button, through the whole guided tour ----------
+// The audit above reads the near view only. In the other steps of the tour "Whole scene" lay on top of the pause button
+// (2026-12-26): the free place beside it was worked out but never applied. Every frame is read here; the buttons may
+// pass each other for a moment while they glide to a new place (0.2 s, styles.css), but never rest on one another.
+for (const [w, h, lang] of [[390, 844, 'en'], [768, 1024, 'ar'], [844, 390, 'en'], [1366, 768, 'ar'], [1920, 1080, 'en']]) {
+  test.describe(`tour buttons ${w}x${h} ${lang}`, () => {
+    const mobile = w < 1024;
+    test.use({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+    test('"Whole scene" never rests on the pause, tour or enlarge button, from the first step of the tour to the last', async ({ page }) => {
+      test.setTimeout(90_000);
+      await openPublic(page, lang, 'light');
+      const seen = await page.evaluate((host) => new Promise((done) => {
+        const q = (sel) => document.querySelector(`${host} ${sel}`);
+        const run = {}, longest = {}, guides = new Set();
+        let shown = 0, last = performance.now();
+        q('.vsim-tour').click();
+        const frame = (now) => {
+          const gap = now - last, dt = Math.min(gap, 50); last = now; // one slow frame is not a long overlap
+          const whole = q('.vsim-whole');
+          if (whole && !whole.hidden) {
+            shown += gap;
+            guides.add(q('.vsim-caption').textContent);
+            const a = whole.getBoundingClientRect();
+            for (const sel of ['.vsim-motion', '.vsim-tour', '.vsim-expand']) {
+              const b = q(sel).getBoundingClientRect();
+              const over = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+              run[sel] = over ? (run[sel] || 0) + dt : 0;
+              longest[sel] = Math.max(longest[sel] || 0, run[sel]);
+            }
+          }
+          if (q('.vsim-tour').dataset.status === 'done') done({ shown, steps: guides.size, longest }); else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }), H);
+      expect(seen.steps, 'the steps of the tour that were read').toBeGreaterThanOrEqual(3);
+      expect(seen.shown, 'ms with "Whole scene" on screen').toBeGreaterThan(8000);
+      for (const [sel, ms] of Object.entries(seen.longest)) expect(ms, `ms on top of ${sel}`).toBeLessThan(300);
+    });
+  });
+}
+
 // ---------- phones: the page scrolls over the picture; only the divider takes a drag ----------
 test.describe('touch: page scroll and the comparison divider', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

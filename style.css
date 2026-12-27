@@ -1288,10 +1288,12 @@ html.dialog-open { overflow: hidden; }
   .footer-tels { margin-block: -6px; }
 }
 @media (min-width: 640px) {
+  .footer-row { display: flex; flex-wrap: wrap; } /* a value drops below its label when large text needs the room */
   .footer-direct { display: none; } /* the booking group shows the direct line beside "Book online" */
   .footer-direct + .footer-row { border-top: 0; }
-  .footer-actions { grid-template-columns: auto auto auto; justify-content: start; }
-  .footer-act-book { grid-column: auto; }
+  .footer-row-k { flex: 0 1 7.03125rem; min-width: 0; } /* 7.5em of the row's .9375rem text */
+  .footer-row-k + span { flex: 1 1 8em; min-width: 0; }
+  .footer-actions { display: flex; flex-wrap: wrap; } /* the buttons take a second line when large text needs the room */
   .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap); }
   .footer-notices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--col-gap); }
 }
@@ -1299,6 +1301,7 @@ html.dialog-open { overflow: hidden; }
   .footer-top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--col-gap); align-items: end; }
   .footer-brand { grid-template-columns: auto auto; justify-content: start; }
   .footer-book { justify-items: end; text-align: end; }
+  .footer-actions { justify-content: end; }
   .footer-actions .btn { padding-inline: 22px; }
   .footer-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); padding-top: 20px; }
   .footer-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -197,6 +197,13 @@ test('inspector: hidden by default; opens as a modal dialog listing the stage in
   }
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => !!document.activeElement.closest('.ssim-insp'))).toBe(true);
+  // every step is made by the page, not only the wrap: Safari on a Mac leaves buttons out of its own Tab order
+  expect(await page.evaluate(() => {
+    const items = [...document.querySelectorAll('.ssim-insp button, .ssim-insp canvas[tabindex]')].filter((el) => !el.hidden && !el.disabled && el.offsetParent !== null);
+    const press = (shiftKey) => { const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return [e.defaultPrevented, items.indexOf(document.activeElement)]; };
+    items[0].focus();
+    return [press(false), press(true)];
+  })).toEqual([[true, 1], [true, 0]]);
   // Esc closes it, focus returns to the button, the viewer keeps working and the preview is released
   await page.keyboard.press('Escape');
   await expect(dlg).not.toBeVisible();

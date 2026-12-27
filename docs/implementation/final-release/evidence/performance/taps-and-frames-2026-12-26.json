@@ -1,0 +1,163 @@
+{
+ "note": "Lab numbers from one Windows PC, not real phones. Taps: Event Timing, longest event per tap, ms, 3 runs (desktop theme: 1 run). phone cpu4x = emulated phone 390 px, CPU slowed 4 times. Menu taps left out: not verified.",
+ "taps": {
+  "phone cpu4x|home|theme": [
+   176,
+   168,
+   160
+  ],
+  "phone cpu4x|gallery|open a photo": [
+   176,
+   184,
+   216
+  ],
+  "phone cpu4x|gallery|next photo": [
+   24,
+   40,
+   40
+  ],
+  "phone cpu4x|gallery|close": [
+   72,
+   88,
+   80
+  ],
+  "phone cpu4x|lens lab|trifocal": [
+   192,
+   128,
+   152
+  ],
+  "phone cpu4x|lens lab|near": [
+   216,
+   200,
+   208
+  ],
+  "phone cpu4x|lens lab|compare": [
+   152,
+   152,
+   120
+  ],
+  "phone cpu4x|lens lab|night": [
+   808,
+   768,
+   784
+  ],
+  "phone cpu4x|lens lab|more settings": [
+   136,
+   136,
+   144
+  ],
+  "phone cpu4x|lens lab|reset": [
+   344,
+   352,
+   400
+  ],
+  "desktop|home|theme": [
+   32
+  ],
+  "desktop|gallery|open a photo": [
+   24,
+   32,
+   24
+  ],
+  "desktop|gallery|next photo": [
+   16,
+   "<16",
+   24
+  ],
+  "desktop|gallery|close": [
+   24,
+   16,
+   40
+  ],
+  "desktop|lens lab|trifocal": [
+   24,
+   24,
+   16
+  ],
+  "desktop|lens lab|near": [
+   24,
+   40,
+   24
+  ],
+  "desktop|lens lab|compare": [
+   24,
+   24,
+   24
+  ],
+  "desktop|lens lab|night": [
+   136,
+   160,
+   128
+  ],
+  "desktop|lens lab|more settings": [
+   32,
+   16,
+   32
+  ],
+  "desktop|lens lab|reset": [
+   64,
+   56,
+   56
+  ]
+ },
+ "frames": {
+  "label": "release",
+  "query": "motion=1",
+  "desktop-1440": {
+   "runs": [
+    {
+     "ready": 1831,
+     "frameMedian": 16.7,
+     "frameP95": 16.7,
+     "rafFrames": 239,
+     "motion": "playing"
+    },
+    {
+     "ready": 812,
+     "frameMedian": 16.7,
+     "frameP95": 16.7,
+     "rafFrames": 239,
+     "motion": "playing"
+    },
+    {
+     "ready": 836,
+     "frameMedian": 16.7,
+     "frameP95": 16.8,
+     "rafFrames": 239,
+     "motion": "playing"
+    }
+   ],
+   "readyMedian": 836,
+   "frameMedian": 16.7,
+   "frameP95Median": 16.7
+  },
+  "phone-390-3G-4x": {
+   "runs": [
+    {
+     "ready": 2625,
+     "frameMedian": 16.7,
+     "frameP95": 16.8,
+     "rafFrames": 236,
+     "motion": "playing"
+    },
+    {
+     "ready": 2615,
+     "frameMedian": 16.7,
+     "frameP95": 16.8,
+     "rafFrames": 235,
+     "motion": "playing"
+    },
+    {
+     "ready": 2617,
+     "frameMedian": 16.7,
+     "frameP95": 16.8,
+     "rafFrames": 236,
+     "motion": "playing"
+    }
+   ],
+   "readyMedian": 2617,
+   "frameMedian": 16.7,
+   "frameP95Median": 16.8
+  }
+ }
+}

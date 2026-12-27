@@ -10,6 +10,7 @@
 // explanation of the chosen lens; clarity bars, limits, questions and the method are expandable.
 // mode 'viewer' renders only the picture (+ disclaimer, comparison divider): used when another module (the
 // Vision & Lens Lab) provides its own controls.
+import { keepFocus } from '../keep-focus.js';
 import { STRINGS, LENS_INFO, fmt, formatDistance } from './i18n.js';
 import { curveChart, fallbackHTML } from './fallback.js';
 import { LENS_IDS, LIGHTING_IDS, SCENARIO_IDS, ALL_LENS_IDS, TORIC_BASES, baseLens, isToric } from './optics/params.js';
@@ -361,16 +362,12 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   const end = (e) => { if (drag === e.pointerId) drag = null; };
   listen(root, 'pointerup', end);
   listen(root, 'pointercancel', end);
+  // the enlarged view keeps keyboard focus inside it; on the document, because a click on the picture leaves focus on the page
+  listen(document, 'keydown', (e) => {
+    if (!expanded || !ref.stage) return;
+    if (e.key === 'Escape') { e.preventDefault(); setExpanded(false); } else if (e.key === 'Tab') keepFocus(e, ref.stage, 'button, [tabindex="0"]');
+  });
   listen(root, 'keydown', (e) => {
-    if (e.key === 'Escape' && expanded) { e.preventDefault(); setExpanded(false); return; }
-    if (e.key === 'Tab' && expanded && ref.stage) { // the enlarged view keeps keyboard focus inside it
-      const items = [...ref.stage.querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
-      if (items.length) {
-        const first = items[0], last = items[items.length - 1];
-        if (e.shiftKey && (document.activeElement === first || !ref.stage.contains(document.activeElement))) { e.preventDefault(); last.focus(); return; }
-        if (!e.shiftKey && (document.activeElement === last || !ref.stage.contains(document.activeElement))) { e.preventDefault(); first.focus(); return; }
-      }
-    }
     if (e.target !== ref.divider) return;
     const cur = Number(ref.divider.getAttribute('aria-valuenow')) / 100;
     const step = { ArrowLeft: -0.05, ArrowDown: -0.05, ArrowRight: 0.05, ArrowUp: 0.05, PageDown: -0.2, PageUp: 0.2 }[e.key];
@@ -705,6 +702,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.whole.style.bottom = best === 'is-low' ? `${low}px` : '';
     ref.whole.style.top = best === 'is-left' ? `${leftTop}px` : best === 'is-free' ? `${spots['is-free'].t}px` : '';
     ref.whole.style.left = best === 'is-free' ? `${spots['is-free'].l}px` : '';
+    ref.whole.style.right = best === '' && motionTopRight ? `${10 + motionTopRight}px` : ''; // beside the scene-motion button, not on it
   }
   // Closer view on/off: the "Whole scene" button is only there while the picture is close to one object.
   function setCloseUp(on) {

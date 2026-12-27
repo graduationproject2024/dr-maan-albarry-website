@@ -19,6 +19,7 @@
 // the photo grows out of its plate on opening and settles from the side on a change (transform/opacity only); reduced
 // motion: a fade.
 import './styles.css';
+import { keepFocus } from '../keep-focus.js';
 import { GAL_T, galleryBody, galleryIndex, galleryMarkup, galleryOrder, gallerySelection } from './markup.js';
 
 export const counters = { mounts: 0, destroys: 0, live: 0 };
@@ -330,13 +331,7 @@ export function mount(host, o = {}) {
     else if (e.key === 'End' && !inCaption) { e.preventDefault(); showPhoto(shown().length - 1, 1); }
     else if ((e.key === '+' || e.key === '=') && !st.zoom) { e.preventDefault(); setZoom(true); }
     else if (e.key === '-' && st.zoom) { e.preventDefault(); setZoom(false); }
-    else if (e.key === 'Tab') { // focus stays inside the viewer
-      const f = [...box.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
-      if (!f.length) return;
-      const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
-    }
+    else if (e.key === 'Tab') keepFocus(e, box, FOCUSABLE); // focus stays inside the viewer
   });
   on(box, 'cancel', (e) => { e.preventDefault(); if (st.zoom) setZoom(false); else close(); }); // a native Escape still restores focus and history
   on(window, 'popstate', () => {

@@ -13,7 +13,7 @@ import './styles.css';
 import { CONTENT, LENS_ORDER, SIM_LENS, DIMENSIONS, LEVELS, SCENARIO_ORDER, SCENARIO_ROWS, SOURCES } from './content.js';
 import { computeView } from '../vision-sim/optics/model.js';
 import { SCENARIOS } from '../vision-sim/optics/params.js';
-import { withTimeout, recoverStaleBuild } from '../chunk-recovery.js';
+import { withTimeout, loadChunk, recoverStaleBuild } from '../chunk-recovery.js';
 
 /** The picture's code must arrive within this time, or the slot offers a retry (never an endless "Loading"). */
 const SIM_LOAD_TIMEOUT_MS = 20000;
@@ -164,7 +164,7 @@ class LensLab {
     this.simLoadError = false;
     this.renderSimStatus();
     try {
-      const mod = await withTimeout(import('../vision-sim/index.js'), SIM_LOAD_TIMEOUT_MS);
+      const mod = await withTimeout(loadChunk('vision-sim', () => import('../vision-sim/index.js')), SIM_LOAD_TIMEOUT_MS);
       if (this.destroyed || this.compact) { this.simState = this.destroyed ? this.simState : 'none'; return; }
       const sim = await mod.mount(this.simHost, {
         ui: 'viewer', lang: this.lang, theme: this.theme, reducedMotion: this.reduced, debug: this.debug,

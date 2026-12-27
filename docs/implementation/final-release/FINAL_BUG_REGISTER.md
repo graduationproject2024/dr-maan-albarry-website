@@ -18,6 +18,20 @@ Status: Findings below fixed or accepted as listed. Items marked Open are not fi
 | B-9 | Gallery on phones, first visit: the row with view switch, Filter and count could wrap | Same cause | Tighter spacing on phones (b8bc43f, not enough at 375 px; 611019a). Tests at 375 and 390 px, Arabic and English | Fixed from 375 px up (L-8) |
 | B-10 | The wording of V01's consent record was part of the public site code | The record is shipped data | The data now points to [doc 32](../phase-2-final-closure/32_YOUTUBE_VIDEO_AND_CHANNEL_VERIFICATION.md) (611019a) | Fixed |
 
+## Found after the release (branch `fix/whole-scene-button`, 2026-12-26 and 27, not live yet)
+
+All were on the live site (d9c4cbf). Each fix has a test that fails on the code before it.
+
+| ID | Finding | Cause | Action |
+|---|---|---|---|
+| B-11 | Lens Lab, closer view: the "Whole scene" button lay over the Motion button | Both were placed in the same top corner | It moves beside the Motion button (4e8b8ea). [Before](evidence/fixes-2026-12-27/whole-scene-before.png), [after](evidence/fixes-2026-12-27/whole-scene-after.png) |
+| B-12 | After a dropped connection, "Try again" brought a 3D viewer back without its styles (every browser), or never (Safari) | The build tool adds one `<link>` per file, once per page. A stylesheet that failed is never asked for again. Safari's engine answers from the failed link, even after a page reload | `loadChunk()` in `src/chunk-recovery.js` asks for the failed files again first (98dcb2f, 40ede22, 4d2339e, 28303fb) |
+| B-13 | Enlarged Lens Lab view: the keyboard focus could leave the view on a Mac, and Tab and Escape did nothing after a click on the picture | Safari leaves buttons out of its Tab order; the code guarded only the first and last control. The key handler heard keys only while a control had focus | `src/keep-focus.js` moves focus on every Tab, also in the photo viewer and the instrument inspector (ac37e9a, 28303fb) |
+| B-14 | Footer with large text (150% and more), 640 px and wider: the map link, and at 200% the booking buttons, stuck out of the page | Fixed columns | Rows and buttons wrap (ac37e9a). Nothing moves at normal text size: positions measured before and after at 12 widths, Arabic and English, 0 differences |
+| B-15 | A procedure page whose text arrived late replaced the page the visitor had chosen after it. Also with Back, then Forward | The late page was drawn without checking | It is dropped (28303fb, 32062c3) |
+
+Independent review of this branch (cross-model reviewer, Sonnet, read-only), three rounds: rejected at 40ede22 (a repair without a time limit could hold up other content), rejected at ac37e9a (the procedure's own file was not covered), approved with one low note at 28303fb. The note (Back, then Forward) was fixed in 32062c3, which the reviewer has not read.
+
 ## Independent review (cross-model reviewer, Sonnet, on the Opus-built diff)
 
 Result: no blockers.
@@ -50,10 +64,11 @@ Later reviews (same type, read-only) covered a3d3042, ebb6136, b8bc43f, 611019a 
 |---|---|---|
 | L-1 | New in this release: on short landscape phones (568x320, 667x331, 844x340) lighting and the action buttons need one scroll. The live site shows all five parts at once there. Reason: five designs and the Toric switch in the lens row. The test was changed to match (`lens-lab-distance.spec.js`): it now asks for picture, distances and lenses at rest, and the rest within one scroll | Open (owner, question 11) |
 | L-2 | At 320x640 the Lens Lab picture is about 173-191 px tall | Open |
-| L-3 | Halo, camera and tour motion in the Lens Lab not audited frame by frame. People, cars and lights in the day and night scenes were | Partly done |
-| L-4 | Firefox checked by script only, not by the test suite. WebKit engine: 8 tests only, none for Gallery V4, footer or Lens Lab V4. Real Safari not tested | Partly done |
+| L-3 | Halo, camera and tour motion in the Lens Lab: audited on 2026-12-26, see [regression](FINAL_REGRESSION_REPORT.md). Small notes: while the picture glides, the round buttons cross each other for about 0.08 s at 390 px and up to 0.7 s at 320x640, and the white frame trails its object a little | Done |
+| L-4 | Firefox checked by script only, not by the test suite. WebKit engine: a wider set of tests on Windows and macOS, see [regression](FINAL_REGRESSION_REPORT.md). Real Safari on an iPhone not tested | Partly done |
 | L-5 | Android has no size-matched fallback font. On a slow first visit the text may show wider until the site font arrives on a later page | Open |
 | L-6 | On Linux, the English site name may lose a few pixels on screens wider than about 2100 px. Calculated, not seen. On Windows it is whole up to 2560 px (measured on the live site, which has the same rule) | Open |
 | L-7 | On a very slow machine a tap on a questionnaire answer was lost once (`phase1-mobile.spec.js:244`). Cause not found. First seen on b8bc43f; the questionnaire code is not changed by this release | Open |
 | L-8 | On 360 px wide phones the gallery control row (English) takes two lines on Linux. Nothing is cut off | Open |
 | L-9 | One gate test (`phase0-content.spec.js:88`) waits up to 20 s for the 3D view and now and then needs its one retry on GitHub, which has no graphics card | Open |
+| L-10 | The first tap on Night in the Lens Lab takes about 0.8 s on a slowed-down phone setting (later taps 0.26 to 0.3 s). Cause: the night pictures are painted during that tap. They could be painted earlier in quiet time, but that holds more picture memory, which can only be judged on real phones | Open |
