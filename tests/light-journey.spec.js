@@ -20,6 +20,13 @@ async function open(page, query = 'lang=en') {
   await page.waitForFunction(() => document.body.dataset.ready === '1' && !!document.querySelector('.lj-svg'));
 }
 
+/** The drawn shape on screen, without its invisible hit stroke: Firefox counts the stroke in getBoundingClientRect, Chromium does not. */
+const shapeBox = (hit) => hit.evaluate((el) => {
+  const g = el.getBBox(), m = el.getScreenCTM();
+  const [a, b] = [new DOMPoint(g.x, g.y), new DOMPoint(g.x + g.width, g.y + g.height)].map((p) => p.matrixTransform(m));
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
+});
+
 let errors;
 test.beforeEach(({ page }) => { errors = watchConsole(page); });
 test.afterEach(() => { expect(errors, 'console errors').toEqual([]); });
@@ -234,8 +241,7 @@ test.describe('light journey: interaction', () => {
     const at = { cornea: [0.3, 0.5], retina: [0.97, 0.5], tear: [0.03, 0.5] };
     for (const part of ['lens', 'cornea', 'retina', 'nerve', 'vitreous', 'scene', 'tear']) {
       const hit = page.locator(`.lj-hits [data-hit="${part}"]`);
-      // geometry box without the invisible hit stroke (locator.boundingBox() would include it)
-      const box = await hit.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+      const box = await shapeBox(hit);
       const [fx, fy] = at[part] || [0.5, 0.5];
       const [x, y] = [box.x + box.width * fx, box.y + box.height * fy];
       const under = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.getAttribute('data-hit'), [x, y]);
@@ -354,8 +360,8 @@ test.describe('light journey: layout and accessibility', () => {
       expect(await page.locator('.lj-break').evaluate((el) => el.getBBox().height)).toBeGreaterThan(20);
       // a tap on a structure still opens its step
       const cornea = page.locator('.lj-hits [data-hit="cornea"]');
-      const fx = lang === 'ar' ? 0.7 : 0.3; // near the outer (front) edge of the crescent; mirrored in Arabic
-      const b = await cornea.evaluate((el, f) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width * f, y: r.y + r.height / 2 }; }, fx);
+      const fx = lang === 'ar' ? 0.8 : 0.2; // the middle of its 10 px tap area, near the front edge; mirrored in Arabic
+      const r = await shapeBox(cornea), b = { x: r.x + r.width * fx, y: r.y + r.height / 2 };
       expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('data-hit'), [b.x, b.y])).toBe('cornea');
       await page.mouse.click(b.x, b.y);
       expect((await S(page)).stepId).toBe('cornea');

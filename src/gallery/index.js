@@ -92,7 +92,7 @@ export function mount(host, o = {}) {
         </div>
         <div class="gal-stage">
           <button type="button" class="gal-nav gal-prev" data-act="prev" aria-label="${tt.prev}">${ICON.prev}</button>
-          <figure class="gal-box-fig"><img class="gal-box-img" alt="" decoding="async"><span class="gal-loading"><span class="gal-spin" aria-hidden="true"></span><span class="sr-only">${tt.loading}</span></span></figure>
+          <figure class="gal-box-fig"><img class="gal-box-img" alt="" decoding="async" draggable="false"><span class="gal-loading"><span class="gal-spin" aria-hidden="true"></span><span class="sr-only">${tt.loading}</span></span></figure>
           <button type="button" class="gal-nav gal-next" data-act="next" aria-label="${tt.next}">${ICON.next}</button>
         </div>
         <div class="gal-box-cap" tabindex="0" role="group" aria-label="${tt.caption}">

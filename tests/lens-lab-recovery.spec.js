@@ -3,6 +3,7 @@
 // Failure paths F1–F7 and their exact conditions: docs/implementation/phase-2-final-closure/06_LENS_LAB_FINAL_RECOVERY.md
 // Also: each of the five lens categories changes the rendered pixels (canvas readback).
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { STRINGS } from '../src/vision-sim/i18n.js';
 
 const H = '#simulator-host';
@@ -309,6 +310,26 @@ test.describe('F2 · WebGL 2 unavailable', () => {
     await expect(page.locator(`${H} .vsim-disclaimer`)).toBeVisible();
     await expect(page.locator(`${H} canvas`)).toHaveCount(0);
   });
+
+  // The lens names took the dark band's light ink on the light card (1.13:1), in every browser without WebGL (2026-12-27).
+  for (const [theme, lang] of [['light', 'en'], ['light', 'ar'], ['dark', 'en']]) {
+    test(`the static comparison is readable: text contrast (${theme}, ${lang})`, async ({ page }) => {
+      await page.addInitScript((t) => {
+        localStorage.setItem('theme', t);
+        const o = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (k, ...r) { return /webgl/i.test(k) ? null : o.call(this, k, ...r); };
+      }, theme);
+      await page.goto(lang === 'en' ? '/en/lens-lab/' : '/lens-lab/');
+      await page.locator(H).scrollIntoViewIfNeeded();
+      const names = page.locator(`${H} .vsim-lens-list strong`);
+      await expect(names).toHaveCount(7, { timeout: 30_000 });
+      // each name in the card's own ink, whatever axe can or cannot decide
+      expect(await names.evaluateAll((xs) => xs.filter((x) => getComputedStyle(x).color !== getComputedStyle(x.parentElement).color).length)).toBe(0);
+      const r = await new AxeBuilder({ page }).include(`${H} .vsim-fallback`).withRules(['color-contrast']).analyze();
+      expect(r.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+      expect(r.passes.length).toBe(1);
+    });
+  }
 });
 
 test.describe('F3 · shader compile / link failure', () => {

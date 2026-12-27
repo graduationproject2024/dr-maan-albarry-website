@@ -130,6 +130,8 @@
 /* Headings take the simulator's own ink: the host page styles h1–h4 with its --ink, which is the light stage ink
    inside the dark band and made card / meter titles ~1.1:1 on the light simulator surface (BUG-16, axe). */
 .vsim h3, .vsim h4 { color: var(--vsim-text); }
+/* The same for <strong>: the site rule `strong { color: var(--ink) }` made the lens names of the static view (no 3D) 1.13:1. */
+.vsim strong { color: inherit; }
 .vsim-fallback { position: relative; z-index: 5; background: var(--vsim-surface); color: var(--vsim-text); padding: 16px; }
 .vsim--fallback .vsim-viewport { aspect-ratio: auto; background: var(--vsim-surface); }
 .vsim-fallback-body { display: grid; gap: 12px; }
