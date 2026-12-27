@@ -17,6 +17,8 @@ const GUARD_KEY = 'stale-build-reload';
 /** The HTML check must not wait on the same stalled connection that made the chunk fail: give up after this. */
 const CHECK_TIMEOUT_MS = 4000;
 
+/** A repair that has not finished after this long is given up, so the next try starts a new request (callers wait 20 s). */
+const REPAIR_TIMEOUT_MS = 15000;
 /** Links of lazily loaded files that failed and have not arrived since → their running repair, or null. */
 const failedLinks = new Map();
 if (typeof document !== 'undefined') {
@@ -27,17 +29,22 @@ if (typeof document !== 'undefined') {
 
 async function fetchAgain(link) {
   if (link.rel === 'stylesheet') {
-    await new Promise((resolve, reject) => {
-      const again = link.cloneNode();
-      again.onload = resolve;
-      again.onerror = () => { failedLinks.delete(again); again.remove(); reject(new Error(`Unable to preload CSS for ${link.href}`)); };
-      link.after(again);
-    });
+    const again = link.cloneNode();
+    try {
+      await withTimeout(new Promise((resolve, reject) => { again.onload = resolve; again.onerror = reject; link.after(again); }), REPAIR_TIMEOUT_MS);
+    } catch {
+      again.remove(); failedLinks.delete(again);
+      throw new Error(`Unable to preload CSS for ${link.href}`);
+    }
   } else {
     // a plain request replaces the failure WebKit remembers; the import then finds the file in the HTTP cache
-    const res = await fetch(link.href).catch(() => null);
-    if (!res || !res.ok) return; // the import reports this one
-    await res.arrayBuffer();
+    const ctl = new AbortController();
+    const id = setTimeout(() => ctl.abort(), REPAIR_TIMEOUT_MS);
+    try {
+      const res = await fetch(link.href, { signal: ctl.signal });
+      if (!res.ok) return;
+      await res.arrayBuffer();
+    } catch { return; } finally { clearTimeout(id); } // not repaired: the import reports it
   }
   link.remove();
   failedLinks.delete(link);
@@ -47,34 +54,36 @@ function repair(link) { // shared: two viewers may start at the same time
   return failedLinks.get(link);
 }
 
-const styleLinks = () => [...document.querySelectorAll('link[rel="stylesheet"]')];
-const stylesOf = new Map(); // chunk name → the stylesheets its first import added
-
-const failedFor = (name) => [...failedLinks.keys()].filter((l) => l.rel === 'modulepreload' || stylesOf.get(name)?.has(l.href));
+const allLinks = () => [...document.querySelectorAll('link[rel="modulepreload"], link[rel="stylesheet"]')];
+const filesOf = new Map(); // chunk name → the files its first import added a link for
 
 function importChunk(name, load) {
-  if (stylesOf.has(name)) return load();
-  const before = new Set(styleLinks());
+  if (filesOf.has(name)) return load();
+  const before = new Set(allLinks());
   const loading = load(); // the build tool adds the links before this returns
-  stylesOf.set(name, new Set(styleLinks().filter((l) => !before.has(l)).map((l) => l.href)));
+  filesOf.set(name, new Set(allLinks().filter((l) => !before.has(l)).map((l) => l.href)));
   return loading;
 }
 
 /**
- * Runs the dynamic import of chunk `name`; what failed before is asked for again first. Rejects while one of the
- * chunk's own stylesheets is still missing: a viewer without its styles is not a success. If the files that failed
- * just now do arrive when asked again (WebKit still remembers a failure from before a page reload), it imports once more.
+ * Runs the dynamic import of chunk `name`; its own files that failed before are asked for again first (never those of
+ * another chunk: a request that hangs there must not hold this one up). Rejects while one of its stylesheets is still
+ * missing: a viewer without its styles is not a success. If the import fails and files that failed do arrive when
+ * asked again (WebKit still remembers a failure from before a page reload), it imports once more.
  */
 export async function loadChunk(name, load) {
-  await Promise.all(failedFor(name).map(repair));
+  const own = () => [...failedLinks.keys()].filter((l) => filesOf.get(name)?.has(l.href));
+  const tried = own();
+  await Promise.all(tried.map(repair));
   try {
     return await importChunk(name, load);
   } catch (err) {
     if (!isChunkError(err)) throw err;
     await new Promise((r) => { setTimeout(r); }); // the links report their errors
-    const failed = failedFor(name);
+    // a script shared with another chunk has its link there, so every failed script counts here
+    const failed = [...new Set([...own(), ...[...failedLinks.keys()].filter((l) => l.rel === 'modulepreload')])].filter((l) => !tried.includes(l));
     await Promise.allSettled(failed.map(repair));
-    if (!failed.length || failed.some((l) => failedLinks.has(l))) throw err;
+    if (own().length || !failed.some((l) => !failedLinks.has(l))) throw err;
     return load();
   }
 }

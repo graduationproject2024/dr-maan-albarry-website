@@ -337,10 +337,10 @@ for (const [w, h, lang] of [[390, 844, 'en'], [768, 1024, 'ar'], [844, 390, 'en'
         let shown = 0, last = performance.now();
         q('.vsim-tour').click();
         const frame = (now) => {
-          const dt = Math.min(now - last, 50); last = now;
+          const gap = now - last, dt = Math.min(gap, 50); last = now; // one slow frame is not a long overlap
           const whole = q('.vsim-whole');
           if (whole && !whole.hidden) {
-            shown += dt;
+            shown += gap;
             guides.add(q('.vsim-caption').textContent);
             const a = whole.getBoundingClientRect();
             for (const sel of ['.vsim-motion', '.vsim-tour', '.vsim-expand']) {

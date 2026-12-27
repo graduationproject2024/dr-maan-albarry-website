@@ -148,6 +148,42 @@ test.describe('F1c · the connection drops while a viewer downloads', () => {
     await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 45_000 });
   });
 
+  test('a failure remembered from before a page reload heals by itself (Safari)', async ({ page }) => {
+    // the engine answers the import from its memory until a plain request for the file has succeeded
+    let healed = false, scripts = 0;
+    await page.route(VS_CHUNK, async (r) => {
+      if (r.request().resourceType() === 'fetch') { healed = true; return r.continue(); }
+      scripts++;
+      return healed ? r.continue() : r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 45_000 }); // no tap was needed
+    expect(healed).toBe(true);
+    expect(scripts).toBeGreaterThan(1);
+    await expect(page.locator(viewers[0].again)).toHaveCount(0);
+  });
+
+  test('a repair that hangs holds up nobody else, ends by itself, and the next try asks anew', async ({ page }) => {
+    test.setTimeout(90_000);
+    let mode = 'drop', plain = 0;
+    await page.route(VS_CHUNK, (r) => {
+      if (mode === 'online') return r.continue();
+      if (r.request().resourceType() === 'fetch' && ++plain) return undefined; // never answered
+      return r.abort('connectionfailed');
+    });
+    await page.goto('/en/lens-lab/');
+    await page.locator(H).scrollIntoViewIfNeeded();
+    await expect.poll(() => plain, { timeout: 15_000 }).toBeGreaterThan(0); // the simulator's repair hangs now
+    await page.locator('#lens-lab-host').scrollIntoViewIfNeeded();
+    await expect(page.locator('#lens-lab-host .llab')).toBeVisible({ timeout: 8_000 }); // the Lens Lab does not wait for it
+    const again = page.locator(viewers[0].again);
+    await expect(again).toBeVisible({ timeout: 25_000 });
+    mode = 'online';
+    await again.tap();
+    await expect(page.locator(viewers[0].ready).first()).toBeVisible({ timeout: 20_000 });
+  });
+
   test('still offline: the message returns, and a later try works', async ({ page }) => {
     let online = false;
     await page.route(viewers[0].files, (r) => (online ? r.continue() : r.abort('internetdisconnected')));
