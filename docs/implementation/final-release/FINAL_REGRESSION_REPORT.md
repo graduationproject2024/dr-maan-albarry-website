@@ -5,7 +5,7 @@ Status: Final code commit f75727f tested on 2026-12-26: all layers green. The si
 
 Machine: Windows, real GPU through ANGLE, production build. Commands are defined in `package.json` and [tests/layers.mjs](../../../tests/layers.mjs). Numbers below come from the run logs.
 
-## Follow-up branch `fix/open-notes` (not merged, not live)
+## Follow-up branch `fix/open-notes` (PR 20, merged 2026-12-27 as 6645e82, live)
 
 | Commit | Date | Suite | Passed | Failed | Skipped | Setting |
 |---|---|---|---|---|---|---|
@@ -16,6 +16,7 @@ Machine: Windows, real GPU through ANGLE, production build. Commands are defined
 | afb1320 | 2026-12-27 | `npm run test:gate` | 483 | 0 | 0 | GitHub run 52091345304, 0 flaky |
 | afb1320 | 2026-12-27 | `npm run test:cpu` | 671 | 0 | 20 | GitHub run 52091347659, 4 parts, 0 flaky |
 | afb1320 | 2026-12-27 | `npm run test:gpu` | 566 | 1 | 4 | Windows, real GPU, 2 workers, 48.4 min, run alone. See the note |
+| 6645e82 | 2026-12-27 | `npm run test:gate` | 483 | 0 | 0 | Deploy run 52111070852, 0 flaky. The merge commit |
 | 5b14628 | 2026-12-27 | `npm run test:gpu` | 567 | 0 | 4 | Windows, real GPU, 2 workers, 43.1 min, run alone. Same site code as afb1320: the commit between them changes documents only |
 
 - Flaky test on 87bc13c: `technical-fixes.spec.js:213` failed once and passed on its retry. It stopped at line 223, before what it measures: the Lens Lab was not requested within 5 s. Cause, measured on 2026-12-27: a wait in the test, not a fault of the site. The page hears that the Lens Lab is near when the browser draws its next frame. Without a graphics card (GitHub) the simulator above builds its scene in software and the browser draws nothing for seconds. With software graphics on the PC, the time from the scroll to the request was up to 5.1 s in 24 runs and 3.9 s in 40 runs (in that run no frame for 2.0 s); the request always came. With a graphics card: at most 126 ms in 60 runs. The wait is now 20 s (afb1320); what the tests check, the reader's place, is unchanged. With software graphics the Lens Lab tests of the file then passed 8 of 8 each.

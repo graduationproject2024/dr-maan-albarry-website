@@ -46,10 +46,7 @@ This check ran in desktop Chromium with set window sizes. It was not run on a re
 | Date | Merge | Content | Live check |
 |---|---|---|---|
 | 2026-12-27 06:12 UTC | PR 19, f337fa7 | B-11 to B-15 in the [bug register](FINAL_BUG_REGISTER.md) | Deploy run 52067245083 passed. 36 routes at two widths, 72 page loads, 0 bad. All five fixes tried on the live site: pass in Chromium, and the dropped-connection fix also in WebKit. The private photos are not there |
-
-## Waiting: open notes
-
-Branch `fix/open-notes`: L-1, L-3 to L-10 and B-16 to B-20 in the [bug register](FINAL_BUG_REGISTER.md). Not merged and not live. Needs the owner's yes. Test results: [regression](FINAL_REGRESSION_REPORT.md).
+| 2026-12-27 12:50 UTC | PR 20, 6645e82 | L-1, L-3, L-5, L-6, L-8 to L-10 and B-16 to B-21 in the [bug register](FINAL_BUG_REGISTER.md). The owner said yes to the pull request and to the merge (2026-12-27) | Deploy run 52111070852 passed; gate inside it: 483 passed, 0 failed, 0 flaky. A new build is live. 36 routes at two widths, 72 page loads, 0 bad. B-21 tried on the live site in Chromium: with "far" and "near" handed over in one call the Lens Lab is asked for and starts. The other fixes were not tried one by one on the live site; their tests passed in that gate and in the CPU and GPU layers before the merge. No page mentions photo-16 or photo-17, and their file names return 404 |
 
 ## How to deploy
 
