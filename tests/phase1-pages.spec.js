@@ -317,6 +317,29 @@ test.describe('Restored content is on its destination page (content preservation
     });
   }
 
+  // Large text (WCAG 1.4.4): the two-column footer once kept a fixed label column, which pushed the map link out of the page.
+  test('footer with large text: no sideways scroll; at normal size a label and its value share a line', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    for (const at of ['/', '/en/']) {
+      await page.goto(at);
+      for (const width of [640, 667, 740, 844, 1024, 1280]) for (const pct of [100, 150, 200]) {
+        await page.setViewportSize({ width, height: 375 });
+        const r = await page.evaluate((t) => {
+          document.documentElement.style.fontSize = `${t}%`;
+          const f = document.querySelector('.site-footer');
+          const out = [...f.querySelectorAll('a, button, p, span, svg')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 1 && (q.right > innerWidth + 1 || q.left < -1); }).map((e) => e.className.baseVal ?? e.className);
+          const row = f.querySelector('.footer-place').parentElement;
+          const [k, v] = [...row.children].map((e) => e.getBoundingClientRect());
+          return { out, sameLine: v.top < k.bottom };
+        }, pct);
+        expect(r.out, `${at} ${width}px ${pct}%`).toEqual([]);
+        if (pct === 100) expect(r.sameLine, `${at} ${width}px: label beside its value`).toBe(true);
+      }
+    }
+    await ctx.close();
+  });
+
   test('cataract page shows the post-operative photograph; lens pages link to the Lens Lab', async ({ page }) => {
     await page.goto('/procedures/cataract-surgery/');
     const img = page.locator('#p-recovery .proc-photo img');

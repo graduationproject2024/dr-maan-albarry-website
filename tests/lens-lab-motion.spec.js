@@ -250,6 +250,13 @@ test.describe('scene motion in the picture', () => {
       const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
       return document.activeElement === items[items.length - 1];
     }), 'Shift+Tab wraps to the last control').toBe(true);
+    // Safari on a Mac leaves buttons out of its own Tab order, so the view must move focus itself on every Tab, not only at the ends
+    expect(await page.evaluate(() => {
+      const items = [...document.querySelector('.vsim-stage').querySelectorAll('button, [tabindex="0"]')].filter((el) => !el.hidden && el.offsetParent !== null);
+      const press = (shiftKey) => { const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return [e.defaultPrevented, items.indexOf(document.activeElement)]; };
+      items[0].focus();
+      return [press(false), press(true)];
+    }), 'Tab and Shift+Tab between two controls').toEqual([[true, 1], [true, 0]]);
     await page.keyboard.press('Escape');
     await expect(page.locator('.vsim')).not.toHaveClass(/vsim--expanded/);
     await expect(page.locator('.vsim-expand'), 'focus goes back to Enlarge').toBeFocused();

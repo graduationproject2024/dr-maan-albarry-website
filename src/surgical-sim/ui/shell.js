@@ -2,6 +2,7 @@
 // labels, playback bar, camera / anatomy / option controls, and an explanation panel whose ordered stage list is also
 // the complete non-3D alternative (it is all the content, as text, and it stays usable when WebGL is unavailable).
 import './styles.css';
+import { keepFocus } from '../../keep-focus.js';
 
 const T = {
   ar: {
@@ -277,10 +278,7 @@ export function createShell(host, { def, lang, theme, track, action }) {
   offs.push(track(dlg, 'keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeInspector(); return; }
     if (e.key === 'Tab') {
-      const f = [...dlg.querySelectorAll('button:not([disabled]), canvas[tabindex]')].filter((el) => el.offsetParent !== null);
-      if (!f.length) return;
-      const i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      keepFocus(e, dlg, 'button, canvas[tabindex]');
       e.stopPropagation();
       return;
     }
