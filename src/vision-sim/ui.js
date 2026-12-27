@@ -520,10 +520,12 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   // All three distances are always drawn at once, so choosing Near / Intermediate / Far does not alter the rendered
   // image; this frame shows which object the eye is looking at. It is a page element over the picture: it is not part
   // of the simulated image and never reaches the review screenshots or the model.
-  function setTarget(box) {
+  // follow: the picture is gliding (guided tour), so the frame sits on its object in every step instead of easing after it.
+  function setTarget(box, follow = false) {
     targetBox = box;
     if (!ref.target) return;
     ref.target.hidden = !box;
+    ref.target.classList.toggle('is-following', follow);
     if (!box) return;
     Object.assign(ref.target.style, { left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` });
     placeWhole();
@@ -571,13 +573,11 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   }
   // "Whole scene" takes the corner where it covers the least of the object being looked at: top right, else top
   // left under the lens tag, else bottom right above the enlarge button. It never sits on the caption or a tag.
-  let refit = null;
+  // All the buttons take their new places in the same frame: when the left-hand stack eased to its place (0.2 s) while
+  // "Whole scene" jumped to its own, they crossed each other, for up to 0.7 s on a 320 px phone (L-3, 2026-12-27).
   function placeWhole() {
     placeOverlays();
     fitCaption();
-    // the left-hand stack glides to its place (0.2 s, styles.css): fit the caption again once it has arrived
-    clearTimeout(refit);
-    refit = setTimeout(() => { refit = null; if (root.isConnected) fitCaption(); }, 260);
   }
   /**
    * Lens Lab V4: the caption never runs under a button. It stops short of the buttons in the lower right, and when a
@@ -789,6 +789,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     },
     setTheme(t) { theme = t; root.dataset.theme = t; },
     get lang() { return L; },
-    destroy() { clearTimeout(refit); root.remove(); },
+    destroy() { root.remove(); },
   };
 }

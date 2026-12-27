@@ -592,8 +592,8 @@ class VisionSimulator {
    */
   async relight() {
     if (this.status !== 'ready' || !this.scenes) { this.rebuildScenes(); return; }
-    if (this.state.lighting === this.sceneLighting) { this.relighting = null; this.dirty = true; return; } // back before it changed
-    const job = this.relighting = {};
+    if (this.state.lighting === this.sceneLighting) { this.setRelighting(null); this.dirty = true; return; } // back before it changed
+    const job = this.setRelighting({});
     const cache = this.texCache ||= new Map(), renderer = this.pipe.renderer;
     const alive = () => this.relighting === job && !this.destroyed && this.texCache === cache;
     try {
@@ -601,7 +601,15 @@ class VisionSimulator {
       if (!alive()) return;
       await this.scenesMod.prepareScenes({ lighting: this.state.lighting, lang: this.lang, renderer, cache, detail: this.detail, pause, alive });
     } catch (err) { console.warn('[vision-sim] lighting could not be prepared in slices', err); } // the build below makes what is missing
-    if (alive()) { this.fade(); this.rebuildScenes(); }
+    if (!alive()) return;
+    this.rebuildScenes();
+    this.fade(); // after the build, so its time is not taken from the cross-fade
+  }
+  /** The change of light under way, or null. The page sees it as data-light="changing" on the simulator. */
+  setRelighting(job) {
+    this.relighting = job;
+    if (this.ui) { if (job) this.ui.root.dataset.light = 'changing'; else delete this.ui.root.dataset.light; }
+    return job;
   }
   /** The finished view for a measurement or a saved picture: a lighting change under way is completed now. */
   settle() {
@@ -609,7 +617,7 @@ class VisionSimulator {
     if (this.relighting) this.rebuildScenes();
   }
   rebuildScenes() {
-    this.relighting = null;
+    this.setRelighting(null);
     if (!this.scenesMod || !this.pipe) return;
     const vp = this.ui.ref.viewport;
     const aspect = Math.max(1, vp.clientWidth) / Math.max(1, vp.clientHeight);
@@ -643,7 +651,7 @@ class VisionSimulator {
   placeTarget() {
     if (this.mode !== 'full' || !this.ui) return;
     const box = this.targetBox();
-    this.ui.setTarget(box);
+    this.ui.setTarget(box, !!this.glide);
   }
   /**
    * Closer view: point the camera at the object the chosen distance looks at, so that it fills most of the viewer.
@@ -805,7 +813,7 @@ class VisionSimulator {
   }
   setLighting(l, fromUI = false) {
     if (this.destroyed || !LIGHTING_IDS.includes(l)) return;
-    if (l === this.state.lighting && !fromUI) return;
+    if (l === this.state.lighting && !fromUI) { if (this.relighting) this.settle(); return; } // set by code: the picture is right when the call returns
     const rebuild = l !== this.state.lighting;
     this.state.lighting = l;
     if (rebuild) { if (fromUI) this.relight(); else this.rebuildScenes(); }
@@ -816,7 +824,7 @@ class VisionSimulator {
     if (this.destroyed || !SCENARIO_IDS.includes(id)) return;
     this.stopTour();
     const sc = SCENARIOS[id];
-    if (!fromUI && scenarioFor(this.state.distanceM, this.state.lighting) === id) return;
+    if (!fromUI && scenarioFor(this.state.distanceM, this.state.lighting) === id) { if (!sliced && this.relighting) this.settle(); return; }
     const rebuild = sc.lighting !== this.state.lighting;
     this.state.distanceM = sc.distanceM;
     this.state.lighting = sc.lighting;
@@ -834,7 +842,7 @@ class VisionSimulator {
     this.toricWanted = false; this.afterLens = 'monofocal';
     // the scene clock starts again; playing or paused stays as the visitor left it (a pause is never undone, WCAG 2.2.2)
     Object.assign(this.clock, { t: 0, last: null });
-    if (rebuild && !fromUI) this.rebuildScenes(); else { this.poseScene(); if (rebuild) this.relight(); }
+    if (!fromUI && (rebuild || this.relighting)) this.rebuildScenes(); else { this.poseScene(); if (rebuild) this.relight(); }
     this.showMotion();
     this.changed('reset', fromUI);
   }
@@ -911,7 +919,7 @@ class VisionSimulator {
       this.glide.now = { zoom: z, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
       if (k >= 1) this.glide = null;
       this.applyFraming();
-      if (this.ui) this.ui.setTarget(this.targetBox());
+      if (this.ui) this.ui.setTarget(this.targetBox(), true);
     }
     if (T.t >= glideMs + (this.reduced ? TOUR.reducedDwellMs : TOUR.dwellMs)) this.tourNext();
   }

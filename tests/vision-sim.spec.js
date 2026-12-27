@@ -611,8 +611,14 @@ test.describe('vision simulator — realistic scene', () => {
     await tap('dusk', 'night'); await done();
     expect(Math.abs(await luma() - night)).toBeLessThan(2);
     // Reset during a change ends in day, and a saved picture is never one of a change under way
-    await tap('day'); await done(); await tap('night');
-    await page.locator('#vsim-host .vsim-reset').first().click(); await done();
+    await tap('day'); await done();
+    expect(await page.evaluate(() => {
+      document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click();
+      const under = window.__visionSim.relighting;
+      document.querySelector('#vsim-host .vsim-reset').click();
+      return under;
+    }), 'Reset came while the light was changing').toBe(true);
+    await done();
     expect((await S(page)).lighting).toBe('day');
     expect(Math.abs(await luma() - day)).toBeLessThan(2);
     const [during, after] = await page.evaluate(async () => {
@@ -622,6 +628,43 @@ test.describe('vision simulator — realistic scene', () => {
       return [a, window.__visionSim.screenshot()];
     });
     expect(during === after, 'the saved picture shows the light that was chosen').toBe(true);
+    // code that sets the same light while a visitor's change is under way gets the finished picture
+    await tap('day'); await done();
+    expect(await page.evaluate(() => { document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click(); window.__vsim.setLighting('night'); return window.__visionSim.relighting; })).toBe(false);
+    // another language, another size, and the end of the module during a change
+    await tap('day'); await done(); await tap('night');
+    await page.evaluate(() => window.__vsim.setLang('ar')); await done();
+    expect((await S(page)).lighting).toBe('night');
+    expect(Math.abs(await luma() - night)).toBeLessThan(6); // the signs are in another language
+    await tap('day'); await page.setViewportSize({ width: 1100, height: 900 }); await done();
+    expect(await luma()).toBeGreaterThan(night * 1.3);
+    await tap('dusk'); await page.evaluate(() => window.__vsim.destroy()); await page.waitForTimeout(800);
+    await expect(page.locator('#vsim-host canvas')).toHaveCount(0); // and no console error (afterEach)
+  });
+
+  test('the first tap on Night holds the page for a much shorter time than painting the night picture in one go (L-10)', async ({ page }) => {
+    // the same work twice on a CPU slowed 4 times: set by code (in one go), and by a tap (in slices). Each on a new page.
+    const cdp = await page.context().newCDPSession(page);
+    const longest = async (byTap) => {
+      await open(page, 'lang=en&lens=monofocal');
+      await page.waitForTimeout(1500); // the work after the first picture is over
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      const ms = await page.evaluate(async (tap) => {
+        const seen = [];
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) seen.push(e.duration); }).observe({ type: 'longtask' });
+        await new Promise((r) => setTimeout(r, 300));
+        seen.length = 0;
+        await new Promise((r) => setTimeout(() => { if (tap) document.querySelector('#vsim-host input[data-group="lighting"][value="night"]').click(); else window.__vsim.setLighting('night'); r(); }, 0));
+        await new Promise((r) => setTimeout(r, 2500));
+        return Math.max(0, ...seen);
+      }, byTap);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      expect(await page.evaluate(() => window.__visionSim.relighting)).toBe(false);
+      return Math.round(ms);
+    };
+    const whole = await longest(false), sliced = await longest(true);
+    console.log(`longest task: in one go ${whole} ms, by a tap ${sliced} ms`);
+    expect(sliced, `longest task ${sliced} ms by a tap, ${whole} ms in one go`).toBeLessThan(whole * 0.65);
   });
 
   test('lighting and language changes reuse shaders and free what they replace', async ({ page }) => {

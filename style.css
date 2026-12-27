@@ -142,7 +142,7 @@
 }
 @media (min-width: 1024px) { :root { --header-h: 80px; } }
 /* small phones held sideways: the two fixed bars leave more of the short screen to the page (the buttons stay 44 px) */
-@media (max-width: 1023px) and (orientation: landscape) and (max-height: 360px) { :root { --header-h: min(64px, 3.25rem); } }
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 360px) { :root { --header-h: clamp(44px, 3.25rem, 64px); } }
 
 /* Night scope: full-bleed chapters, stages and closing bands — the same token names, re-valued */
 .chapter-night, .section-stage, .closing {

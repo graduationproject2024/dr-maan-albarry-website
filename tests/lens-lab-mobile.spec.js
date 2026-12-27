@@ -13,7 +13,8 @@ const lbl = (page, group, value) => page.locator(`${H} label[for$="-${group}-${v
 const radio = (page, group, value) => page.locator(`${H} input[data-group="${group}"][value="${value}"]`);
 const more = (page) => page.locator(`${H} .vsim-more`);
 const reset = (page) => page.locator(`${H} .vsim-reset`);
-const settle = (page) => page.waitForTimeout(280); // two frames of the render loop, plus a margin
+// a new light is painted in slices (L-10): the simulator says when it is on screen; then the cross-fade (0.22 s) and a margin
+const settle = async (page) => { await expect(page.locator(`${H} .vsim[data-light="changing"]`)).toHaveCount(0); await page.waitForTimeout(280); };
 
 function watchConsole(page) {
   const errors = [];

@@ -45,7 +45,7 @@
   text-align: start;
   -webkit-tap-highlight-color: transparent;
 }
-.vsim[lang="ar"] { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "Segoe UI", Tahoma, sans-serif; line-height: 1.7; }
+.vsim[lang="ar"] { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic Fallback", "IBM Plex Sans Arabic Fallback Android", "Segoe UI", Tahoma, sans-serif; line-height: 1.7; }
 .vsim[data-theme="dark"] {
   --vsim-bg: #181a1e;
   --vsim-surface: #1f2227;
@@ -375,6 +375,7 @@
   box-shadow: 0 0 0 1.5px rgba(9, 18, 26, 0.6), inset 0 0 0 1.5px rgba(9, 18, 26, 0.35);
   transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
+.vsim-target.is-following { transition: none; } /* the guided tour moves the picture: the frame moves with it */
 .vsim--fallback .vsim-target { display: none; }
 .vsim-seg-main { max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .vsim-caption {
@@ -572,8 +573,6 @@
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; }
-  .vsim-bench .vsim-tour, .vsim-bench .vsim-expand { transition: top 0.2s ease; }
-  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-tour, .vsim[data-reduced-motion="true"] .vsim-bench .vsim-expand { transition: none; }
 }
 
 /* Scene-motion pause / play (Lens Lab V3, 2026-12-07; WCAG 2.2.2): a square button like Enlarge, in the top-right corner
@@ -591,9 +590,8 @@
 @media (max-width: 480px) and (orientation: portrait) {
   .vsim:not(.vsim--expanded) .vsim-bench .vsim-motion {
     left: var(--vsim-stack-dx, 10px); right: auto;
-    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto; transition: top 0.2s ease;
+    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto;
   }
-  .vsim[data-reduced-motion="true"] .vsim-bench .vsim-motion { transition: none; }
 }
 /* guided tour: the step line heads the caption */
 .vsim-caption-guide { display: block; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.01em; opacity: 0.96; }
