@@ -5,7 +5,20 @@ Status: Final code commit f75727f tested on 2026-12-26: all layers green. The si
 
 Machine: Windows, real GPU through ANGLE, production build. Commands are defined in `package.json` and [tests/layers.mjs](../../../tests/layers.mjs). Numbers below come from the run logs.
 
-## Follow-up branch `fix/whole-scene-button` (not merged)
+## Follow-up branch `fix/open-notes` (not merged, not live)
+
+| Commit | Date | Suite | Passed | Failed | Skipped | Setting |
+|---|---|---|---|---|---|---|
+| 87bc13c | 2026-12-27 | `npm run test:gate` | 483 | 0 | 0 | GitHub run 52078293267 |
+| 87bc13c | 2026-12-27 | `npm run test:cpu` | 668 | 1 flaky | 20 | GitHub run 52078326605, 4 parts. The run is marked failed: see the note |
+| 87bc13c | 2026-12-27 | `npm run test:gpu` | 567 | 0 | 4 | Windows, real GPU, 2 workers, 28.7 min, run alone |
+| 87bc13c | 2026-12-27 | CPU layer in Firefox | 637 | 32 | 20 | GitHub run 52078329940, temporary branch |
+
+- Flaky test: `technical-fixes.spec.js:213` failed once and passed on its retry. It stopped at line 223, before what it measures: the Lens Lab was not requested within 5 s. The cause is not proven. Until it is, the CPU layer is not green.
+- Firefox failures: the GitHub machine's Firefox has no WebGL, or the test uses a Chrome-only tool (personas A and B). The tests of `closure`, `first-render`, `journey-regressions`, `motion` and `technical-fixes` among them passed in Firefox on a PC with 3D (3126f96: 37 of 38; the last one was a wait in the test, fixed, and passed after that). Personas A, B, E and H did not run there.
+- Fixes: L-1, L-3, L-5, L-6, L-8 to L-10 and B-16 to B-20 in the [bug register](FINAL_BUG_REGISTER.md).
+
+## Follow-up branch `fix/whole-scene-button` (PR 19, merged 2026-12-27)
 
 | Commit | Date | Suite | Passed | Failed | Skipped | Setting |
 |---|---|---|---|---|---|---|
@@ -148,5 +161,21 @@ Tour, camera and halo, 2026-12-26, live build d9c4cbf:
 - Tour: 4 glides of about 1.4 s with about 2.6 s of rest. No step backwards. Frames 16.7 ms (median), 33 ms at most. With reduced motion there is no glide. No console error. Samples: [tour](evidence/motion/lens-lab-tour-glides.jpg).
 - Halo at night: none for monofocal, little for enhanced, more for EDOF, most for multifocal and trifocal. It fades in one direction when the lens changes, without a jump. This describes the drawing; it is not a clinical measurement. Samples: [six eyes at night](evidence/motion/lens-lab-night-six-eyes.jpg).
 - The audit found B-11.
+
+## Android fallback fonts
+
+2026-12-27, Android 14 emulator (Chrome 113), not a real phone. Each page was measured twice: site fonts blocked, then loaded. The number is how many text blocks wrap to another height. "Live" is f337fa7, before the change.
+
+| Page | Text blocks | Live | Branch `fix/open-notes` |
+|---|---|---|---|
+| Home, Arabic | 74 | 1 | 0 |
+| Home, English | 74 | 3 | 1 |
+| About, Arabic | 127 | 15 | 6 |
+| About, English | 127 | 12 | 10 |
+| Procedures, Arabic | 33 | 2 | 1 |
+| Procedures, English | 33 | 4 | 1 |
+| All | 468 | 37 | 19 |
+
+The difference in whole-page height is smaller on three pages and larger on three (About by about 130 px, before 10 px): before, wider and narrower blocks cancelled each other. The page does not jump in either case, because a font that arrives late is used from the next page on. The Lens Lab and Light Journey headings got the same faces after this measurement and were not measured.
 
 Screenshot evidence: [footer](evidence/footer/), [gallery](evidence/gallery/), [lens-lab-v4](evidence/lens-lab-v4/).

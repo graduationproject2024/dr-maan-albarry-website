@@ -43,7 +43,19 @@ Limits: lab numbers from one PC, not from real visitors. The commits after a3d30
 | Lens Lab: More settings | 136-144 | 16-32 |
 | Lens Lab: Reset | 344-400 | 56-64 |
 
-Under 200 ms counts as good. On the slowed-down phone setting the first Night tap is slow; its cause is known (L-10 in the [bug register](FINAL_BUG_REGISTER.md)). Reset is noticeable.
+Under 200 ms counts as good. The first Night tap was slow on the phone setting.
+
+After the change for L-10 ([bug register](FINAL_BUG_REGISTER.md), branch `fix/open-notes`, not live), 2026-12-27, phone setting, 3 runs, in ms, measured one after the other. The live site was loaded from the internet, the branch from the same PC:
+
+| Tap | Live (f337fa7) | Branch (1342173) |
+|---|---|---|
+| Night, first time | 944-1096 | 184-192 |
+| Dim, first time | 736-880 | 136-208 |
+| Night again | 384-424 | 120-176 |
+| Reset | 336-408 | 240-280 |
+| Near | 296-456 | 320-400 |
+
+The longest single block of work after the first Night tap fell from 688-792 ms to 247-266 ms. Near did not change.
 
 Lens Lab frame rate with the scene moving: 16.7 ms per frame (60 per second) on desktop and on the phone setting. Ready after 0.8 s on desktop and 2.6 s on the phone setting (Fast 3G, median).
 

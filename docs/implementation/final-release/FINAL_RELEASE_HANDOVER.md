@@ -41,9 +41,15 @@ CONDITIONAL GO. Conditions:
 
 This check ran in desktop Chromium with set window sizes. It was not run on a real phone or in Safari. The 3D views were not compared picture by picture on the live site.
 
-## Waiting: follow-up fixes
+### Later merges
 
-Branch `fix/whole-scene-button`: five defects fixed (B-11 to B-15 in the [bug register](FINAL_BUG_REGISTER.md)). Tested and reviewed, not merged and not live. Needs the owner's yes.
+| Date | Merge | Content | Live check |
+|---|---|---|---|
+| 2026-12-27 06:12 UTC | PR 19, f337fa7 | B-11 to B-15 in the [bug register](FINAL_BUG_REGISTER.md) | Deploy run 52067245083 passed. 36 routes at two widths, 72 page loads, 0 bad. All five fixes tried on the live site: pass in Chromium, and the dropped-connection fix also in WebKit. The private photos are not there |
+
+## Waiting: open notes
+
+Branch `fix/open-notes`: L-1, L-3 to L-10 and B-16 to B-20 in the [bug register](FINAL_BUG_REGISTER.md). Not merged and not live. Needs the owner's yes. Test results: [regression](FINAL_REGRESSION_REPORT.md).
 
 ## How to deploy
 
@@ -71,7 +77,6 @@ Each Lens Lab V4 choice can also be reverted on its own.
 | Privacy page, domain, deferred scope | Owner |
 | V4-1 to V4-5, V01-C, earlier doc 14 items | Physician |
 | Real-device tests (O7), Safari | Owner or tester |
-| Short-phone Lens Lab limits | Owner decision |
 | Closing Trello cards | Owner decides. Evidence comments added to 7 cards, none closed. See [Trello](TRELLO_CLOSURE_EVIDENCE.md) |
 | Speed on real phones | Not measured. Lab numbers: [performance](FINAL_PERFORMANCE_REPORT.md) |
 
