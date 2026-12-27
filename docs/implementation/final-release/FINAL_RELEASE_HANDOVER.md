@@ -27,7 +27,7 @@ CONDITIONAL GO. Conditions:
 2. Owner answers: [OWNER_APPROVAL_PACKAGE.md](OWNER_APPROVAL_PACKAGE.md). Now: Open.
 3. Physician answers: [PHYSICIAN_REVIEW_PACKAGE.md](PHYSICIAN_REVIEW_PACKAGE.md). Now: Open. V4 items ship pending review.
 4. Real-device tests: [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md). Now: Not done.
-5. Motion and scene audit of Lens Lab. Now: Partly done. Day and night scenes checked; halo, camera and tour motion not.
+5. Motion and scene audit of Lens Lab. Now: Done, see [regression](FINAL_REGRESSION_REPORT.md).
 
 ## Live record
 
@@ -41,6 +41,10 @@ CONDITIONAL GO. Conditions:
 
 This check ran in desktop Chromium with set window sizes. It was not run on a real phone or in Safari. The 3D views were not compared picture by picture on the live site.
 
+## Waiting: follow-up fixes
+
+Branch `fix/whole-scene-button`: five defects fixed (B-11 to B-15 in the [bug register](FINAL_BUG_REGISTER.md)). Tested and reviewed, not merged and not live. Needs the owner's yes.
+
 ## How to deploy
 
 Only on the owner's explicit merge instruction. Given on 2026-12-26 for PR 17, on condition that all checks are green.
@@ -53,7 +57,7 @@ Only on the owner's explicit merge instruction. Given on 2026-12-26 for PR 17, o
 
 ## How to roll back
 
-Revert the merge commit on `main`. The deploy workflow publishes the reverted build. Or redeploy a73d6fc. Rollback was not rehearsed in this release.
+Revert the merge commit on `main`. The deploy workflow publishes the reverted build. Or redeploy a73d6fc. Tried locally on 2026-12-26: the revert is clean, gives exactly a73d6fc, builds, and passes its gate (401 passed). The publishing step itself was not tried.
 
 Each Lens Lab V4 choice can also be reverted on its own.
 
@@ -69,7 +73,7 @@ Each Lens Lab V4 choice can also be reverted on its own.
 | Real-device tests (O7), Safari | Owner or tester |
 | Short-phone Lens Lab limits | Owner decision |
 | Closing Trello cards | Owner decides. Evidence comments added to 7 cards, none closed. See [Trello](TRELLO_CLOSURE_EVIDENCE.md) |
-| Interaction delay, frame rate and real-phone speed | Not measured. Page loading was, see [performance](FINAL_PERFORMANCE_REPORT.md) |
+| Speed on real phones | Not measured. Lab numbers: [performance](FINAL_PERFORMANCE_REPORT.md) |
 
 ## Accepted nits
 

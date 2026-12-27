@@ -5,6 +5,17 @@ Status: Final code commit f75727f tested on 2026-12-26: all layers green. The si
 
 Machine: Windows, real GPU through ANGLE, production build. Commands are defined in `package.json` and [tests/layers.mjs](../../../tests/layers.mjs). Numbers below come from the run logs.
 
+## Follow-up branch `fix/whole-scene-button` (not merged)
+
+| Commit | Date | Suite | Passed | Failed | Skipped | Setting |
+|---|---|---|---|---|---|---|
+| 32062c3 | 2026-12-27 | `npm run test:gate` | 480 | 0 | 0 | GitHub run 52062940216, 6.5 min |
+| 32062c3 | 2026-12-27 | `npm run test:cpu` | 661 | 0 | 20 | GitHub run 52062940780, 4 parts |
+| 32062c3 | 2026-12-27 | `npm run test:gpu` | 558 | 0 | 4 | Windows, real GPU, 2 workers, 29.1 min, run alone |
+| ac37e9a | 2026-12-27 | `npm run test:cpu` | 661 | 0 | 20 | Windows, 5.1 min |
+
+32062c3 is the last code commit. Fixes: B-11 to B-15 in the [bug register](FINAL_BUG_REGISTER.md).
+
 ## Final commit (required before merge)
 
 | Commit | Date | Suite | Passed | Failed | Skipped | Setting |
@@ -95,10 +106,32 @@ Rerun of both files alone: 21 passed / 0 failed.
 
 | Item | Status |
 |---|---|
-| WebKit engine | Partly covered: 8 tests in the final run (iPhone journey with both simulators, six surgical simulators, Back position). Gallery V4, footer and Lens Lab V4 have no WebKit tests of their own |
+| WebKit engine | 8 tests in the final run, and a wider set on macOS: see below. Not part of the regular test runs |
 | Firefox | Checked by script, not by the test suite: see below |
 | Real devices | Not done, see [REAL_DEVICE_TEST_RESULTS.md](REAL_DEVICE_TEST_RESULTS.md) |
-| Motion and scene frame-by-frame audit | Lens Lab day and night scenes done, see below. Halo, camera and tour motion not audited |
+| Motion and scene frame-by-frame audit | Done for the Lens Lab, see below |
+
+## Safari's engine on a Mac
+
+2026-12-27, Playwright WebKit on a GitHub macOS machine, a temporary branch that is never merged. This is Safari's engine, not Safari on an iPhone.
+
+| Run | Commit | Result |
+|---|---|---|
+| 52059647021 | 40ede22 | Phone pages 52 passed. Dropped connection 13 passed, plus 4 of 4 against a real server. Lens Lab motion 15 passed, 1 failed (B-13). Lens Lab layout 20 passed, 1 failed (B-14). Light journey 28 passed, 3 failed |
+| 52060943058 | ac37e9a | Footer, focus and layout fixes passed. 2 tests failed only on the notice below |
+| 52062081928 | 28303fb | Dropped connection 16 passed, plus 4 of 4 against a real server. Focus 6 passed. Light journey 1 passed |
+
+Failures that are not site defects:
+
+- Safari's engine reports `ResizeObserver loop completed with undelivered notifications`. It is a notice without effect. The tests count every console line as a failure.
+- Light journey, "no drawing writes": with several tests at once the Mac drew about one frame in 0.7 s, the time the test watches. Alone it passed, and the drawing was measured moving on the real page.
+- Light journey, phone layout, Arabic: the test taps 0.04 px from the edge between two parts, and rounding decides which one is hit. The tap areas are correct.
+
+32062c3 changed only page navigation after 28303fb and was not run on the Mac.
+
+## Rollback try-out
+
+2026-12-26, local only, nothing published. `git revert -m 1 98f4cf0` gave no conflict. The files are identical to a73d6fc, the site before this release. It builds, and its gate passed: 401 passed, 0 failed.
 
 ## Firefox check
 
@@ -109,5 +142,11 @@ One gallery load logged `Could not load "util"`. The text is not in this site's 
 ## Lens Lab motion check
 
 2026-12-26, build ebb6136, trifocal: 60 frames 0.2 s apart for day and for night. EDOF: 6 frames 2 s apart for day and night at three distances. No jump, no frozen frame, no console error. Signs and the laptop text stay still. People and cars move evenly. Samples: [day](evidence/motion/lens-lab-day-2.0-6.4s.jpg), [night](evidence/motion/lens-lab-night-2.0-6.4s.jpg).
+
+Tour, camera and halo, 2026-12-26, live build d9c4cbf:
+
+- Tour: 4 glides of about 1.4 s with about 2.6 s of rest. No step backwards. Frames 16.7 ms (median), 33 ms at most. With reduced motion there is no glide. No console error. Samples: [tour](evidence/motion/lens-lab-tour-glides.jpg).
+- Halo at night: none for monofocal, little for enhanced, more for EDOF, most for multifocal and trifocal. It fades in one direction when the lens changes, without a jump. This describes the drawing; it is not a clinical measurement. Samples: [six eyes at night](evidence/motion/lens-lab-night-six-eyes.jpg).
+- The audit found B-11.
 
 Screenshot evidence: [footer](evidence/footer/), [gallery](evidence/gallery/), [lens-lab-v4](evidence/lens-lab-v4/).
