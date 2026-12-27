@@ -2751,13 +2751,17 @@ function headerScrollShadow() {
   window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   document.addEventListener('focusin', e => { const h = document.getElementById('site-header'); if (h && h.contains(e.target)) h.classList.remove('is-hidden'); });
   // Firefox does not scroll to a focused control while any part of it is on screen, so its end stayed behind the fixed
-  // booking bar (or its top behind the header). Bring it fully out; scroll margins do the measuring. Chrome already has.
+  // booking bar (or its top behind the header). After Tab, move the page just enough to clear it. Chrome already has.
   document.addEventListener('keyup', e => {
     const el = document.activeElement;
     if (e.key !== 'Tab' || !el || el === document.body || el.closest('.booking-bar, .site-header')) return;
-    const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
-    const under = y => !!document.elementFromPoint(x, Math.min(Math.max(y, 1), innerHeight - 2))?.closest('.booking-bar, .site-header');
-    if (under(r.bottom - 1) || under(r.top + 1)) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    const box = (el.type === 'radio' && el.labels?.[0] || el).getBoundingClientRect(); // a radio shows as its label
+    const bar = document.querySelector('.booking-bar'), h = document.getElementById('site-header');
+    const top = (h ? h.offsetHeight : 0) + 12, bottom = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 12;
+    if (box.height > bottom - top) return; // too tall to show whole: leave the page where the reader has it
+    const under = y => !!document.elementFromPoint(box.left + box.width / 2, Math.min(Math.max(y, 1), innerHeight - 2))?.closest('.booking-bar, .site-header');
+    if (under(box.bottom - 1)) window.scrollBy({ top: box.bottom - bottom, behavior: 'instant' });
+    else if (box.top < 0 || under(box.top + 1)) window.scrollBy({ top: box.top - top, behavior: 'instant' });
   });
 }
 
