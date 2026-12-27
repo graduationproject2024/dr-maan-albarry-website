@@ -32,9 +32,9 @@ All were on the live site (d9c4cbf). Each fix has a test that fails on the code 
 
 Independent review of this branch (cross-model reviewer, Sonnet, read-only), three rounds: rejected at 40ede22 (a repair without a time limit could hold up other content), rejected at ac37e9a (the procedure's own file was not covered), approved with one low note at 28303fb. The note (Back, then Forward) was fixed in 32062c3, which the reviewer has not read.
 
-## Found by the Firefox run (branch `fix/open-notes`, 2026-12-27, not live yet)
+## Found by the Firefox run (branch `fix/open-notes`, live since 2026-12-27 with PR 20)
 
-The CPU test layer ran in Firefox on GitHub, and its 3D tests in Firefox on the PC. All five faults are on the live site (f337fa7).
+The CPU test layer ran in Firefox on GitHub, and its 3D tests in Firefox on the PC. All five faults were on the live site until PR 20 (f337fa7).
 
 | ID | Finding | Cause | Action (a7b8bd4; B-19 finished in 3126f96 and 6882159) |
 |---|---|---|---|
@@ -44,11 +44,11 @@ The CPU test layer ran in Firefox on GitHub, and its 3D tests in Firefox on the 
 | B-19 | Firefox, phone width, Tab key: the lower part of the focused control stayed behind the booking bar (7 of 60 stops on the English home page). Part of it always showed | Firefox does not scroll while any part of a control shows | After Tab the page moves just enough: 0 of 60, forwards and backwards. For a lens choice its visible label counts |
 | B-20 | A reader who passed the Lens Lab while it still loaded and read on below it was moved when it arrived: up to 132 px in Chrome, once 1,845 px in Firefox | The block above the reader is replaced by one of another height, and the browser's own correction is not reliable | The place is measured before and after the change and held, also during a wheel scroll and when the Lens Lab cannot be loaded (6882159, 87bc13c). Tests at 360, 390 and 1280 px |
 
-## Found while looking into the flaky test (branch `fix/open-notes`, 2026-12-27, not live yet)
+## Found while looking into the flaky test (branch `fix/open-notes`, live since 2026-12-27 with PR 20)
 
 | ID | Finding | Cause | Action (afb1320) |
 |---|---|---|---|
-| B-21 | A browser may tell the page "the Lens Lab is far" and "the Lens Lab is near" in one call. The page then never asked for the Lens Lab, and the reader kept an empty reserved space until they scrolled away and back. The same for the Light Journey and the vision simulator. The Light Journey could also stop while on screen. Not seen to happen in 200 runs; shown by holding the notices in a test. On the live site (f337fa7) | Three places read only the first notice of a call. The other observers of the site already read all of them | The loaders start when any notice of the call says "near"; the Light Journey follows the newest one. Two tests fail without the change and pass with it. The simulator's loader has the same one-line change and no test of its own |
+| B-21 | A browser may tell the page "the Lens Lab is far" and "the Lens Lab is near" in one call. The page then never asked for the Lens Lab, and the reader kept an empty reserved space until they scrolled away and back. The same for the Light Journey and the vision simulator. The Light Journey could also stop while on screen. Not seen to happen in 200 runs; shown by holding the notices in a test. On the live site until PR 20 (f337fa7) | Three places read only the first notice of a call. The other observers of the site already read all of them | The loaders start when any notice of the call says "near"; the Light Journey follows the newest one. Two tests fail without the change and pass with it. The simulator's loader has the same one-line change and no test of its own |
 
 The flaky test itself (`technical-fixes.spec.js:213`, GitHub run 52078326605) was not a fault of the site: see the [regression report](FINAL_REGRESSION_REPORT.md). Independent review of afb1320 (Sonnet): approved with notes, all applied.
 
@@ -80,7 +80,7 @@ Later reviews (same type, read-only) covered a3d3042, ebb6136, b8bc43f, 611019a 
 
 ## Known limits
 
-Worked through on 2026-12-27, branch `fix/open-notes` (not merged, not live). "Fixed" below means fixed on that branch.
+Worked through on 2026-12-27, branch `fix/open-notes`, live since 2026-12-27 with PR 20.
 
 | ID | Limit | Status |
 |---|---|---|
