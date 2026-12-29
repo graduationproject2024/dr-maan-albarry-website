@@ -1020,9 +1020,14 @@ html.dialog-open { overflow: hidden; }
 /* Reserve the mounted simulator's height (measured at 320-1920px, AR/EN) so the lazy mount never shifts the sections
    below it — only while a mount is expected (data-reserve); no-JS / prerendered pages and a failed load keep no gap. */
 /* The simulator now sits directly under the hero, so its slot is the first thing below the fold: heights measured after the
-   2026-11 workbench rebuild (320-1440 px, AR/EN); data-reserve is only present while a mount is expected. */
+   2026-11 workbench rebuild (320-1440 px, AR/EN); data-reserve is only present while a mount is expected.
+   Measured again 2026-12-28, after the picture toolbar (V5) added a 44 px row above the picture on tablets and desktops
+   (EN / AR): 1024 px 866 / 835; 1280 px 857 / 866; 1366 px 886 / 895; 1440 px and wider 902 / 911; upright tablets
+   768-834 px 1,179-1,198 / 1,113-1,150. A reader who comes Back below the simulator stands on this height, because the
+   simulator does not mount out of sight (tests/module-reserve.spec.js, tests/returning-visitor.spec.js). */
 :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 860px; position: relative; }
-@media (max-width: 1023px) { :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 1090px; } }
+@media (min-width: 1340px) { :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 904px; } }
+@media (max-width: 1023px) { :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 1134px; } }
 @media (max-width: 767px) { :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 1180px; } }
 @media (max-width: 1023px) and (orientation: landscape) and (max-height: 520px) { :is(.vsim-host[data-reserve], html.first-load .vsim-host:empty) { min-height: 590px; } }
 .vsim-host[data-reserve]::before { content: attr(data-loading-text); position: absolute; inset-inline: 0; top: 24px; text-align: center; font-size: var(--fs-small); color: var(--ink-2); }
@@ -1089,27 +1094,28 @@ html.dialog-open { overflow: hidden; }
 .feature { display: grid; gap: var(--s-5); }
 .feature-slot:not([data-reserve]):empty { display: none; }
 .feature-slot[data-reserve] { display: block; border-radius: var(--r-3); background: linear-gradient(90deg, var(--paper-2), var(--paper), var(--paper-2)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
-/* Reserves match the mounted heights measured 2026-11-26 (EN / AR, after the Lens Lab and Light Journey rebuilds) so a
+/* Reserves match the mounted heights measured 2026-11-26 (Light Journey) and 2026-12-28 (Lens Lab, EN / AR, after the V5
+   Multifocal note and picture toolbar made it 62-158 px taller) so a
    reader scrolled into the slot does not jump when the module arrives (acceptance audit: Lens Lab CLS 0.141 at 1440 px
-   with the old 1,200 px reserve). Lens Lab: 1024 px 7,523 / 6,615; 1280 px 6,706 / 6,092; 1440 px 6,477 / 5,948;
-   768-1023 px ~1,375-1,418; phones 1,795-2,212. Light Journey: 1024 px 1,509 / 1,558; 1280-1440 px 1,336-1,386;
+   with the old 1,200 px reserve). Lens Lab: 1024 px 7,692 / 6,773; 1280 px 6,833 / 6,266; 1366 px and wider 6,604 / 6,122;
+   768-820 px 1,480-1,491 / 1,465-1,477; phones 360-430 px 2,347-2,048 / 2,051-1,888. Light Journey: 1024 px 1,509 / 1,558; 1280-1440 px 1,336-1,386;
    768-1023 px 1,341-1,387; phones 1,442-1,515. */
-:is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6590px; }
-:root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6020px; }
+:is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6710px; }
+:root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6140px; }
 :is(.feature-light-journey .feature-slot[data-reserve], html.first-load .feature-light-journey .feature-slot:empty) { min-height: 1360px; }
 @media (min-width: 1024px) and (max-width: 1279px) {
-  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 7520px; }
-  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6620px; }
+  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 7680px; }
+  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 6770px; }
   :is(.feature-light-journey .feature-slot[data-reserve], html.first-load .feature-light-journey .feature-slot:empty) { min-height: 1530px; }
 }
 @media (max-width: 1023px) {
-  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1418px; }
-  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1375px; }
+  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1480px; }
+  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1465px; }
   :is(.feature-light-journey .feature-slot[data-reserve], html.first-load .feature-light-journey .feature-slot:empty) { min-height: 1365px; }
 }
 @media (max-width: 767px) {
-  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 2080px; }
-  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1860px; }
+  :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 2200px; }
+  :root[lang="ar"] :is(.feature-lens-lab .feature-slot[data-reserve], html.first-load .feature-lens-lab .feature-slot:empty) { min-height: 1950px; }
   :is(.feature-light-journey .feature-slot[data-reserve], html.first-load .feature-light-journey .feature-slot:empty) { min-height: 1480px; }
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -1157,6 +1163,19 @@ html.dialog-open { overflow: hidden; }
 .guide-body .bullets li { font-size: var(--fs-small); line-height: var(--lh-small); }
 .guide-more { margin-top: var(--s-4); }
 @media (max-width: 639px) { .guide-body { padding-inline-start: 0; } }
+/* privacy and data rights (main.js renderLegalPage): the guide pattern with page-level headings and reading-size text */
+.legal-date { margin-top: var(--s-4); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ink-3); }
+.legal .guide:first-child { padding-top: 0; border-top: 0; }
+.legal .guide-head h2 { font-size: clamp(1.375rem, 1.2rem + .8vw, 1.875rem); line-height: 1.4; }
+:root[lang="en"] .legal .guide-head h2 { line-height: 1.2; }
+.legal .guide-body { display: grid; gap: var(--s-4); }
+.legal .guide-body :is(p, .bullets li) { font-size: var(--fs-body); line-height: var(--lh-body); }
+.legal-stored { border-top: 1px solid var(--rule); }
+.legal-stored li { display: grid; gap: 4px; padding-block: var(--s-4); border-bottom: 1px solid var(--rule); }
+.legal-stored h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: var(--fs-h3); }
+.legal-stored code { font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-caption); font-weight: 400; color: var(--ink-3); }
+.legal-links { display: grid; justify-items: start; }
+.legal-contact { display: grid; gap: var(--s-3); }
 .q-layout { display: grid; gap: var(--s-6); align-items: start; scroll-margin-top: calc(var(--header-h) + 16px); }
 @media (min-width: 1024px) { .q-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); } }
 .q-intro p:last-child { margin-top: var(--s-4); font-size: var(--fs-small); line-height: var(--lh-small); }
@@ -1259,6 +1278,7 @@ html.dialog-open { overflow: hidden; }
 .footer-col h3 { margin-bottom: 2px; font-family: var(--f-text); font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; line-height: 1.5; color: var(--ink-3); }
 .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 .footer-nav h3 { grid-column: 1 / -1; }
+.footer-more { display: none; } /* phones only, see below */
 .footer-nav a { display: flex; align-items: center; min-height: 44px; color: var(--ink); font-size: .9375rem; line-height: 1.35; }
 .footer-nav a:hover, .footer-contact a:hover, .footer-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* label beside value: one line per fact */
@@ -1268,6 +1288,7 @@ html.dialog-open { overflow: hidden; }
 .footer-tels { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin-block: -8px; color: var(--ink-3); }
 .footer-tels a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink); font-family: var(--f-num); font-size: 1.125rem; font-variant-numeric: lining-nums; }
 .footer-place { min-width: 0; }
+.footer-addr { display: block; }
 .footer-map { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; margin-bottom: -6px; color: var(--ink); font-weight: 500; }
 .footer-map .ic-pin { color: var(--accent); flex: none; }
 .footer-map .ic-external { color: var(--ink-3); flex: none; }
@@ -1278,25 +1299,56 @@ html.dialog-open { overflow: hidden; }
 .footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rule); font-size: var(--fs-caption); color: var(--ink-3); }
 .footer-bottom > p:first-child { padding-block: 8px; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); }
+.footer-links-set { display: contents; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink-2); } /* "Privacy" alone is 42 px wide */
 .footer-reset { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) {
   /* phones (owner, 2026-12-19: shorter footer): the sticky booking bar already offers call and WhatsApp, so the footer keeps
      only "Book online"; the clinic's direct number moves into the contact block as a plain tel: link (works without JS) */
   .footer-act-call, .footer-act-wa, .footer-note { display: none; }
-  .site-footer { padding-top: 24px; }
-  .footer-top { gap: 12px; padding-bottom: 16px; }
-  .footer-book { gap: 6px; }
-  .footer-grid { gap: 10px; padding-top: 10px; }
-  .footer-notices { margin-top: 6px; padding-top: 10px; gap: 6px; }
+  .site-footer { padding-top: 16px; }
+  .footer-top { gap: 10px; padding-bottom: 14px; }
+  .footer-brand { display: flex; flex-wrap: wrap; } /* the channels drop below the name when zoom or large text needs the room */
+  .footer-name { flex: 1 1 7.5rem; min-width: 0; }
+  .footer-title { order: 1; flex: 1 0 100%; }
+  :root[lang="en"] .footer-name { font-size: 1.5rem; } /* on one line beside the channels */
+  .footer-grid { gap: 0; padding-top: 0; }
+  .footer-notices { margin-top: 4px; padding-top: 10px; gap: 6px; }
+  .footer-disclaimer { line-height: 1.6; }
+  /* V5: the button, the disclosure and the labelled rows say what these headings say; they stay for screen readers */
+  .footer-k, .footer-contact h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* V5: the page links fold behind a native disclosure; they follow it in the markup (see renderFooter) */
+  .footer-nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, 50% - 8px)), 1fr)); border-bottom: 1px solid var(--rule); } /* two columns, one when large text needs the room */
+  .footer-nav h3, .footer-more:not([open]) ~ a { display: none; }
+  .footer-more { display: block; grid-column: 1 / -1; }
+  .footer-more summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: .9375rem; font-weight: 600; line-height: 1.5; color: var(--ink); cursor: pointer; list-style: none; }
+  .footer-more summary::-webkit-details-marker { display: none; }
+  .footer-more summary .ic { flex: none; color: var(--accent); transition: transform .2s; }
+  .footer-more[open] summary .ic { transform: rotate(180deg); }
+  .footer-more[open] ~ a:last-child { margin-bottom: 6px; }
   .footer-bottom { margin-top: 6px; padding-top: 2px; }
   .footer-bottom > p:first-child { padding-block: 6px 0; }
   /* each fact's label sits above it, so values use the full width; the two phone rows keep label and number on one line */
   .footer-row { grid-template-columns: minmax(0, 1fr); padding-block: 4px; }
   .footer-row-tel { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; } /* the number drops below its label when large text needs the room */
-  .footer-row-tel .footer-row-k { flex: 0 1 9em; min-width: 0; }
+  .footer-row-tel .footer-row-k { flex: 1 1 9em; min-width: 0; }
   .footer-tels { margin-block: -6px; }
+  /* the directions link shares the "Location" line, the address follows across the full width */
+  .footer-place { display: contents; }
+  .footer-row-place { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; } /* the link drops below the label when large text needs the room */
+  .footer-row-place .footer-row-k { flex: 1 1 auto; }
+  .footer-map { order: 1; margin-block: min(0px, calc(1rem - 22px)); } /* -6px at the default size, none once large text fills the target */
+  .footer-addr { order: 2; flex: 1 0 100%; }
+  .footer-links { column-gap: 14px; }
+  /* V5: a returning visitor's reset control shares the copyright line instead of adding a row of its own; it takes its
+     own row again when large text needs the room. Tab order stays links, then reset. */
+  .footer-bottom.has-reset { column-gap: 14px; }
+  .footer-bottom.has-reset .footer-links { display: contents; }
+  .footer-bottom.has-reset .footer-links-set { display: flex; flex-wrap: wrap; column-gap: 14px; flex: 1 0 100%; }
+  .footer-bottom.has-reset > p:first-child { order: 1; flex: 1 1 12em; min-width: 0; padding-block: 0; line-height: 1.5; }
+  .footer-bottom.has-reset .footer-reset { order: 2; flex: none; }
 }
+@media (max-width: 299px) { .footer-map { margin-block: 0; } } /* browser zoom on a phone: the link takes two lines */
 @media (min-width: 640px) {
   .footer-row { display: flex; flex-wrap: wrap; } /* a value drops below its label when large text needs the room */
   .footer-direct { display: none; } /* the booking group shows the direct line beside "Book online" */
@@ -1797,7 +1849,17 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-hint .ic { color: var(--accent); flex: none; }
 /* the page header keeps its style; only the space under it is tightened, so the first photograph is on the first screen */
 .page-hero.gallery-hero { padding-bottom: clamp(8px, 1.6vw, 24px); }
-@media (max-width: 559px) { .gallery-hero .gal-hint { margin-top: 10px; } }
+/* phones (V5): the introduction is short, so the whole first photograph fits above the booking bar. The kicker repeats the
+   last breadcrumb, so only the breadcrumb stays. */
+@media (max-width: 559px) {
+  .page-hero.gallery-hero { padding-block: 4px 8px; }
+  .gallery-hero .crumbs { margin-bottom: 4px; }
+  .gallery-hero .kicker { display: none; }
+  .gallery-hero .page-title { font-size: 1.75rem; }
+  :root[lang="en"] .gallery-hero .page-title { font-size: 1.625rem; } /* two lines at 390 px, with room for systems that draw text wider */
+  .gallery-hero .page-lede { margin-top: 6px; font-size: var(--fs-small); line-height: 1.65; }
+  .gallery-hero .gal-hint { gap: 8px; margin-top: 4px; font-size: var(--fs-caption); line-height: 1.6; }
+}
 .gal-section { padding-top: clamp(8px, 1.6vw, 24px); }
 /* the desk. Phones and tablets: one compact row (view switch, "Filter", live count, reset) above the plates; the filters
    unfold below it (always open from 768 px). 1024 px and wider: a side rail (view, count, categories, timeline) whose
@@ -1922,6 +1984,9 @@ html.first-load .site-footer { content-visibility: auto; contain-intrinsic-size:
 .gal-item.is-lead .gal-text { display: block; margin-top: 10px; font-size: var(--fs-small); line-height: var(--lh-small); }
 .gal-item.is-lead .gal-title { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.625rem); line-height: 1.45; }
 :root[lang="en"] .gal-item.is-lead .gal-title { line-height: 1.2; letter-spacing: -.01em; }
+/* phones (V5): a lead's caption shows three lines; the viewer (a tap on the photo) has all of it. Without JavaScript it is
+   shown whole (the <noscript> rule in renderGalleryPage). */
+@media (max-width: 559px) { .gal-item.is-lead .gal-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } }
 @media (min-width: 900px) {
   .gal-item.is-lead { --lead-h: clamp(300px, calc(100vh - 520px), 520px); --lead-w: min(calc(var(--lead-h) * var(--r)), 64%); display: grid; grid-template-columns: minmax(0, var(--lead-w)) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--s-4) var(--col-gap); }
   .gal-item.is-lead > .gal-ch-head { grid-column: 2; grid-row: 1; margin: 0; }

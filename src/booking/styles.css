@@ -1,0 +1,20 @@
+/* The booking questions (wizard.js). Loaded with their chunk; colours and spacing are the site's tokens (style.css). */
+/* enlarged text on a narrow phone: long numbers and labels wrap instead of widening the page */
+.bk-page .way-body { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.bk-page .contact-number, .bk-wizard .contact-number { max-width: 100%; flex-wrap: wrap; white-space: normal; }
+.bk-page .btn { max-width: 100%; white-space: normal; }
+.bk-host { justify-self: stretch; min-width: 0; }
+.bk-host.is-enhanced > [data-booking-nojs] { display: none; }
+/* phones: the questions also take the width under the step number (40 px column + 12 px gap, style.css .way) */
+@media (max-width: 30rem) { .bk-page .bk-host { margin-inline-start: -52px; } }
+.bk-wizard { display: grid; gap: var(--s-4); min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--rule-strong); border-radius: var(--r-3); overflow-wrap: anywhere; }
+.bk-step, .bk-step > [data-bk-result] { display: grid; gap: var(--s-3); min-width: 0; }
+.bk-note, .bk-progress, .bk-help { font-size: var(--fs-small); line-height: var(--lh-small); }
+.bk-progress { color: var(--ink-3); font-weight: 600; }
+.bk-step ul { display: grid; gap: 6px; padding-inline-start: 20px; list-style: disc; }
+.bk-options, .bk-nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.bk-options .btn { flex: 1 1 8rem; }
+.bk-wizard .btn { min-height: 48px; max-width: 100%; white-space: normal; text-align: center; }
+.bk-wizard small { font-size: .8125rem; font-weight: 400; }
+.bk-wizard .contact-number, .bk-wizard .text-link { min-height: 44px; }
+.bk-urgent { color: var(--alert-ink); background: var(--alert-bg); border: 1px solid var(--alert-line); border-radius: var(--r-2); padding: var(--s-4); font-weight: 600; }

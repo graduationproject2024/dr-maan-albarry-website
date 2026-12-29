@@ -14,6 +14,8 @@ export const STRINGS = {
     moreShort: 'إعدادات', // a narrow action row (the full name stays the accessible name)
     reset: 'إعادة الضبط',
     wholeScene: 'المشهد كاملاً',
+    // the picture's toolbar (V5): its name, and short visible words that are part of each button's full name
+    toolbar: 'أدوات الصورة', motionShort: 'حركة المشهد', enlargeShort: 'تكبير',
     // guided tour near → far (2026-11-30) — wording pending physician review (33_LENS_LAB_REALISM…, item W-3)
     tour: { idle: 'جولة موجّهة: من القريب إلى البعيد', playing: 'إيقاف الجولة مؤقتاً', paused: 'متابعة الجولة', done: 'إعادة الجولة' },
     tourShort: 'جولة',
@@ -119,6 +121,8 @@ export const STRINGS = {
     moreShort: 'More', // a narrow action row (the full name stays the accessible name)
     reset: 'Reset',
     wholeScene: 'Whole scene',
+    // the picture's toolbar (V5) — see the Arabic block
+    toolbar: 'Picture tools', motionShort: 'Scene motion', enlargeShort: 'Enlarge',
     // guided tour near → far (2026-11-30) — wording pending physician review (33_LENS_LAB_REALISM…, item W-3)
     tour: { idle: 'Guided tour: near to far', playing: 'Pause the tour', paused: 'Resume the tour', done: 'Replay the tour' },
     tourShort: 'Tour',

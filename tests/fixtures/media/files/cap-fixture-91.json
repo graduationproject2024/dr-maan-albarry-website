@@ -1,0 +1,18 @@
+{
+  "category": "conferences",
+  "title": {
+    "ar": "صورة اختبار 91",
+    "en": "Test fixture 91"
+  },
+  "caption": {
+    "ar": "مربع ملوّن للاختبار يحمل الرقم 91.",
+    "en": "A flat colour test square with the number 91."
+  },
+  "alt": {
+    "ar": "مربع ملوّن عليه الرقم 91",
+    "en": "A flat colour square showing the number 91"
+  },
+  "year": null,
+  "event": null,
+  "location": null
+}

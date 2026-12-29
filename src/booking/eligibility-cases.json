@@ -1,0 +1,26 @@
+{
+  "note": "One truth table for the routing rule. Copy it unchanged to the public site. Fields: u = urgent or post-operative, q1 = prior surgery recommendation, q2 = first visit with Dr. Maan, q3 = prior other eye doctor for the same concern. null = not answered.",
+  "cases": [
+    { "u": "no", "q1": "yes", "q2": "yes", "q3": "yes", "route": "direct" },
+    { "u": "no", "q1": "yes", "q2": "yes", "q3": "no", "route": "direct" },
+    { "u": "no", "q1": "yes", "q2": "no", "q3": "yes", "route": "direct" },
+    { "u": "no", "q1": "yes", "q2": "no", "q3": "no", "route": "direct" },
+    { "u": "no", "q1": "no", "q2": "yes", "q3": "yes", "route": "magrabi" },
+    { "u": "no", "q1": "no", "q2": "yes", "q3": "no", "route": "direct" },
+    { "u": "no", "q1": "no", "q2": "no", "q3": "yes", "route": "magrabi" },
+    { "u": "no", "q1": "no", "q2": "no", "q3": "no", "route": "magrabi" },
+
+    { "u": "no", "q1": "yes", "q2": null, "q3": null, "route": "direct" },
+    { "u": "no", "q1": "yes", "q2": "unsure", "q3": "unsure", "route": "direct" },
+    { "u": "no", "q1": "unsure", "q2": "yes", "q3": "no", "route": "help" },
+    { "u": "no", "q1": "no", "q2": "unsure", "q3": "no", "route": "help" },
+    { "u": "no", "q1": "no", "q2": "yes", "q3": "unsure", "route": "help" },
+    { "u": "no", "q1": "no", "q2": null, "q3": null, "route": "help" },
+    { "u": "no", "q1": "no", "q2": "yes", "q3": null, "route": "help" },
+    { "u": "no", "q1": "no", "q2": null, "q3": "no", "route": "help" },
+
+    { "u": "yes", "q1": "yes", "q2": "yes", "q3": "no", "route": "urgent" },
+    { "u": "yes", "q1": "no", "q2": "yes", "q3": "yes", "route": "urgent" },
+    { "u": "unsure", "q1": "yes", "q2": null, "q3": null, "route": "urgent" }
+  ]
+}

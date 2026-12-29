@@ -10,6 +10,8 @@ import { GALLERY, GALLERY_CATEGORIES, publishedPhotos, isPublishablePhoto, galle
 import { RESEARCH, verifiedResearch, researchUrl, researchMatches, researchNewestFirst, foldSearch, featuredResearch, researchIdentifiers, researchLocator, researchStatus, pubmedUrl, doiUrl, isLeadAuthor } from '../src/professional/research.js';
 import { VIDEOS, publishedVideos, youtubeUrl, YOUTUBE_ID, YOUTUBE_CHANNEL, libraryVideos, homeVideos, VIDEO_FEATURED, isHomeVisible, consentAllowsHome } from '../src/professional/videos.js';
 import { galleryOrder } from '../src/gallery/markup.js';
+import { RELEASED_PHOTOS, MEDIA_SOURCES } from '../src/professional/released-photos.js';
+import { createHash } from 'node:crypto';
 import { SECTIONS, UNPUBLISHED, validateSections, headerNav, drawerNav, footerNav } from '../section-registry.js';
 import { createRouting, pathFor, breadcrumbFor, pageMeta } from '../site-routes.js';
 
@@ -21,7 +23,17 @@ const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(St
 // "n / N" labels below are derived from the publishable list, never written as literals.
 const PHOTO_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '18', '19', '20'].map((n) => `photo-${n}`);
 const N_PHOTOS = publishedPhotos().length;
-const HELD_PHOTOS = [16, 17].map((n) => `photo-${n}`); // private: never published (content decisions, 2026-11-30)
+const HELD_PHOTOS = [16, 17].map((n) => `photo-${n}`); // private: published only through content/photo-publication.json
+const PUBLICATION = JSON.parse(fs.readFileSync('content/photo-publication.json', 'utf8'));
+// Photos this build was given (MEDIA_SOURCE and the newPhotos flag). None in the gate: it never sees the private files.
+const SUPPLIED = RELEASED_PHOTOS.map((p) => p.id);
+const SUPPLIED_FILES = SUPPLIED.length
+  ? JSON.parse(fs.readFileSync(MEDIA_SOURCES[process.env.MEDIA_SOURCE].manifest, 'utf8')).photos.filter((p) => SUPPLIED.includes(p.id)).flatMap((p) => p.files)
+  : [];
+// The 30 published photos and their 61 files, written out: a file that appears or disappears must be a decision.
+const KNOWN_NUMBERS = [...Array.from({ length: 15 }, (_, i) => i + 1), ...Array.from({ length: 15 }, (_, i) => i + 18)].map((n) => String(n).padStart(2, '0'));
+const KNOWN_FILES = [...KNOWN_NUMBERS.flatMap((n) => [`photo-${n}-480.webp`, `photo-${n}-960.webp`]), 'photo-19-1440.webp'].sort();
+const sha256 = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const VERIFIED = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R12', 'R13', 'R15', 'R17', 'R18', 'R19'];
 const PENDING = ['R10', 'R11', 'R14', 'R16'];
 const VIDEO_IDS = ['dan-NlZ-yj8', 'X2RHuF1aGqk', 'vCjOnks3wkU', 'nobeI7h9b9o', 'PhPSxuRjOQs'];
@@ -99,8 +111,13 @@ test.describe('manifests', () => {
     for (const id of ['photo-25', 'photo-31', 'photo-32']) expect(GALLERY.find((x) => x.id === id).year, id).toBeNull();
   });
 
-  test('the two private photos exist nowhere: not in the source images, the manifest or anything built', () => {
-    const re = new RegExp(HELD_PHOTOS.join('|'));
+  test('a private photo exists nowhere unless it is released and supplied: not in the source images, the manifest or anything built', () => {
+    expect(PUBLICATION.photos.map((p) => p.id)).toEqual(HELD_PHOTOS);
+    for (const p of PUBLICATION.photos) expect(['held', 'released', 'withdrawn'], p.id).toContain(p.status);
+    // a real photo can reach a build only as a released entry; while both are held this list is both of them
+    const forbidden = HELD_PHOTOS.filter((id) => !SUPPLIED.includes(id));
+    for (const id of HELD_PHOTOS.filter((x) => SUPPLIED.includes(x))) expect(PUBLICATION.photos.find((p) => p.id === id).status, id).toBe('released');
+    const re = new RegExp(forbidden.join('|') || '(?!)');
     for (const f of walk('public')) expect(re.test(f), f).toBe(false);
     expect(re.test(JSON.stringify(GALLERY))).toBe(false);
     const built = walk('dist');
@@ -108,6 +125,32 @@ test.describe('manifests', () => {
     for (const f of built) {
       expect(re.test(f), f).toBe(false);
       if (/\.(html|js|css|json|txt|xml|webmanifest|svg)$/.test(f)) expect(re.test(fs.readFileSync(f, 'utf8')), f).toBe(false);
+    }
+  });
+
+  test('the built gallery holds exactly the 61 known files and the released ones, byte for byte', () => {
+    expect(KNOWN_FILES).toHaveLength(61);
+    expect(fs.readdirSync('public/images/gallery').sort()).toEqual(KNOWN_FILES);
+    // and their bytes (V5 review): a private photo saved under a published name would change a hash here. An intended
+    // re-encode updates tests/gallery-files.sha256.json in the same change.
+    const KNOWN_HASHES = JSON.parse(fs.readFileSync('tests/gallery-files.sha256.json', 'utf8'));
+    expect(Object.keys(KNOWN_HASHES).sort()).toEqual(KNOWN_FILES);
+    for (const f of KNOWN_FILES) expect(sha256(`public/images/gallery/${f}`), f).toBe(KNOWN_HASHES[f]);
+    const released = SUPPLIED_FILES.map((f) => f.name);
+    expect(fs.readdirSync('dist/images/gallery').sort()).toEqual([...KNOWN_FILES, ...released].sort());
+    for (const f of KNOWN_FILES) expect(sha256(`dist/images/gallery/${f}`), f).toBe(sha256(`public/images/gallery/${f}`));
+    for (const f of SUPPLIED_FILES) expect(sha256(`dist/images/gallery/${f.name}`), f.name).toBe(f.sha256);
+  });
+
+  test('photo count is 30 plus the released ones, which come last', () => {
+    expect(publishedPhotos()).toHaveLength(30 + SUPPLIED.length);
+    expect(GALLERY.map((p) => p.id)).toEqual([...KNOWN_NUMBERS.map((n) => `photo-${n}`), ...SUPPLIED]);
+  });
+
+  test('no original or source-style photo file name anywhere in the public folder or the build', () => {
+    for (const root of ['public', 'dist']) {
+      for (const f of walk(path.join(root, 'images', 'gallery'))) expect(path.basename(f), f).toMatch(/^(fixture-)?photo-\d{2}-(480|960|1440)\.webp$/);
+      for (const f of walk(root)) expect(path.basename(f), f).not.toMatch(/^IMG_|^(photo[-_ ]?)?1[67]\.(jpe?g|png|heic|webp)$|\.heic$/i);
     }
   });
 

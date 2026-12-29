@@ -1,0 +1,48 @@
+/* The assistant window. Site tokens only, so both themes and both directions follow the page. */
+.asst-panel {
+  position: fixed; z-index: 78; inset: auto; inset-inline-end: 16px; bottom: 24px; margin: 0; padding: 0;
+  width: min(400px, calc(100vw - 32px)); max-width: none; height: min(640px, calc(100dvh - var(--header-h) - 48px)); max-height: none;
+  flex-direction: column; border: 1px solid var(--rule-strong); border-radius: var(--r-3);
+  background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sheet); font: 400 var(--fs-small)/var(--lh-small) var(--f-text);
+}
+.asst-panel[open] { display: flex; }
+.asst-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--rule); }
+.asst-head h2 { margin: 0; font-size: 1.125rem; line-height: 1.5; }
+.asst-close { flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.asst-close:hover { background: var(--paper-2); }
+.asst-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3) var(--s-4) var(--s-4); }
+.asst-body p, .asst-body ul { margin: 0 0 var(--s-3); }
+.asst-body ul { padding-inline-start: 1.25em; list-style: disc; }
+.asst-body li + li { margin-top: var(--s-1); }
+.asst-body h3 { margin: var(--s-3) 0 var(--s-2); font-size: 1rem; line-height: 1.5; }
+.asst-body a { overflow-wrap: anywhere; }
+.asst-intro, .asst-note, .asst-privacy { color: var(--ink-3); font-size: var(--fs-caption); }
+.asst-chips, .asst-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
+.asst-chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.asst-chip:hover { background: var(--paper-2); }
+.asst-answer, .asst-reply { margin-bottom: var(--s-3); padding-bottom: var(--s-2); border-bottom: 1px solid var(--rule); }
+.asst-urgent-reply { margin-bottom: var(--s-3); padding: var(--s-3) var(--s-4); border: 2px solid var(--alert-line); border-radius: var(--r-2); background: var(--alert-bg); color: var(--alert-ink); }
+.asst-urgent-reply h3 { margin-top: 0; }
+.asst-urgent-reply a { color: inherit; }
+.asst-urgent-action { font-weight: 700; font-size: 1rem; }
+.asst-foot { padding: var(--s-2) var(--s-4) var(--s-3); border-top: 1px solid var(--rule); }
+.asst-foot label { display: block; margin-bottom: var(--s-1); font-weight: 600; }
+.asst-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.asst-row .btn { min-width: 0; padding-inline: 14px; }
+.asst-row input { flex: 1 1 7rem; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-2); background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; /* 16px: phones do not zoom in */ }
+.asst-privacy { margin: var(--s-2) 0 0; }
+
+@media (max-width: 1023px) {
+  .asst-panel { bottom: var(--booking-bar-h, 70px); height: min(640px, calc(100dvh - var(--header-h) - var(--booking-bar-h, 70px) - 8px)); }
+}
+@media (max-width: 639px) {
+  .asst-panel { inset-inline: 0; width: 100%; height: calc(100dvh - var(--header-h) - var(--booking-bar-h, 70px)); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; }
+}
+/* a phone held sideways: the whole window scrolls instead of squeezing the answer between head and foot */
+@media (max-height: 520px) {
+  .asst-panel { top: var(--header-h); height: auto; overflow-y: auto; }
+  .asst-panel[open] { display: block; }
+  .asst-body { overflow: visible; }
+}
+html.drawer-open .asst-panel, html.dialog-open .asst-panel { display: none; }
+@media print { .asst-panel { display: none; } }

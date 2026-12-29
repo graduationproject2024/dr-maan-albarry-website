@@ -53,13 +53,15 @@ test.describe('distance presets: the picture moves, the optics do not', () => {
     let s = await S(page);
     expect(s.closeUp).toBe(false);
     expect(s.frame).toEqual({ zoom: 1, x: 0, y: 0 });
-    await expect(page.locator('.vsim-whole')).toBeHidden();
+    // V5: "Whole scene" stays in the toolbar, unavailable while the whole scene is shown (it used to disappear)
+    await expect(page.locator('.vsim-whole')).toBeVisible();
+    await expect(page.locator('.vsim-whole')).toHaveAttribute('aria-disabled', 'true');
 
     await preset(page, 'Near');
     s = await S(page);
     expect(s.closeUp).toBe(true);
     expect(s.frame.zoom).toBeGreaterThan(1.15);
-    await expect(page.locator('.vsim-whole')).toBeVisible();
+    await expect(page.locator('.vsim-whole')).toBeEnabled();
     await expect(page.locator('.vsim-whole')).toHaveText('Whole scene');
     await expect(page.locator('.vsim-close-note')).toContainText('The lens model and its sharpness did not change');
 
@@ -68,7 +70,10 @@ test.describe('distance presets: the picture moves, the optics do not', () => {
     expect(s.closeUp).toBe(false);
     expect(s.frame).toEqual({ zoom: 1, x: 0, y: 0 });
     expect(s.distanceM, 'the chosen distance is kept').toBeCloseTo(0.4, 6);
-    await expect(page.locator('.vsim-whole')).toBeHidden();
+    await expect(page.locator('.vsim-whole')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('.vsim-whole'), 'the focus stays on the pressed button').toBeFocused();
+    await page.keyboard.press('Enter'); // unavailable: a press changes nothing
+    expect((await S(page)).frame).toEqual({ zoom: 1, x: 0, y: 0 });
     await expect(page.locator('.vsim-close-note')).toBeHidden();
 
     // tapping the distance that is already chosen brings the closer view again
@@ -228,8 +233,9 @@ test.describe('distance presets: the picture moves, the optics do not', () => {
     expect(lensB.edgeEnergy, 'B (trifocal) is sharper at near than A (monofocal)').toBeGreaterThan(lensA.edgeEnergy * 1.15);
     await expect(page.locator('.vsim-whole')).toBeVisible();
     await expect(page.locator('.vsim-tag-b')).toBeVisible();
-    const tag = await page.locator('.vsim-tag-b').boundingBox(), btn = await page.locator('.vsim-whole').boundingBox();
-    expect(btn.y, 'the button sits clear of the B tag').toBeGreaterThanOrEqual(tag.y + tag.height);
+    await expect(page.locator('.vsim-whole')).toBeEnabled();
+    const pic = await page.locator('.vsim-viewport').boundingBox(), btn = await page.locator('.vsim-whole').boundingBox();
+    expect(btn.y + btn.height, 'the button is above the picture, so clear of the B tag and of everything in it').toBeLessThanOrEqual(pic.y + 0.5);
   });
 
   test('the review harness never uses the closer view', async ({ page }) => {
@@ -327,7 +333,7 @@ const viewState = (page) => page.evaluate((host) => {
     caption: q('.vsim-caption-main').textContent, level: (q('.vsim-caption-sub') || {}).textContent || '',
     canvases: document.querySelectorAll('canvas').length,
     viewerVisible: vis(q('.vsim-viewport')), presetsVisible: vis(q('.vsim-field-presets')), lensVisible: vis(q('.vsim-field-lens')), lightVisible: vis(q('.vsim-field-light')), actionsVisible: vis(q('.vsim-bench-actions')),
-    whole: q('.vsim-whole').hidden ? null : r(q('.vsim-whole')), target: q('.vsim-target').hidden ? null : r(q('.vsim-target')), expand: r(q('.vsim-expand')), captionBox: r(q('.vsim-caption')), viewport: r(q('.vsim-viewport')),
+    whole: q('.vsim-whole').getAttribute('aria-disabled') === 'true' ? null : r(q('.vsim-whole')), tools: [...document.querySelectorAll(`${host} .vsim-tool`)].map((e) => ({ ...r(e), between: vis(e) })), target: q('.vsim-target').hidden ? null : r(q('.vsim-target')), expand: r(q('.vsim-expand')), captionBox: r(q('.vsim-caption')), viewport: r(q('.vsim-viewport')),
     sw: document.documentElement.scrollWidth - innerWidth,
   };
 }, H);
@@ -355,10 +361,12 @@ for (const [w, h] of SIZES) {
         expect(v.canvases, `step ${n}: one WebGL canvas`).toBe(1);
         expect(v.sw, `step ${n}: no sideways scroll`).toBeLessThanOrEqual(0);
         if (t) expect(t.inView, `step ${n}: the control was already on screen`).toBe(true);
-        // an object that fills the viewer leaves no free corner: the button may take a corner of it, never more than 8 %
-        if (v.whole && v.target) expect(overlap(v.whole, v.target) / ((v.target.right - v.target.left) * (v.target.bottom - v.target.top)), `step ${n}: Whole scene does not cover the object`).toBeLessThan(0.08);
-        if (v.whole) expect(overlap(v.whole, v.captionBox), `step ${n}: Whole scene clear of the caption`).toBe(0);
-        if (v.whole) expect(overlap(v.whole, v.expand), `step ${n}: Whole scene clear of Enlarge`).toBe(0);
+        // V5: the four tools never touch the picture (it used to be allowed to lose 8 % of the object to one of them)
+        expect(v.tools, `step ${n}: tour, scene motion, whole scene, enlarge`).toHaveLength(4);
+        for (const b of v.tools) {
+          expect(overlap(b, v.viewport), `step ${n}: no tool on the picture`).toBe(0);
+          expect(b.between, `step ${n}: every tool is on screen between the bars`).toBe(true);
+        }
         if (check) await check(v);
         return v;
       };
@@ -471,7 +479,7 @@ for (const [w, h, name] of [[568, 320, 'iPhone SE sideways'], [667, 331, 'iPhone
       expect(m.cut, 'every action label is inside its button').toEqual([]);
       expect(m.captionShare, 'the caption covers a small part of the picture').toBeLessThan(0.2);
       expect(m.sw).toBeLessThanOrEqual(0);
-      const small = await page.evaluate((host) => [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-action, ${host} .vsim-expand`)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((b) => b.width < 44 || b.height < 44).length, H);
+      const small = await page.evaluate((host) => [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-action, ${host} .vsim-tool`)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((b) => b.width < 44 || b.height < 44).length, H);
       expect(small, '44 px touch targets').toBe(0);
     });
 
@@ -543,10 +551,10 @@ test.describe('short landscape 732×256 (360 × 800 Android phone sideways in Ch
 
 // BUG-P2-07, found on the Android Emulator (Chrome 113, 863 × 304 landscape): in the closer view the icon-only "Whole scene"
 // button was placed over the enlarge button (both in the lower right corner of a short picture), so two targets
-// overlapped. Its corner is now chosen against the measured enlarge button, caption and picture edges.
+// overlapped. Since V5 the buttons have a toolbar beside or above the picture: every tool is outside it, at every distance.
 test.describe('Closer view: "Whole scene" never overlaps another control', () => {
   for (const [w, h] of [[863, 304], [568, 320], [844, 340], [667, 331], [390, 844], [320, 568]]) {
-    test(`${w}×${h}: no overlap with the enlarge button or the caption, inside the picture, at every distance`, async ({ browser }) => {
+    test(`${w}×${h}: beside the picture, clear of it and of the other tools, at every distance`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
       const page = await ctx.newPage();
       await page.goto('/en/lens-lab/#simulator');
@@ -554,13 +562,14 @@ test.describe('Closer view: "Whole scene" never overlaps another control', () =>
       for (const d of ['near', 'screen', 'intermediate', 'distance']) { // screen (50 cm) added 2026-11-26
         await page.locator(`#simulator-host input[data-group="preset"][value="${d}"] + label`).click();
         await expect(page.locator('#simulator-host .vsim-whole')).toBeVisible();
+        await expect(page.locator('#simulator-host .vsim-whole')).toBeEnabled();
         await expect.poll(() => page.evaluate(() => {
           const box = (s) => { const e = document.querySelector(`#simulator-host ${s}`); if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return b.width ? b : null; };
-          const a = box('.vsim-whole'), x = box('[data-ref="expand"]'), c = box('[data-ref="caption"]'), v = box('[data-ref="viewport"]');
+          const tools = ['.vsim-tour', '.vsim-motion', '.vsim-whole', '.vsim-expand'].map(box), v = box('[data-ref="viewport"]');
           const ov = (p, q) => (p && q ? Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)) * Math.max(0, Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top)) : 0);
-          const inside = a.left >= v.left - 1 && a.right <= v.right + 1 && a.top >= v.top - 1 && a.bottom <= v.bottom + 1;
-          return `expand ${Math.round(ov(a, x))} caption ${Math.round(ov(a, c))} inside ${inside}`;
-        }), { message: `${d}` }).toBe('expand 0 caption 0 inside true');
+          const between = tools.reduce((n, a, i) => n + tools.slice(i + 1).reduce((m, b) => m + ov(a, b), 0), 0);
+          return `tools ${tools.filter(Boolean).length} on the picture ${tools.reduce((n, a) => n + ov(a, v), 0)} on each other ${between}`;
+        }), { message: `${d}` }).toBe('tools 4 on the picture 0 on each other 0');
       }
       await ctx.close();
     });

@@ -7,7 +7,7 @@
 //
 // An entry:
 //   id          stable key; also main[data-page], nav data-section and the JSON-LD/closing keys
-//   type        'home' | 'profile' | 'collection' | 'tool' | 'education' | 'contact'
+//   type        'home' | 'profile' | 'collection' | 'tool' | 'education' | 'contact' | 'legal'
 //   title       { ar, en } the page's name: breadcrumb and footer label
 //   content     name of the page renderer in PAGE_CONTENT (main.js)
 //   route       URL segment(s) below the site root ('' for home); lowercase letters, digits, hyphens, '/'
@@ -21,11 +21,12 @@
 // ============================================================
 import { DOCTOR } from './doctor-data.js';
 import { publishedPhotos } from './src/professional/gallery.js';
+import { FLAG_CHAT, FLAG_BOOKING, FLAG_UPDATES, FLAG_PHOTOS } from './feature-flags.js';
 
 export const PUBLISHED = 'published';
 export const UNPUBLISHED = 'unpublished';
-export const SECTION_TYPES = ['home', 'profile', 'collection', 'tool', 'education', 'contact'];
-export const SCHEMA_TYPES = ['WebSite', 'ProfilePage', 'CollectionPage', 'ContactPage', 'MedicalWebPage'];
+export const SECTION_TYPES = ['home', 'profile', 'collection', 'tool', 'education', 'contact', 'legal'];
+export const SCHEMA_TYPES = ['WebSite', 'ProfilePage', 'CollectionPage', 'ContactPage', 'MedicalWebPage', 'WebPage'];
 
 /** Lazily loaded interactive modules. `hostAttr` marks the element a module mounts into (null: started by a button). */
 export const FEATURES = {
@@ -44,6 +45,39 @@ export const NAV_GROUPS = {
 export const FEATURE_HOST_SELECTOR = Object.values(FEATURES).filter(f => f.hostAttr).map(f => `[${f.hostAttr}]`).join(', ');
 
 const SHORT = DOCTOR.identity.shortName;
+
+// ---- sections behind a flag (feature-flags.js) ----
+// Write an entry INSIDE its array: the condition then removes its text from a build with the flag off. An 'unpublished'
+// entry is not enough, because its text would still ship. The __FLAG_*__ name is tested here, not only the imported
+// constant, so that the bundler can decide it within this file.
+export const CHAT_SECTIONS = (typeof __FLAG_CHAT__ !== 'undefined' ? __FLAG_CHAT__ : FLAG_CHAT) ? [] : [];
+export const BOOKING_SECTIONS = (typeof __FLAG_BOOKING__ !== 'undefined' ? __FLAG_BOOKING__ : FLAG_BOOKING) ? [
+  {
+    id: 'booking',
+    type: 'contact',
+    title: { ar: 'حجز موعد', en: 'Book an appointment' },
+    content: 'booking',
+    route: 'booking',
+    visibility: 'published',
+    order: 7.5,
+    nav: { label: { ar: 'حجز موعد', en: 'Book an appointment' }, footer: true },
+    features: [],
+    seo: {
+      title: { ar: 'حجز موعد | الحجز الخاص مع د. معن أو عبر مغربي', en: 'Book an appointment | Private booking with Dr. Maan or through Magrabi' },
+      description: {
+        ar: 'طريقتان لحجز موعد مع د. معن البري في المدينة المنورة: طلب حجز مباشر، أو بوابة الحجز الرسمية لمستشفيات مغربي. ومعلومات التواصل وعلامات تستوجب رعاية عاجلة.',
+        en: 'Two ways to book with Dr. Maan Al Barry in Madinah: a direct booking request, or the official Magrabi Hospitals portal. With contact details and the warning signs that need urgent care.'
+      },
+      schema: 'ContactPage',
+      ogType: 'article',
+      llms: 'booking page: direct booking request or the Magrabi portal, contacts, urgent-care signs'
+    }
+  }
+] : [];
+export const UPDATES_SECTIONS = (typeof __FLAG_UPDATES__ !== 'undefined' ? __FLAG_UPDATES__ : FLAG_UPDATES) ? [] : [];
+export const PHOTO_SECTIONS = (typeof __FLAG_PHOTOS__ !== 'undefined' ? __FLAG_PHOTOS__ : FLAG_PHOTOS) ? [] : [];
+/** Every section that is in this build only because a flag is on. */
+export const FLAGGED_SECTIONS = [...CHAT_SECTIONS, ...BOOKING_SECTIONS, ...UPDATES_SECTIONS, ...PHOTO_SECTIONS];
 
 export const SECTIONS = [
   {
@@ -303,7 +337,51 @@ export const SECTIONS = [
       ogType: 'article',
       llms: 'video library: surgical technique videos on YouTube'
     }
-  }
+  },
+  // Privacy and data rights (V5): always on, footer only. Text: src/site/privacy.js.
+  {
+    id: 'privacy',
+    type: 'legal',
+    title: { ar: 'سياسة الخصوصية', en: 'Privacy' },
+    content: 'privacy',
+    route: 'privacy',
+    visibility: PUBLISHED,
+    order: 11,
+    nav: { label: { ar: 'سياسة الخصوصية', en: 'Privacy' }, footer: true },
+    features: [],
+    seo: {
+      title: { ar: `سياسة الخصوصية | موقع ${SHORT.ar}`, en: `Privacy | Website of ${SHORT.en}` },
+      description: {
+        ar: `ما يحفظه متصفحك على جهازك عند زيارة موقع ${SHORT.ar}، واستضافة الموقع، وخريطة جوجل في صفحة العيادة، والروابط التي تنقلك إلى جهات أخرى.`,
+        en: `What your browser keeps on your device when you visit the website of ${SHORT.en}, where the website is hosted, the Google map on the clinic page and links to other services.`
+      },
+      schema: 'WebPage',
+      ogType: 'article',
+      llms: 'privacy: what the website keeps on the device, hosting, the map, outside links'
+    }
+  },
+  {
+    id: 'data-rights',
+    type: 'legal',
+    title: { ar: 'حقوقك في بياناتك والتواصل', en: 'Your data rights and contact' },
+    content: 'data-rights',
+    route: 'data-rights',
+    visibility: PUBLISHED,
+    order: 12,
+    nav: { label: { ar: 'حقوقك في بياناتك', en: 'Your data rights' }, footer: true },
+    features: [],
+    seo: {
+      title: { ar: `حقوقك في بياناتك والتواصل | موقع ${SHORT.ar}`, en: `Your data rights and contact | Website of ${SHORT.en}` },
+      description: {
+        ar: 'ملخص عام لحقوقك وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية، وطرق التواصل مع العيادة، وتقديم شكوى إلى الجهة المختصة.',
+        en: 'A general summary of your rights under the Saudi Personal Data Protection Law, how to contact the clinic, and how to complain to the competent authority.'
+      },
+      schema: 'WebPage',
+      ogType: 'article',
+      llms: 'data rights under the Saudi Personal Data Protection Law, and how to contact the clinic'
+    }
+  },
+  ...FLAGGED_SECTIONS
 ];
 
 // ---- selectors: every public list goes through publishedSections(), so an unpublished entry cannot reach any of them ----

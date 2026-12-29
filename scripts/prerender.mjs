@@ -20,14 +20,14 @@ import { preview } from 'vite';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { PAGE_URLS, SITE_URL, pageUrl } from '../vite.config.js';
+import { PAGE_URLS, SITE_URL, OUT_DIR, pageUrl } from '../vite.config.js';
 import { pageMeta, breadcrumbFor, sectionPage } from '../site-routes.js';
 import { FEATURE_HOST_SELECTOR } from '../section-registry.js';
 import { buildProcedureJsonLd, buildSectionJsonLd, PROCEDURES, PORTRAIT, portraitSrcset } from '../doctor-data.js';
 import { CONTENT } from '../src/procedures/content.js';
 import { professionalListItems } from '../src/professional/structured-data.js';
 
-const dist = path.resolve('dist');
+const dist = path.resolve(OUT_DIR);
 const indexPath = path.join(dist, 'index.html');
 const template = fs.readFileSync(indexPath, 'utf8');
 if (!template.includes('<div id="app"></div>')) throw new Error('dist/index.html: empty #app root not found');

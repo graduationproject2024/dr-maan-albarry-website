@@ -1,0 +1,8 @@
+/* Above the mobile booking bar, under the header and the menu (79, 80). */
+.asst-trigger { position: fixed; z-index: 69; inset-inline-end: 16px; bottom: 24px; min-height: 44px; max-width: calc(100vw - 32px); padding: 8px 18px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sheet); font: 600 var(--fs-small)/1.4 var(--f-text); cursor: pointer; }
+@media (max-width: 1023px) { .asst-trigger { bottom: calc(var(--booking-bar-h, 70px) + 10px); } }
+/* A control that takes focus must not land under the button either (WCAG 2.2, 2.4.11), the same way style.css keeps it
+   clear of the booking bar. 4rem is the button's height and it grows with larger text. */
+@media (max-width: 1023px) { :is(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-block-end: calc(var(--booking-bar-h, 70px) + 14px + 4rem); } }
+html.drawer-open .asst-trigger, html.dialog-open .asst-trigger { display: none; }
+@media print { .asst-trigger { display: none; } }

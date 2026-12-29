@@ -90,7 +90,7 @@
 @media (max-width: 640px) {
   /* Phones (audit 2026-11, "the viewer is small on phones"): 7:6 instead of 4:3 (+14 % height) and the viewer
      bleeds to the card edge. 7:6 is the narrowest frame in which the laptop and the phone do not overlap
-     (scenes.js fits them to the horizontal field). An "Enlarge" button gives a full-screen view. */
+     (scenes.js fits them to the horizontal field). "Enlarge" in the toolbar gives a full-screen view. */
   .vsim-viewport { aspect-ratio: 7 / 6; }
   .vsim-stage { margin-inline: calc(-1 * clamp(12px, 2.2vw, 26px)); }
   .vsim-stage .vsim-viewport { border-radius: 0; }
@@ -254,28 +254,17 @@
 .vsim-bar-val:empty { display: none; }
 .vsim-meter-bars:not(.is-pair) { grid-template-columns: minmax(0, 1fr); }
 
-/* enlarge button + enlarged (full-screen) view */
-.vsim-expand {
-  position: absolute; z-index: 4; bottom: 10px; right: 10px; width: 44px; height: 44px; border-radius: 12px;
-  display: grid; place-items: center; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff; background: rgba(9, 18, 26, 0.72);
-}
-.vsim-expand:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
-.vsim--fallback .vsim-expand { display: none; }
+/* enlarged (full-screen) view; its toolbar: "picture toolbar" below */
 .vsim-rotate { display: none; }
 .vsim--expanded .vsim-stage {
   position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 0; display: grid; place-items: center;
   background: #000; border-radius: 0;
 }
 .vsim--expanded .vsim-stage .vsim-viewport {
-  width: min(100vw, calc(100dvh * 16 / 10)); max-height: 100dvh; aspect-ratio: 16 / 10; border-radius: 0;
+  width: min(100%, calc(100dvh * 16 / 10)); max-height: 100dvh; aspect-ratio: 16 / 10; border-radius: 0;
 }
-.vsim--expanded .vsim-stage .vsim-disclaimer {
-  position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; z-index: 5; font-size: 0.85rem; padding: 6px 10px;
-}
-.vsim--expanded .vsim-expand { top: 10px; bottom: auto; }
 @media (orientation: portrait) {
-  .vsim--expanded .vsim-stage .vsim-viewport { width: 100vw; aspect-ratio: 7 / 6; }
+  .vsim--expanded .vsim-stage .vsim-viewport { width: 100%; aspect-ratio: 7 / 6; }
   .vsim--expanded .vsim-rotate {
     display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); margin: 0; text-align: center; color: #fff; font-size: 0.95rem;
   }
@@ -313,7 +302,7 @@
 /* the viewer takes what the controls leave, within limits: never narrower than the scene needs, never most of the screen */
 .vsim:not(.vsim--expanded):not(.vsim--fallback) .vsim-bench .vsim-viewport {
   min-height: var(--vsim-viewer-min);
-  max-height: min(var(--vsim-viewer-cap), max(var(--vsim-viewer-min), calc(var(--vsim-bench-room) - var(--vsim-strip-h, 0px) - var(--vsim-presets-h, 0px) - var(--vsim-side-h, 0px))));
+  max-height: min(var(--vsim-viewer-cap), max(var(--vsim-viewer-min), calc(var(--vsim-bench-room) - var(--vsim-strip-h, 0px) - var(--vsim-tools-h, 0px) - var(--vsim-presets-h, 0px) - var(--vsim-side-h, 0px))));
 }
 .vsim-bench .vsim-stage { gap: 0; }
 .vsim-bench .vsim-disclaimer {
@@ -331,7 +320,7 @@
 }
 /* Keyboard focus must not land under the fixed bars or the stuck picture, and a tap (which also focuses) must never move
    the page. The root already keeps header + 16 px clear at the top (scroll-padding), so the top margin only corrects it. */
-.vsim-bench-side :is(input, button), .vsim-field-presets input {
+.vsim-bench-side :is(input, button), .vsim-field-presets input, .vsim-bench .vsim-tool {
   scroll-margin-block: -20px calc(var(--vsim-chrome-bottom, 0px) + 4px);
 }
 /* (Lens Lab V4: 4 px, was 12 px. With five designs, the Toric switch and four actions the workbench fills the space down to
@@ -381,7 +370,7 @@
 .vsim--fallback .vsim-target { display: none; }
 .vsim-seg-main { max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .vsim-caption {
-  position: absolute; left: 10px; bottom: 10px; z-index: 2; max-width: calc(100% - 74px);
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; max-width: calc(100% - 20px);
   padding: 4px 10px; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; line-height: 1.3;
   color: #fff; background: rgba(9, 18, 26, 0.72); backdrop-filter: blur(6px);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
@@ -417,6 +406,9 @@
 @media (max-width: 480px) and (max-height: 700px) and (orientation: portrait) {
   .vsim-bench { --vsim-viewer-min: min(calc(var(--vsim-bench-vh) * 0.27), 220px); }
 }
+@media (max-width: 480px) and (min-height: 640px) and (max-height: 700px) and (orientation: portrait) {
+  .vsim-bench { --vsim-viewer-min: max(176px, calc(var(--vsim-bench-vh) * 0.27)); } /* the toolbar beside it: four buttons of 44 px */
+}
 
 /* two columns: desktops, and phones held sideways. The picture keeps its place while the controls column grows. */
 @media (min-width: 1024px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
@@ -424,7 +416,7 @@
   .vsim-bench-view, .vsim-bench-side { display: block; min-width: 0; }
   .vsim:not(.vsim--expanded):not(.vsim--fallback) .vsim-bench-view { position: sticky; top: var(--vsim-sticky-top, 0px); z-index: 5; transition: top 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   .vsim:not(.vsim--expanded):not(.vsim--fallback) .vsim-bench .vsim-viewport {
-    max-height: max(var(--vsim-viewer-min), calc(var(--vsim-bench-room) - var(--vsim-strip-h, 0px) - var(--vsim-presets-h, 0px)));
+    max-height: max(var(--vsim-viewer-min), calc(var(--vsim-bench-room) - var(--vsim-strip-h, 0px) - var(--vsim-tools-h, 0px) - var(--vsim-presets-h, 0px)));
   }
   .vsim-bench-controls { padding-block: 0; }
 }
@@ -450,26 +442,11 @@
 /* ---------- closer view (final stabilization) ----------
    Near / Intermediate / Far bring the camera to that object; "Whole scene" goes back. Framing only: see
    OPTICAL_MODEL_FINDINGS.md. The caption carries one plain line about the chosen lens at that distance. */
-.vsim-whole {
-  position: absolute; top: 10px; right: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.7);
-  background: rgba(9, 18, 26, 0.78); color: #fff; font: inherit; font-size: 0.8125rem; font-weight: 600; line-height: 1.2;
-  cursor: pointer; backdrop-filter: blur(6px);
-}
-.vsim-whole[hidden] { display: none; }
-.vsim-whole:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
-.vsim-tag-b:not([hidden]) ~ .vsim-whole { top: 46px; }
-.vsim-whole.is-low, .vsim-tag-b:not([hidden]) ~ .vsim-whole.is-low { top: auto; bottom: 62px; }
-.vsim-whole.is-left, .vsim-tag-b:not([hidden]) ~ .vsim-whole.is-left { top: 46px; right: auto; left: 10px; }
 @media (orientation: landscape) and (max-height: 520px) { .vsim-caption-sub { -webkit-line-clamp: 1; line-clamp: 1; } }
 /* Very short picture (under 170 px: small phones held sideways, enlarged text): the caption keeps its first line only
    and the lens tag gives way, so the overlays never cover the picture. The lens line is still in "What are you seeing?". */
 .vsim[data-viewer="short"] .vsim-caption-sub, .vsim[data-viewer="short"] .vsim-bench .vsim-tag-a { display: none; }
 .vsim[data-viewer="short"] .vsim-caption { bottom: 6px; left: 6px; padding-block: 3px; }
-.vsim[data-viewer="short"] .vsim-expand { bottom: 6px; right: 6px; }
-/* icon only on a short picture (the name stays for screen readers) */
-.vsim[data-viewer="short"] .vsim-whole { width: 44px; padding: 0; justify-content: center; }
-.vsim[data-viewer="short"] .vsim-whole > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Controlled fallback: back to one column when the space between the bars is too short for two (ui.js measureBench) */
 .vsim-bench[data-stack] { display: block; }
 .vsim-bench[data-stack] .vsim-bench-view, .vsim-bench[data-stack] .vsim-bench-side { display: contents; }
@@ -483,7 +460,6 @@
   .vsim-bench .vsim-seg-main, .vsim-bench .vsim-action { font-size: 0.82rem; }
   .vsim-bench .vsim-seg-btn { padding-inline: 2px; }
 }
-.vsim--expanded .vsim-whole, .vsim--fallback .vsim-whole { display: none; }
 .vsim-caption {
   display: grid; gap: 1px; border-radius: 12px; white-space: normal; padding: 5px 10px;
 }
@@ -536,20 +512,6 @@
   .vsim-seg-presets .vsim-pl-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* Guided tour near → far (2026-11-30): a round button beside the enlarge button, over the picture. */
-.vsim-tour {
-  position: absolute; z-index: 4; bottom: 10px; right: 62px; height: 44px; min-width: 44px; padding: 0 12px 0 10px;
-  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; cursor: pointer; font: inherit;
-  font-size: 0.8125rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: rgba(9, 18, 26, 0.72);
-}
-.vsim-tour:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
-.vsim-tour[data-status="playing"] { background: rgba(9, 18, 26, 0.86); border-color: rgba(255, 255, 255, 0.7); }
-.vsim--fallback .vsim-tour, .vsim--expanded .vsim-tour { display: none; }
-.vsim-bench .vsim-caption { max-width: calc(100% - 152px); }
-.vsim[data-viewer="short"] .vsim-tour { bottom: 6px; right: 56px; padding: 0; width: 44px; justify-content: center; }
-.vsim[data-viewer="short"] .vsim-tour-label { display: none; }
-@media (max-width: 480px) { .vsim-tour { padding: 0; width: 44px; justify-content: center; } .vsim-tour-label { display: none; } .vsim-bench .vsim-caption { max-width: calc(100% - 126px); } }
-
 /* The lens row (Lens Lab V4): five focusing designs and the Toric switch, three to a row (six on a wide row). On a narrow
    row the labels step down one size so that "Monofocal" and "Multifocal" are never broken inside the word. */
 .vsim-field-lens { container-type: inline-size; }
@@ -567,34 +529,6 @@
   .vsim-seg-lensA .vsim-seg-sub { font-size: 0.66rem; }
 }
 
-/* Portrait phones (2026-12-03): the near phone and the laptop fill the lower part of the picture, so the tour and
-   enlarge buttons stack on the left edge under the lens tag (over the street facades, which are not a viewing target)
-   instead of covering the phone in the lower right corner. ui.js placeWhole() sets --vsim-stack-top (under the tag, at
-   the top when the tag gives way, under "Whole scene" when that takes the top-left corner; --vsim-stack-dx/-dy turn the
-   column into a row on a short picture) and keeps them apart. */
-@media (max-width: 480px) and (orientation: portrait) {
-  .vsim:not(.vsim--expanded) .vsim-bench .vsim-tour { left: 10px; right: auto; top: var(--vsim-stack-top, 44px); bottom: auto; }
-  .vsim:not(.vsim--expanded) .vsim-bench .vsim-expand { left: calc(var(--vsim-stack-dx, 10px) * 2 - 10px); right: auto; top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px) * 2); bottom: auto; }
-}
-
-/* Scene-motion pause / play (Lens Lab V3, 2026-12-07; WCAG 2.2.2): a square button like Enlarge, in the top-right corner
-   of wide pictures (below the B tag while comparing), in the left-hand stack between Tour and Enlarge on portrait phones (the screen order is the keyboard order). */
-.vsim-motion {
-  position: absolute; z-index: 4; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 12px;
-  display: grid; place-items: center; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff; background: rgba(9, 18, 26, 0.72);
-}
-.vsim-motion:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: 2px; }
-.vsim[data-compare="true"] .vsim-motion { top: 46px; }
-.vsim--expanded .vsim-motion { top: 10px; right: 62px; }
-.vsim--fallback .vsim-motion { display: none; }
-.vsim[data-viewer="short"] .vsim-motion { top: 6px; right: 6px; }
-@media (max-width: 480px) and (orientation: portrait) {
-  .vsim:not(.vsim--expanded) .vsim-bench .vsim-motion {
-    left: var(--vsim-stack-dx, 10px); right: auto;
-    top: calc(var(--vsim-stack-top, 44px) + var(--vsim-stack-dy, 50px)); bottom: auto;
-  }
-}
 /* guided tour: the step line heads the caption */
 .vsim-caption-guide { display: block; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.01em; opacity: 0.96; }
 
@@ -645,13 +579,60 @@
 .vsim-tag { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; text-wrap: balance; max-width: min(44%, 15em); }
 /* the Toric switch's reason when it does not apply: read with the switch, shown by its "not available" line */
 .vsim-why { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-/* a caption that would meet a button keeps its first line (ui.js fitCaption) */
-.vsim[data-caption="short"] .vsim-caption-sub, .vsim[data-caption="short"] .vsim-caption-guide { display: none; }
-/* a picture under 200 px: "Whole scene" as an icon */
-.vsim[data-whole="icon"] .vsim-whole { width: 44px; padding: 0; justify-content: center; }
-.vsim[data-whole="icon"] .vsim-whole > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* a very short picture: scene motion takes the top-left corner (the lens tag gives way there), clear of Enlarge and of tag B */
-@media (orientation: landscape), (min-width: 480.02px) {
-  .vsim[data-viewer="short"]:not(.vsim--expanded) .vsim-motion { top: 6px; left: 6px; right: auto; }
+/* a caption too tall for the picture gives up its lens line, then the tour's step line (ui.js placeLabels) */
+.vsim:is([data-caption="short"], [data-caption="line"]) .vsim-caption-sub, .vsim[data-caption="line"] .vsim-caption-guide { display: none; }
+
+/* ---------- picture toolbar (V5, 2026-12-27) ----------
+   Guided tour, scene motion, whole scene and enlarge have a toolbar of their own next to the picture; no button lies on the
+   picture. Tablets and desktops: one row above the picture, with words. Phones: icons at the reading-start side of the
+   picture, because there the height is what the picture and the controls compete for (a row would take 45 px of it). */
+.vsim-toolbar { display: flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; padding-inline: 4px; background: var(--vsim-surface); border-inline: 1px solid var(--vsim-border); }
+.vsim-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 4px 12px;
+  border: 0; border-radius: 9px; background: none; color: var(--vsim-text); font: inherit; font-size: 0.88rem; font-weight: 600; line-height: 1.2; cursor: pointer;
 }
-.vsim-whole.is-free { right: auto; bottom: auto; }
+.vsim-tool svg { flex: none; }
+.vsim-toolbar .vsim-expand { margin-inline-start: auto; }
+@media (hover: hover) { .vsim-tool:not([aria-disabled="true"]):hover { background: var(--vsim-accent-soft); } }
+.vsim-tool:focus-visible { outline: 3px solid var(--vsim-focus); outline-offset: -3px; }
+.vsim-tool[aria-disabled="true"] { cursor: default; }
+.vsim-tool[aria-disabled="true"] > * { opacity: 0.45; }
+.vsim-tour[data-status="playing"], .vsim-motion[data-status="playing"] { background: var(--vsim-accent-soft); color: var(--vsim-accent); }
+.vsim--viewer .vsim-toolbar { border: 1px solid var(--vsim-border); border-block-end: 0; border-radius: var(--vsim-radius) var(--vsim-radius) 0 0; }
+.vsim--viewer:not(.vsim--fallback) .vsim-viewport { border-start-start-radius: 0; border-start-end-radius: 0; }
+
+/* phones, upright and sideways: the toolbar is a narrow column beside the picture */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 520px) {
+  .vsim:not(.vsim--expanded):not(.vsim--fallback) .vsim-bench .vsim-stage { grid-template-columns: auto minmax(0, 1fr); }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-disclaimer { grid-column: 1 / -1; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-toolbar { display: grid; grid-template-columns: 44px; grid-auto-rows: minmax(44px, 1fr); gap: 0; padding: 0; border-inline-start: 0; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-tool { padding: 0; border-radius: 0; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-tool + .vsim-tool { border-block-start: 1px solid var(--vsim-border); }
+  .vsim-bench .vsim-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* no height for four buttons above each other (a phone held sideways, a small phone with the browser's bars): two by two */
+@media (max-width: 480px) and (max-height: 639.98px), (orientation: landscape) and (max-height: 520px) {
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-toolbar { grid-template-columns: 44px 44px; }
+  .vsim:not(.vsim--expanded) .vsim-bench .vsim-tool:nth-child(2) { border-block-start: 0; }
+}
+
+/* sideways the picture is narrower by the toolbar: it keeps the height it had (667 x 375: 152 px; 16:10 would make it 145) */
+@media (orientation: landscape) and (max-height: 520px) { .vsim:not(.vsim--expanded):not(.vsim--fallback) .vsim-bench .vsim-viewport { aspect-ratio: 3 / 2; } }
+
+/* full screen: the toolbar stays beside the picture (sideways) or above it (upright), on the black surround */
+.vsim--expanded .vsim-stage { grid-template: "tools view" minmax(0, 1fr) / auto minmax(0, 1fr); gap: 0; }
+.vsim--expanded .vsim-stage .vsim-viewport { grid-area: view; }
+.vsim--expanded .vsim-stage .vsim-toolbar { grid-area: tools; display: grid; gap: 8px; padding: 6px; background: none; border: 0; }
+.vsim--expanded .vsim-tool { width: 44px; padding: 0; color: #fff; background: rgba(255, 255, 255, 0.12); }
+.vsim--expanded .vsim-toolbar .vsim-expand { margin: 0; }
+.vsim--expanded .vsim-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vsim--expanded .vsim-tour[data-status="playing"], .vsim--expanded .vsim-motion[data-status="playing"] { background: rgba(255, 255, 255, 0.28); color: #fff; }
+@media (hover: hover) { .vsim--expanded .vsim-tool:not([aria-disabled="true"]):hover { background: rgba(255, 255, 255, 0.28); } }
+.vsim--expanded .vsim-tool:focus-visible { outline-color: #d99c6c; outline-offset: 2px; }
+.vsim--expanded .vsim-stage .vsim-disclaimer { position: relative; left: auto; right: auto; bottom: auto; grid-area: view; align-self: end; margin: 0 12px 12px; }
+@media (orientation: portrait) {
+  .vsim--expanded .vsim-stage { grid-template: "tools" auto "view" minmax(0, 1fr) "note" auto / minmax(0, 1fr); }
+  .vsim--expanded .vsim-stage .vsim-toolbar { grid-auto-flow: column; }
+  .vsim--expanded .vsim-stage .vsim-disclaimer { grid-area: note; }
+}
+@media (forced-colors: active) { .vsim-tool { border: 1px solid ButtonBorder; } .vsim-tool[aria-disabled="true"] { color: GrayText; } }

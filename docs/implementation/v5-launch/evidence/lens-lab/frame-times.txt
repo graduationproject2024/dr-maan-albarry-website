@@ -1,0 +1,4 @@
+desktop 1366x768 before {"motion":"playing","frames":1800,"median":17,"p95":18.2,"max":21.3,"over33":0,"inputMedian":29.7,"inputP95":37.9,"heapMB":[35.6,35.6,35.6]}
+desktop 1366x768 after {"motion":"playing","frames":1800,"median":17,"p95":18.4,"max":35.1,"over33":2,"inputMedian":25.2,"inputP95":31.5,"heapMB":[37.8,35.6,35.6]}
+phone 390x844 before {"motion":"playing","frames":1800,"median":1.2,"p95":2.1,"max":10.5,"over33":0,"inputMedian":18.7,"inputP95":27,"heapMB":[31.6,31.6,31.6]}
+phone 390x844 after {"motion":"playing","frames":1800,"median":1.1,"p95":2,"max":8.4,"over33":0,"inputMedian":17.5,"inputP95":27.4,"heapMB":[31.6,35.6,31.6]}

@@ -29,6 +29,7 @@ A bilingual, prerendered medical website for Dr. Maan Al Barry. Arabic (RTL) is 
 | Gallery | `gallery/` | Only photographs that pass the publication rules |
 | Research | `research/` | Publications; only verified links are shown |
 | Videos | `videos/` | YouTube library with privacy-safe thumbnails |
+| Privacy, data rights | `privacy/` · `data-rights/` | V5, not deployed yet |
 
 The site also builds `sitemap.xml`, `robots.txt`, `llms.txt`, JSON-LD (`Physician`, `MedicalBusiness`, `FAQPage`, `BreadcrumbList`) and a web manifest.
 
@@ -72,6 +73,8 @@ npm run typecheck    # TypeScript only
 | `npm run test:cpu` | All non-WebGL suites | GitHub weekly / manual (`full-regression.yml`) |
 | `npm run test:gpu` | WebGL suites (Lens Lab, cataract, surgical) | **A machine with a real GPU, before every release** |
 | `npm run test:full` | Everything | Local |
+| `npm run test:v5` | Every feature flag on, built into `dist-v5` | Local |
+| `npm run test:review` · `test:media` · `test:booking` · `test:assistant` | Node tests: review records, photo publication, booking routing, assistant | Local |
 
 GitHub runners have no GPU, so the WebGL suites cannot run there ([`tests/layers.mjs`](tests/layers.mjs)). Record each GPU run (commit, date, passed/failed) in the release docs and the PR.
 
@@ -114,6 +117,8 @@ docs/implementation/   per-phase plans, evidence and reports
 ---
 
 ## Status and open items
+
+**V5 (2026-12-28, not deployed):** four feature flags, all off. There is no `npm run deploy`; only a merge to `main` publishes. See the [V5 supplement](docs/implementation/v5-launch/V5_SUPPLEMENT.md).
 
 As of 2026-12-17 the v3 release is live. Report: [`40_FINAL_REPORT.md`](docs/implementation/premium-medical-experience-v3/40_FINAL_REPORT.md); readiness and owner items: [`39_PHASE_3_READINESS.md`](docs/implementation/premium-medical-experience-v3/39_PHASE_3_READINESS.md).
 

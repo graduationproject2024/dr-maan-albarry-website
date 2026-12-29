@@ -251,8 +251,8 @@ const audit = (page) => page.evaluate((host) => {
   const overlap = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
   const vp = rect(q('.vsim-viewport'));
   const problems = [];
-  // the picture's overlays: badges, caption and buttons stay inside the picture and apart from each other
-  const overlays = ['.vsim-tag-a', '.vsim-tag-b', '.vsim-caption', '.vsim-tour', '.vsim-motion', '.vsim-expand', '.vsim-whole'].map(q).filter(shown);
+  // the picture's overlays: badges and caption stay inside the picture and apart from each other
+  const overlays = ['.vsim-tag-a', '.vsim-tag-b', '.vsim-caption'].map(q).filter(shown);
   for (const e of overlays) {
     const b = rect(e);
     if (b.l < vp.l - 0.5 || b.r > vp.r + 0.5 || b.t < vp.t - 0.5 || b.b > vp.b + 0.5) problems.push(`outside the picture: ${name(e)}`);
@@ -260,12 +260,16 @@ const audit = (page) => page.evaluate((host) => {
   for (let i = 0; i < overlays.length; i++) for (let j = i + 1; j < overlays.length; j++) {
     if (overlap(rect(overlays[i]), rect(overlays[j])) > 1) problems.push(`overlap: ${name(overlays[i])} / ${name(overlays[j])}`);
   }
+  // V5: the four tools are all there, in their toolbar, and no button of any kind lies on the picture
+  const tools = ['.vsim-tour', '.vsim-motion', '.vsim-whole', '.vsim-expand'].map(q).filter(shown);
+  if (tools.length !== 4 || tools.some((e) => !e.closest('[role="toolbar"]'))) problems.push(`tools in the toolbar: ${tools.length}`);
+  for (const e of document.querySelectorAll(`${host} button`)) if (shown(e) && overlap(rect(e), vp) > 0) problems.push(`on the picture: ${name(e)}`);
   // badges show their whole text: nothing cut off
   for (const e of ['.vsim-tag-a', '.vsim-tag-b'].map(q).filter(shown)) {
     if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push(`clipped badge: ${name(e)}`);
   }
   // the controls: inside the screen, apart from each other, labels not cut off, at least 44 x 44 px
-  const controls = [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-bench-actions .vsim-action, ${host} .vsim-tour, ${host} .vsim-motion, ${host} .vsim-expand, ${host} .vsim-whole`)].filter(shown);
+  const controls = [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-bench-actions .vsim-action, ${host} .vsim-tool`)].filter(shown);
   for (const e of controls) {
     const b = rect(e);
     if (b.w < 44 - 0.5 || b.h < 44 - 0.5) problems.push(`under 44 px: ${name(e)} ${Math.round(b.w)}x${Math.round(b.h)}`);
@@ -278,9 +282,8 @@ const audit = (page) => page.evaluate((host) => {
       if (tb.right > b.r + 1 || tb.left < b.l - 1) problems.push(`text outside its button: ${name(e)}`);
     }
   }
-  const flat = controls.filter((e) => !e.closest('.vsim-viewport'));
-  for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) {
-    if (overlap(rect(flat[i]), rect(flat[j])) > 1) problems.push(`overlap: ${name(flat[i])} / ${name(flat[j])}`);
+  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
+    if (overlap(rect(controls[i]), rect(controls[j])) > 1) problems.push(`overlap: ${name(controls[i])} / ${name(controls[j])}`);
   }
   if (document.documentElement.scrollWidth > innerWidth) problems.push(`sideways scroll ${document.documentElement.scrollWidth - innerWidth}px`);
   return problems;
@@ -320,55 +323,216 @@ for (const [w, h] of SIZES) {
   }
 }
 
-// ---------- "Whole scene" beside the scene-motion button, through the whole guided tour ----------
-// The audit above reads the near view only. In the other steps of the tour "Whole scene" lay on top of the pause button
-// (2026-12-26): the free place beside it was worked out but never applied. Every frame is read here: the buttons never
-// touch, not even for one frame (L-3, 2026-12-27: they used to pass each other while they eased to a new place), and the
-// white frame sits on its object in every step of a glide instead of easing after it.
+// ---------- the toolbar through the whole guided tour ----------
+// The audit above reads the near view only. While the buttons lay on the picture they had to make room for each other in the
+// other steps (2026-12-26, L-3). In their toolbar (V5) they never move, touch or reach the picture. Every frame is read
+// here, and the white frame sits on its object in every step of a glide instead of easing after it.
 for (const [w, h, lang] of [[320, 640, 'en'], [390, 844, 'en'], [768, 1024, 'ar'], [844, 390, 'en'], [1366, 768, 'ar'], [1920, 1080, 'en']]) {
   test.describe(`tour buttons ${w}x${h} ${lang}`, () => {
     const mobile = w < 1024;
     test.use({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
-    test('"Whole scene" is never on the pause, tour or enlarge button, and the frame keeps to its object, from the first step of the tour to the last', async ({ page }) => {
+    test('no tool moves, touches another or reaches the picture, and the frame keeps to its object, from the first step of the tour to the last', async ({ page }) => {
       test.setTimeout(90_000);
       await openPublic(page, lang, 'light');
       const seen = await page.evaluate((host) => new Promise((done) => {
         const q = (sel) => document.querySelector(`${host} ${sel}`);
-        const run = {}, longest = {}, guides = new Set();
+        const TOOLS = ['.vsim-tour', '.vsim-motion', '.vsim-whole', '.vsim-expand'], guides = new Set(), bad = new Set();
+        const place = (b, v) => [b.left - v.left, b.top - v.top, b.width, b.height].map(Math.round).join();
+        const home = TOOLS.map((s) => place(q(s).getBoundingClientRect(), q('.vsim-viewport').getBoundingClientRect())).join('|');
         let shown = 0, trail = 0, glides = 0, last = performance.now();
         q('.vsim-tour').click();
         const frame = (now) => {
-          const gap = now - last, dt = Math.min(gap, 50); last = now; // one slow frame is not a long overlap
+          const gap = now - last; last = now;
           const target = q('.vsim-target'), view = q('.vsim-viewport');
           if (target.classList.contains('is-following') && !target.hidden) {
             glides++;
             const t = target.getBoundingClientRect(), v = view.getBoundingClientRect();
             trail = Math.max(trail, Math.abs(t.left - v.left - view.clientLeft - (parseFloat(target.style.left) / 100) * view.clientWidth), Math.abs(t.top - v.top - view.clientTop - (parseFloat(target.style.top) / 100) * view.clientHeight));
           }
-          const whole = q('.vsim-whole');
-          if (whole && !whole.hidden) {
-            shown += gap;
-            guides.add(q('.vsim-caption').textContent);
-            const a = whole.getBoundingClientRect();
-            for (const sel of ['.vsim-motion', '.vsim-tour', '.vsim-expand']) {
-              const b = q(sel).getBoundingClientRect();
-              const over = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-              run[sel] = over ? (run[sel] || 0) + dt : 0;
-              longest[sel] = Math.max(longest[sel] || 0, run[sel]);
-            }
-          }
-          if (q('.vsim-tour').dataset.status === 'done') done({ shown, trail, glides, steps: guides.size, longest }); else requestAnimationFrame(frame);
+          const boxes = TOOLS.map((s) => q(s).getBoundingClientRect()), v = view.getBoundingClientRect();
+          const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          if (boxes.map((b) => place(b, v)).join('|') !== home) bad.add('moved');
+          boxes.forEach((a, i) => { if (over(a, v)) bad.add(`${TOOLS[i]} on the picture`); for (let j = i + 1; j < boxes.length; j++) if (over(a, boxes[j])) bad.add(`${TOOLS[i]} on ${TOOLS[j]}`); });
+          if (q('.vsim-whole').getAttribute('aria-disabled') !== 'true') { shown += gap; guides.add(q('.vsim-caption').textContent); }
+          if (q('.vsim-tour').dataset.status === 'done') done({ shown, trail, glides, steps: guides.size, bad: [...bad] }); else requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
       }), H);
       expect(seen.steps, 'the steps of the tour that were read').toBeGreaterThanOrEqual(3);
-      expect(seen.shown, 'ms with "Whole scene" on screen').toBeGreaterThan(8000);
-      for (const [sel, ms] of Object.entries(seen.longest)) expect(ms, `ms on top of ${sel}`).toBe(0);
+      expect(seen.shown, 'ms with "Whole scene" available').toBeGreaterThan(8000);
+      expect(seen.bad, 'in any frame').toEqual([]);
       expect(seen.glides, 'frames read during a glide').toBeGreaterThan(20);
       expect(seen.trail, 'px between the frame and its place').toBeLessThanOrEqual(1.5);
     });
   });
 }
+
+// ---------- the picture's toolbar (V5, 2026-12-27) ----------
+const TOOLS = ['tour', 'motion', 'whole', 'expand'];
+/** Everything the visitor chose, and where the camera is: a tool or the full-screen view must not change it. */
+const chosen = (page) => page.evaluate(() => {
+  const s = window.__vsim.getState();
+  return { lens: s.lens, lensB: s.lensB, compare: s.compare, split: s.split, distanceM: s.distanceM, lighting: s.lighting, refraction: s.refraction, closeUp: s.closeUp, tour: s.tour, motion: s.motion.status };
+});
+const focusedTool = (page) => page.evaluate(() => document.activeElement.dataset.ref || null);
+
+for (const lang of ['en', 'ar']) {
+  const s = STRINGS[lang];
+  test.describe(`picture toolbar (${lang})`, () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+    test('one named toolbar with four named buttons; Tab and the arrow keys follow the reading direction; focus stays on the pressed button', async ({ page }) => {
+      await openHarness(page, `lang=${lang}`);
+      const bar = page.getByRole('toolbar', { name: s.toolbar, exact: true });
+      await expect(bar).toHaveCount(1);
+      await expect(bar.getByRole('button')).toHaveCount(4);
+      expect(await bar.getByRole('button').evaluateAll((els) => els.map((e) => e.dataset.ref))).toEqual(TOOLS);
+      for (const name of [s.tour.idle, s.motion.play, s.wholeScene, s.enlarge]) await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+      // the visible word is part of the full name (WCAG 2.5.3)
+      const words = await bar.getByRole('button').evaluateAll((els) => els.map((e) => [e.querySelector('.vsim-tool-label').textContent.toLowerCase(), (e.getAttribute('aria-label') || e.textContent.trim()).toLowerCase()]));
+      for (const [word, name] of words) expect(name).toContain(word);
+      // on screen the buttons run in reading order
+      const xs = await bar.getByRole('button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+      expect([...xs].sort((a, b) => (lang === 'ar' ? b - a : a - b))).toEqual(xs);
+      // arrows, Home, End
+      const next = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight', back = lang === 'ar' ? 'ArrowRight' : 'ArrowLeft';
+      await page.locator('.vsim-tour').focus();
+      const walk = [];
+      for (const k of [next, next, next, next, back, 'Home', 'End']) { await page.keyboard.press(k); walk.push(await focusedTool(page)); }
+      expect(walk).toEqual(['motion', 'whole', 'expand', 'tour', 'expand', 'tour', 'expand']);
+      // Tab reaches every tool, then goes on to the distances; each shows its focus
+      await page.locator('.vsim-tour').focus();
+      for (const ref of ['motion', 'whole', 'expand']) {
+        await page.keyboard.press('Tab');
+        expect(await focusedTool(page)).toBe(ref);
+        expect(await page.evaluate(() => { const c = getComputedStyle(document.activeElement); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; }), `focus visible on ${ref}`).toBe(true);
+      }
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement.dataset.group)).toBe('preset');
+      // each tool works from the keyboard and keeps the focus
+      await page.locator('.vsim-motion').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.vsim-motion')).toHaveAttribute('aria-label', s.motion.pause);
+      expect(await focusedTool(page)).toBe('motion');
+      await page.keyboard.press('Enter');
+      await page.locator('.vsim-tour').focus();
+      await page.keyboard.press('Space');
+      await expect(page.locator('.vsim-tour')).toHaveAttribute('aria-label', s.tour.playing);
+      expect(await focusedTool(page)).toBe('tour');
+      // "Whole scene" is offered once the picture has really moved in (zoom above 1), which takes drawn frames. Pausing
+      // before the first of them left it rightly unavailable and this test red (GPU run of 2026-12-28): wait for the
+      // tour to reach its first close-up, then pause, and it must stay available.
+      await expect(page.locator('.vsim-whole')).toBeEnabled({ timeout: 15_000 });
+      await page.keyboard.press('Space');
+      await expect(page.locator('.vsim-tour')).toHaveAttribute('aria-label', s.tour.paused);
+      await expect(page.locator('.vsim-whole')).toBeEnabled();
+      await page.locator('.vsim-whole').focus();
+      await page.keyboard.press('Enter');
+      expect((await S(page)).closeUp).toBe(false);
+      await expect(page.locator('.vsim-whole')).toHaveAttribute('aria-disabled', 'true');
+      expect(await focusedTool(page)).toBe('whole');
+    });
+  });
+}
+
+for (const [w, h] of [[390, 844], [360, 640], [320, 568], [667, 375], [740, 360], [844, 390], [768, 1024], [1366, 768]]) {
+  for (const lang of ['ar', 'en']) {
+    test.describe(`picture toolbar on the page ${w}x${h} ${lang}`, () => {
+      const mobile = w < 1024;
+      test.use({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+      test('outside the picture, between the fixed bars, together with the lens row, and every tool takes the tap', async ({ page }) => {
+        await openPublic(page, lang, 'light');
+        const m = await page.evaluate((host) => {
+          const q = (sel) => document.querySelector(`${host} ${sel}`), r = (e) => e.getBoundingClientRect();
+          const bar = document.getElementById('booking-bar');
+          const top = r(document.getElementById('site-header')).bottom, bottom = bar && r(bar).height ? r(bar).top : innerHeight;
+          const v = r(q('.vsim-viewport')), between = (b) => b.top >= top - 1 && b.bottom <= bottom + 1;
+          return {
+            tools: [...document.querySelectorAll(`${host} .vsim-toolbar button`)].map((e) => {
+              const b = r(e), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+              return { ref: e.dataset.ref, clear: b.right <= v.left + 0.5 || b.left >= v.right - 0.5 || b.bottom <= v.top + 0.5 || b.top >= v.bottom - 0.5, big: b.width >= 44 && b.height >= 44, between: between(b), hit: !!hit && e.contains(hit) };
+            }),
+            picture: between(v), pictureH: v.height, lens: between(r(q('.vsim-field-lens'))), presets: between(r(q('.vsim-field-presets'))), sw: document.documentElement.scrollWidth - innerWidth,
+          };
+        }, H);
+        expect(m.tools).toEqual(TOOLS.map((ref) => ({ ref, clear: true, big: true, between: true, hit: true })));
+        // 320 x 568 never had the height for the picture and every row (it scrolls, the picture stays): only the picture there
+        expect(m.picture, 'the picture between the bars').toBe(true);
+        if (h !== 568) expect({ lens: m.lens, presets: m.presets }, 'with the lens row and the distances').toEqual({ lens: true, presets: true });
+        expect(m.pictureH).toBeGreaterThanOrEqual(120);
+        expect(m.sw).toBeLessThanOrEqual(0);
+      });
+    });
+  }
+}
+
+for (const [w, h, lang] of [[390, 844, 'ar'], [844, 390, 'en'], [667, 375, 'ar'], [1280, 800, 'en'], [1366, 768, 'ar']]) {
+  test.describe(`enlarged view ${w}x${h} ${lang}`, () => {
+    const mobile = w < 1024;
+    test.use({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+    test('the toolbar comes along beside the picture, and opening and closing change nothing the visitor chose', async ({ page }) => {
+      await openHarness(page, `lang=${lang}`);
+      await page.evaluate(() => { const v = window.__vsim; v.setLens('edof-toric'); v.setLighting('night'); v.setCompare(true, 'trifocal'); v.setSplit(0.35); });
+      await page.locator('label[for$="-preset-intermediate"]').click();
+      await expect.poll(() => page.evaluate(() => window.__vsim.getState().closeUp)).toBe(true);
+      const c0 = await chosen(page);
+      expect(c0).toMatchObject({ lens: 'edof-toric', lensB: 'trifocal', compare: true, split: 0.35, lighting: 'night', closeUp: true });
+      expect(c0.distanceM).toBeCloseTo(0.65, 6);
+      const frame0 = (await S(page)).frame;
+      await page.locator('.vsim-expand').click();
+      await expect(page.locator('.vsim')).toHaveClass(/vsim--expanded/);
+      await page.waitForTimeout(400);
+      expect(await chosen(page), 'opened').toEqual(c0);
+      expect(await focusedTool(page)).toBe('expand');
+      const m = await page.evaluate(() => {
+        const r = (e) => e.getBoundingClientRect(), v = r(document.querySelector('.vsim-viewport'));
+        return [...document.querySelectorAll('.vsim-toolbar button')].map((e) => {
+          const b = r(e), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { ref: e.dataset.ref, clear: b.right <= v.left + 0.5 || b.left >= v.right - 0.5 || b.bottom <= v.top + 0.5, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, big: b.width >= 44 && b.height >= 44, hit: !!hit && e.contains(hit) };
+        });
+      });
+      expect(m).toEqual(TOOLS.map((ref) => ({ ref, clear: true, inside: true, big: true, hit: true })));
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.vsim')).not.toHaveClass(/vsim--expanded/);
+      await page.waitForTimeout(400);
+      expect(await chosen(page), 'closed').toEqual(c0);
+      expect((await S(page)).frame, 'the camera is back where it was').toEqual(frame0);
+      expect(await focusedTool(page)).toBe('expand');
+      // a paused tour keeps its step through the enlarged view and goes on from there
+      await page.evaluate(() => { window.__vsim.setCompare(false); });
+      await page.locator('.vsim-tour').click();
+      await page.evaluate(() => window.__vsim.tour('skip'));
+      await page.locator('.vsim-tour').click();
+      const t0 = (await S(page)).tour;
+      expect(t0).toMatchObject({ status: 'paused', step: 1 });
+      await page.locator('.vsim-expand').click();
+      await page.waitForTimeout(300);
+      expect((await S(page)).tour).toMatchObject({ status: 'paused', step: 1 });
+      await page.locator('.vsim-tour').click(); // new in V5: the tour can be resumed and paused in the enlarged view
+      expect((await S(page)).tour).toMatchObject({ status: 'playing', step: 1 });
+      await page.locator('.vsim-tour').click();
+      await page.locator('.vsim-expand').click();
+      await expect(page.locator('.vsim')).not.toHaveClass(/vsim--expanded/);
+      expect((await S(page)).tour).toMatchObject({ status: 'paused', step: 1 });
+    });
+  });
+}
+
+test.describe('picture toolbar: without 3D, and with reduced motion', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  test('no WebGL: the static view has no picture tools', async ({ page }) => {
+    await page.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/i.test(t) ? null : o.call(this, t, ...a); }; });
+    await page.goto(`${HARNESS}?lang=en`);
+    await expect(page.locator('.vsim--fallback')).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator('.vsim-toolbar')).toBeHidden();
+    await expect(design(page, 'multifocal')).toBeVisible(); // the choices stay
+  });
+  test('reduced motion: no transition or animation in the toolbar', async ({ page }) => {
+    await openHarness(page);
+    const d = await page.locator('.vsim-tool').evaluateAll((els) => els.flatMap((e) => { const c = getComputedStyle(e); return [...c.transitionDuration.split(','), ...c.animationDuration.split(',')].map(parseFloat); }));
+    expect(d.length).toBeGreaterThan(0);
+    expect(d.every((x) => x === 0)).toBe(true);
+  });
+});
 
 // ---------- phones: the page scrolls over the picture; only the divider takes a drag ----------
 test.describe('touch: page scroll and the comparison divider', () => {

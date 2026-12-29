@@ -17,7 +17,7 @@ added: the sitemap and the pages are the same 30 URLs as before (`TECHNICAL_FIXE
 | Field | Meaning |
 |---|---|
 | `id` | Stable key. Also `main[data-page]` and the menu's `data-section`. |
-| `type` | `home`, `profile`, `collection`, `tool`, `education` or `contact`. |
+| `type` | `home`, `profile`, `collection`, `tool`, `education`, `contact` or `legal`. |
 | `title` | `{ ar, en }`, the page's name: breadcrumb and footer label. |
 | `content` | Name of the renderer in `PAGE_CONTENT` (`main.js`). |
 | `route` | URL part below the site root, for example `lens-lab`. May differ from `id`. |

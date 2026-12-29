@@ -387,7 +387,12 @@ test.describe('vision simulator — mobile', () => {
     // phones: the viewer runs edge to edge in the card at 7:6 (was 4:3 with an 8 px bleed)
     const vp = await page.locator('.vsim-viewport').boundingBox();
     expect(vp.height / vp.width).toBeCloseTo(6 / 7, 2);
-    expect(vp.width).toBeGreaterThanOrEqual(390 - 40);
+    // V5: picture and toolbar together run edge to edge; the toolbar takes one 44 px column and its hairline, nothing more
+    const tb = await page.locator('.vsim-toolbar').boundingBox(), card = await page.locator('.vsim-bench').boundingBox();
+    expect(vp.width + tb.width, 'no gap beside the picture').toBeCloseTo(card.width, 0);
+    expect(card.width).toBeGreaterThanOrEqual(390 - 40);
+    expect(tb.width).toBeLessThanOrEqual(46);
+    expect(tb.x >= vp.x + vp.width - 0.5 || tb.x + tb.width <= vp.x + 0.5, 'the toolbar is not on the picture').toBe(true);
     expect((await sample(page)).uniqueColors).toBeGreaterThan(100);
   });
 });
@@ -733,9 +738,10 @@ for (const [w, h] of [[360, 800], [390, 844], [844, 390]]) {
       }
       expect(r.lens, 'five designs and the Toric switch (Lens Lab V4)').toHaveLength(6);
       for (const b of [...r.lens, ...r.dist, r.tour]) { expect(b.height).toBeGreaterThanOrEqual(43.5); expect(b.width).toBeGreaterThanOrEqual(43.5); }
-      // the tour button sits on the picture
+      // the tour button sits beside the picture, level with it, and never on it (V5 toolbar)
       expect(r.tour.top).toBeGreaterThanOrEqual(r.view.top - 0.5);
       expect(r.tour.bottom).toBeLessThanOrEqual(r.view.bottom + 0.5);
+      expect(r.tour.right <= r.view.left + 0.5 || r.tour.left >= r.view.right - 0.5, 'beside the picture').toBe(true);
       expect(r.view.height).toBeGreaterThan(110);
     });
   });

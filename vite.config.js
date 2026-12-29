@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import { buildJsonLd, buildLlmsTxt, SITE, PROCEDURES } from './doctor-data.js';
 import { PAGES, pathFor, ROUTE_PATTERN } from './site-routes.js';
 import { validateSections, llmsPageLines } from './section-registry.js';
+import { effectiveFlags } from './feature-flags.js';
+import { assistantLibraryCheck } from './scripts/assistant/library.mjs';
+import { RELEASED_PHOTOS } from './src/professional/released-photos.js';
+import { releasedMedia } from './scripts/media/vite-plugin.mjs';
 
 // A malformed section entry stops the build instead of shipping.
 const registryProblems = validateSections();
@@ -19,6 +23,9 @@ export const ROUTES = { ar: `${SITE_URL}/`, en: `${SITE_URL}/en/` };
 export const pageUrl = (lang, slug = null, page = null) => `${SITE_URL}/${pathFor(lang, slug, page)}`;
 export const PAGE_URLS = PAGES.map(p => ({ ...p, url: pageUrl(p.lang, p.slug, p.page) }));
 export { SITE_URL };
+// Build folder (tests with flags on use their own). scripts/prerender.mjs and `vite preview` follow it.
+export const OUT_DIR = process.env.OUT_DIR || 'dist';
+const FLAGS = effectiveFlags();
 
 // Procedure illustrations are rendered by another workstream into public/images/procedures/.
 // Only files that exist at build time are referenced, so a missing image never causes a 404;
@@ -115,15 +122,25 @@ function seoPublisher() {
 export default defineConfig({
   // Use relative base path so assets work seamlessly on GitHub Pages, custom domains, and local preview
   base: './',
-  plugins: [routePatternPublisher(), doctorDataPublisher(), seoPublisher()],
+  // the assistant's answers keep their source and review record: fails with the chat flag on, warns with it off
+  plugins: [routePatternPublisher(), doctorDataPublisher(), seoPublisher(), releasedMedia(), assistantLibraryCheck()],
   // Build-time constants for client-side routing/SEO (canonical origin, available illustrations).
   define: {
     __SITE_URL__: JSON.stringify(SITE_URL),
     __PROC_IMAGES__: JSON.stringify(PROC_IMAGES),
-    __PROC_MANIFEST__: JSON.stringify(PROC_MANIFEST)
+    __PROC_MANIFEST__: JSON.stringify(PROC_MANIFEST),
+    // MEDIA_SOURCE (unset, fixtures or restricted) supplies released photos; empty unless the newPhotos flag is on
+    __RELEASED_PHOTOS__: JSON.stringify(RELEASED_PHOTOS),
+    // feature-flags.js: a `false` branch is removed from the bundle
+    __FLAG_CHAT__: JSON.stringify(FLAGS.chat),
+    __FLAG_BOOKING__: JSON.stringify(FLAGS.directBooking),
+    __FLAG_UPDATES__: JSON.stringify(FLAGS.clinicUpdates),
+    __FLAG_PHOTOS__: JSON.stringify(FLAGS.newPhotos),
+    __BOOKING_URL__: JSON.stringify(FLAGS.urls.directBooking),
+    __UPDATES_URL__: JSON.stringify(FLAGS.urls.clinicUpdates)
   },
   build: {
-    outDir: 'dist',
+    outDir: OUT_DIR,
     assetsDir: 'assets',
     sourcemap: false,
     chunkSizeWarningLimit: 700, // the lazy 3D simulator chunk (three.js) is ~630 kB and only loads on demand

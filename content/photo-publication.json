@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "id": "photo-16",
+      "status": "held",
+      "captionId": "cap-16-v1",
+      "captionSha256": null,
+      "files": [
+        { "name": "photo-16-480.webp", "width": 0, "height": 0, "sha256": null },
+        { "name": "photo-16-960.webp", "width": 0, "height": 0, "sha256": null }
+      ],
+      "consentRef": "CR-16",
+      "facilityClearanceRef": null,
+      "privacyReviewedOn": null,
+      "releasedOn": null
+    },
+    {
+      "id": "photo-17",
+      "status": "held",
+      "captionId": "cap-17-v1",
+      "captionSha256": null,
+      "files": [
+        { "name": "photo-17-480.webp", "width": 0, "height": 0, "sha256": null },
+        { "name": "photo-17-960.webp", "width": 0, "height": 0, "sha256": null }
+      ],
+      "consentRef": "CR-17",
+      "facilityClearanceRef": null,
+      "privacyReviewedOn": null,
+      "releasedOn": null
+    }
+  ]
+}

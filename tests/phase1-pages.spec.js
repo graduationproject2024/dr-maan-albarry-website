@@ -27,7 +27,7 @@ test.describe('Section pages — with JavaScript', () => {
         const crumbs = await page.locator('main .crumbs li').allInnerTexts();
         expect(crumbs.map(t => t.trim())).toEqual(breadcrumbFor(lang, null, s.key).map(c => c.name));
         // the header marks the current page
-        if (s.key !== 'how-vision-works') await expect(page.locator(`#site-header .nav-links a[data-section="${s.key}"]`)).toHaveAttribute('aria-current', 'page');
+        if (!['how-vision-works', 'privacy', 'data-rights'].includes(s.key)) await expect(page.locator(`#site-header .nav-links a[data-section="${s.key}"]`)).toHaveAttribute('aria-current', 'page');
         // heading order: no level is skipped below the h1
         const levels = await page.$$eval('main h1, main h2, main h3, main h4', hs => hs.filter(h => h.getClientRects().length).map(h => +h.tagName[1]));
         for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1], `heading jump on ${s.key}: ${levels.join(',')}`).toBeLessThanOrEqual(1);
@@ -65,7 +65,7 @@ test.describe('Section pages — prerendered, no JavaScript', () => {
         const bc = graph.find(n => n['@type'] === 'BreadcrumbList');
         expect(bc.itemListElement.map(i => i.name)).toEqual(breadcrumbFor(lang, null, s.key).map(c => c.name));
         expect(bc.itemListElement.at(-1).item).toBe(abs(lang, s.key));
-        const type = { about: 'ProfilePage', procedures: 'CollectionPage', clinic: 'ContactPage', gallery: 'CollectionPage', research: 'CollectionPage', videos: 'CollectionPage' }[s.key] || 'MedicalWebPage';
+        const type = { about: 'ProfilePage', procedures: 'CollectionPage', clinic: 'ContactPage', gallery: 'CollectionPage', research: 'CollectionPage', videos: 'CollectionPage', privacy: 'WebPage', 'data-rights': 'WebPage' }[s.key] || 'MedicalWebPage';
         expect(graph.some(n => n['@type'] === type), `${s.key} ${type}`).toBe(true);
         if (s.key === 'clinic') {
           const clinic = graph.find(n => n['@type'] === 'MedicalClinic');
@@ -296,9 +296,10 @@ test.describe('Restored content is on its destination page (content preservation
       await ctx.close();
     });
 
-    // Owner, 2026-12-19: the phone footer must be no longer than the footer it replaced (measured at 390 px on c2a2ad1:
-    // 1162 px Arabic, 1371 px English, including the strip kept clear for the booking bar). Desktop keeps its booking group.
-    test(`footer (${lang}) at 390 px is no taller than the old one; at 1440 px the call and WhatsApp buttons are back`, async ({ page }) => {
+    // V5 (owner brief): 650-800 px on a 390 px Arabic phone at the default text size, including the strip kept clear for the
+    // booking bar. Measured 773 px Arabic and 893 px English (before: 1139 and 1278); the caps leave room for one more line
+    // where a system draws text wider. Desktop keeps its booking group.
+    test(`footer (${lang}) at 390 px stays short; at 1440 px the call and WhatsApp buttons are back`, async ({ page }) => {
       const at = lang === 'en' ? '/en/' : '/';
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(at);
@@ -306,7 +307,7 @@ test.describe('Restored content is on its destination page (content preservation
       const f = page.locator('.site-footer');
       await f.scrollIntoViewIfNeeded();
       const h = await f.evaluate(el => el.getBoundingClientRect().height);
-      expect(h).toBeLessThanOrEqual({ ar: 1162, en: 1371 }[lang]);
+      expect(h).toBeLessThanOrEqual({ ar: 800, en: 920 }[lang]);
       await expect(f.locator('.footer-act-call')).toBeHidden();
       await expect(f.locator(`.footer-contact a[href="tel:${DOCTOR.contact.clinicDirect.tel}"]`)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -316,6 +317,82 @@ test.describe('Restored content is on its destination page (content preservation
       await expect(f.locator('.footer-direct')).toBeHidden(); // shown once only: beside "Book online"
     });
   }
+
+  // V5: on phones the page links fold behind a native <details>; what a patient needs is never inside it. JavaScript is off.
+  for (const lang of ['ar', 'en']) {
+    test(`footer page links (${lang}, no JavaScript): folded on phones, opened and closed by keyboard; always shown from 640 px`, async ({ browser }) => {
+      const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      await page.goto(lang === 'en' ? '/en/' : '/');
+      const f = page.locator('.site-footer');
+      const links = f.locator('.footer-nav a');
+      const summary = f.locator('.footer-more > summary');
+      const shown = () => links.evaluateAll(xs => xs.filter(a => a.getClientRects().length).length);
+      const all = SECTION_PAGES.length + 1;
+      await expect(links).toHaveCount(all);
+      expect(await shown()).toBe(0);
+      await expect(summary).toHaveText(lang === 'en' ? 'Site pages' : 'صفحات الموقع');
+      expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      // available without opening it: booking, the clinic's number, directions, the medical disclaimer, the bottom links
+      for (const s of ['.footer-act-book', '.footer-direct a', '.footer-map', '.footer-disclaimer >> nth=0', '.footer-links']) await expect(f.locator(s), s).toBeVisible();
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      expect(await shown()).toBe(all);
+      expect(await links.evaluateAll(xs => Math.min(...xs.map(a => a.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(summary).toBeFocused();
+      await page.keyboard.press('Space');
+      expect(await shown()).toBe(0);
+      for (const width of [639, 640, 768, 1366, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await shown(), `${width}px`).toBe(width < 640 ? 0 : all);
+        await expect(summary, `${width}px`).toBeVisible({ visible: width < 640 });
+        await expect(f.locator('.footer-nav h3'), `${width}px`).toBeVisible({ visible: width >= 640 });
+      }
+      await ctx.close();
+    });
+  }
+
+  // V5: the phone footer at 150% and 200% text, and at the widths browser zoom gives a 390 px phone (260 and 195 px).
+  test('phone footer with large text or browser zoom: nothing outside the screen, clipped or overlapping', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    for (const at of ['/', '/en/']) {
+      await page.goto(at);
+      await page.evaluate(() => { document.querySelector('.footer-more').open = true; });
+      for (const [width, pct] of [...[320, 360, 390, 430].flatMap(w => [100, 150, 200].map(p => [w, p])), [260, 100], [195, 100]]) {
+        await page.setViewportSize({ width, height: 844 });
+        const r = await page.evaluate((t) => {
+          document.documentElement.style.fontSize = `${t}%`;
+          const f = document.querySelector('.site-footer');
+          const seen = [...f.querySelectorAll('a, p, span, svg, summary, strong')].filter(e => { const q = e.getBoundingClientRect(); return q.width > 1 && q.height > 1; });
+          const name = e => e.className.baseVal ?? (e.className || e.tagName);
+          const out = seen.filter(e => { const q = e.getBoundingClientRect(); return q.right > innerWidth + 1 || q.left < -1; }).map(name);
+          const clipped = seen.filter(e => getComputedStyle(e).overflow !== 'visible' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && !(e instanceof SVGElement)).map(name);
+          // the drawn lines of every text and every icon; two of them may touch (tall Arabic line boxes) but never cover each other
+          const marks = [];
+          const walk = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const b = n.parentElement.getBoundingClientRect();
+            if (!n.data.trim() || b.width <= 1 || n.parentElement.closest('.sr-only')) continue;
+            const range = document.createRange(); range.selectNodeContents(n);
+            for (const q of range.getClientRects()) if (q.width > 1) marks.push([n.parentElement, q, n.data.trim().slice(0, 20)]);
+          }
+          for (const e of f.querySelectorAll('svg')) { const q = e.getBoundingClientRect(); if (q.width > 1) marks.push([e, q, name(e)]); }
+          const over = [];
+          for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) {
+            const [a, p, x] = marks[i], [b, q, y] = marks[j];
+            if (a !== b && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > Math.min(p.height, q.height) * .4) over.push(`${x} / ${y}`);
+          }
+          return { out, clipped, over };
+        }, pct);
+        expect(r, `${at} ${width}px ${pct}%`).toEqual({ out: [], clipped: [], over: [] });
+      }
+    }
+    await ctx.close();
+  });
 
   // Large text (WCAG 1.4.4): the two-column footer once kept a fixed label column, which pushed the map link out of the page.
   test('footer with large text: no sideways scroll; at normal size a label and its value share a line', async ({ browser }) => {

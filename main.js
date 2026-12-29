@@ -20,6 +20,8 @@ import { RESEARCH, RESEARCH_CATEGORIES, researchNewestFirst, researchYears, rese
 import { publishedVideos, libraryVideos, homeVideos, YOUTUBE_CHANNEL } from './src/professional/videos.js';
 import { professionalListItems } from './src/professional/structured-data.js';
 import { galleryMarkup } from './src/gallery/markup.js';
+import { LEGAL_PAGES, LAST_UPDATED, PRIVACY_MESSAGE } from './src/site/privacy.js';
+import { bookingPage } from './src/booking/page.js'; // used only behind __FLAG_BOOKING__: dropped when off
 
 // Pick the current-language value from an { ar, en } pair.
 const L = (pair) => pair[currentLang];
@@ -136,6 +138,11 @@ const { editorialIntro, imageTextSplit, procedureGallery, educationalGuide, faqL
 const EXT = 'target="_blank" rel="noopener noreferrer"';
 const D = DOCTOR;
 const C = DOCTOR.contact;
+// Where a "book" link goes: Magrabi in a new tab, or the site's own booking page when that flag is on.
+// The footer, the mobile bar and #clinic-booking-cta do not use it (the last one stays Magrabi).
+const bookAttrs = () => __FLAG_BOOKING__ ? `href="${pathFor(currentLang)}booking/" data-nav` : `href="${C.bookingUrl}" ${EXT}`;
+/** Icon after a book link's label: an outside link, or a page of this site. */
+const bookIcon = () => (__FLAG_BOOKING__ ? 'arrow' : 'external');
 const role = id => D.professional.roles.find(r => r.id === id);
 const short = r => (currentLang === 'ar' ? (r.shortAr || r.ar) : (r.shortEn || r.en));
 const STAT = D.credibility.statistics[0] || null; // the one public career statistic (doctor-data.js)
@@ -450,7 +457,7 @@ function renderHeader() {
       <div class="header-actions">
         ${renderLangToggle()}
         ${renderThemeToggle('theme-toggle-btn')}
-        <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary btn-sm btn-header-book" data-cta="book">
+        <a ${bookAttrs()} class="btn btn-primary btn-sm btn-header-book" data-cta="book">
           <span class="btn-label">${tr('احجز موعداً', 'Book appointment')}</span>
         </a>
         <button type="button" class="icon-btn mobile-menu-btn" data-act="menu" aria-label="${tr('القائمة', 'Menu')}" aria-expanded="false" aria-controls="mobile-nav"><span class="burger" aria-hidden="true"><span></span><span></span></span></button>
@@ -467,7 +474,7 @@ function renderHeader() {
           <p class="drawer-label">${tr('الإجراءات السبعة', 'The seven procedures')}</p>
           <ul>${PROCEDURES.map((p, i) => `<li><a href="${pageHref(currentLang, p.slug)}" data-nav ${route.slug === p.slug ? 'aria-current="page"' : ''}><bdi dir="ltr" class="drawer-pl" aria-hidden="true">${plateCode(i)}</bdi><span>${L(p.name)}</span></a></li>`).join('')}</ul>
         </div>
-        <a href="${C.bookingUrl}" ${EXT} class="drawer-book" data-cta="book"><span>${tr('احجز موعد كشف أو استشارة', 'Book a consultation')}</span>${icon('external', 18)}</a>
+        <a ${bookAttrs()} class="drawer-book" data-cta="book"><span>${tr('احجز موعد كشف أو استشارة', 'Book a consultation')}</span>${icon(bookIcon(), 18)}</a>
         <div class="drawer-foot">
           <a href="${D.clinic.mapUrl}" ${EXT} class="drawer-map">${icon('pin', 18)}<span>${tr('موقع المستشفى على خرائط جوجل', 'Hospital on Google Maps')}</span></a>
           <div class="drawer-row">
@@ -518,7 +525,7 @@ function renderHero() {
           `${chief.shortAr}، و${D.professional.academicRank.ar}، يمارس طب وجراحة العيون منذ <bdi>${D.professional.experienceSince}</bdi> ويستقبل مراجعيه في ${D.clinic.name.ar}.`,
           `${chief.shortEn} and ${D.professional.academicRank.en}. In ophthalmic practice since <bdi>${D.professional.experienceSince}</bdi>, he sees patients at ${D.clinic.name.en}.`)}</p>
         <div class="hero-cta">
-          <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary btn-lg" id="hero-primary-cta" data-cta="book"><span class="btn-label">${tr('احجز موعد كشف أو استشارة', 'Book a consultation')}</span></a>
+          <a ${bookAttrs()} class="btn btn-primary btn-lg" id="hero-primary-cta" data-cta="book"><span class="btn-label">${tr('احجز موعد كشف أو استشارة', 'Book a consultation')}</span></a>
           ${quietLink(P('about'), tr('تعرّف على خبرته', 'Discover his expertise'), { id: 'hero-about-cta' })}
         </div>
       </div>
@@ -895,7 +902,8 @@ function bookingWays() {
               <p>${tr('عبر البوابة الرسمية لمستشفيات مغربي — اختر د. معن البري وموعداً مناسباً.', 'Through Magrabi’s official booking portal — choose Dr. Maan Al Barry and a suitable time.')}</p>
               <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary" id="clinic-booking-cta" data-cta="book">
                 <span class="btn-label">${tr('الحجز عبر بوابة مغربي', 'Book on the Magrabi portal')}</span>${icon('external', 18)}
-              </a>
+              </a>${__FLAG_BOOKING__ ? `
+              <a ${bookAttrs()} class="btn btn-quiet" id="clinic-direct-cta" data-cta="book"><span class="btn-label">${tr('الحجز الخاص مع د. معن', 'Private booking with Dr. Maan')}</span>${icon('arrow', 18)}</a>` : ''}
             </div>
           </li>
           <li class="way">
@@ -1068,7 +1076,7 @@ function renderAboutPage() {
             `يشغل حالياً منصب ${chief.ar}، وهو ${P_.academicRank.ar}. ومن مناصبه السابقة: ${role('sscc-president').ar}، و${role('taibah-chair').ar}.`,
             `He is currently ${chief.en}, and ${P_.academicRank.en}. Earlier roles include ${role('sscc-president').en}, and ${role('taibah-chair').en}.`)}</p>
           <div class="about-cta">
-            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً مع د. معن', 'Book with Dr. Maan')}</span></a>
+            <a ${bookAttrs()} class="btn btn-primary btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً مع د. معن', 'Book with Dr. Maan')}</span></a>
             ${quietLink(P('clinic'), tr('العيادة والتواصل', 'Clinic & contact'))}
           </div>
         </div>
@@ -1210,7 +1218,7 @@ function renderProceduresPage() {
             <p class="pc-code"><span class="proc-card-group">${tr('غير متأكد؟', 'Not sure?')}</span></p>
             <h3>${tr('ابدأ بفحص شامل', 'Start with an examination')}</h3>
             <p>${tr('لا تحتاج إلى معرفة اسم الإجراء مسبقاً. يحدد الفحص سبب المشكلة والخيارات المناسبة لعينك.', 'You do not need to know the procedure name. An examination finds the cause and the options that suit your eye.')}</p>
-            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعد فحص', 'Book an examination')}</span></a>
+            <a ${bookAttrs()} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعد فحص', 'Book an examination')}</span></a>
           </aside>` })}
         <aside class="library-note">
           ${icon('lens', 22)}
@@ -1844,7 +1852,7 @@ function renderQuestionnaireCard() {
             ${blocks.map(b => `<li class="q-result-item" data-block="${b.id}"><h4>${b.title}</h4><p>${b.text}</p></li>`).join('')}
           </ol>
           <div class="q-actions">
-            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعد الفحص', 'Book an examination')}</span></a>
+            <a ${bookAttrs()} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعد الفحص', 'Book an examination')}</span></a>
             <a href="${getWhatsAppUrl(tr('مرحباً، أجريت استبيان نمط الحياة البصري على الموقع وأرغب بالاستفسار عن حجز موعد مع د. معن البري.', 'Hello, I completed the visual lifestyle questionnaire on the website and would like to ask about an appointment with Dr. Maan Al Barry.'))}" ${EXT} class="btn btn-whatsapp" data-cta="whatsapp">${glyph('whatsapp')}<span>${tr('واتساب', 'WhatsApp')}</span></a>
             <button type="button" class="btn btn-quiet" data-act="print">${tr('اطبع الملخص', 'Print the summary')}</button>
             <button type="button" class="btn btn-quiet" data-act="q-restart">${tr('إعادة الاستبيان', 'Restart')}</button>
@@ -1987,7 +1995,7 @@ function renderClosing(key) {
     kicker: tr('مغربي المدينة المنورة · طريق المطار', 'Magrabi Madinah · Airport Road'),
     title: tr('موعدك مع د. معن البري يبدأ بخطوة', 'Your appointment with Dr. Maan starts here'),
     actions: [
-      `<a href="${C.bookingUrl}" ${EXT} class="btn btn-light btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book appointment')}</span>${icon('arrow', 18)}</a>`,
+      `<a ${bookAttrs()} class="btn btn-light btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book appointment')}</span>${icon('arrow', 18)}</a>`,
       `<a href="${getWhatsAppUrl()}" ${EXT} class="btn btn-whatsapp btn-lg" data-cta="whatsapp">${glyph('whatsapp')}<span>${tr('واتساب العيادة', 'Clinic WhatsApp')}</span></a>`,
       `<a href="${D.clinic.mapUrl}" ${EXT} class="btn btn-ghost-light btn-lg">${icon('pin', 18)}<span>${tr('موقع المستشفى', 'Hospital location')}</span></a>`
     ]
@@ -2058,7 +2066,7 @@ function renderProcedurePage(p) {
             <p class="proc-lede">${c ? c.intro : L(p.summary)}</p>
             ${reviewStatus('review-status-hero')}
             <div class="proc-cta">
-              <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary btn-lg" data-cta="book"><span class="btn-label">${tr('احجز استشارة مع د. معن', 'Book a consultation with Dr. Maan')}</span></a>
+              <a ${bookAttrs()} class="btn btn-primary btn-lg" data-cta="book"><span class="btn-label">${tr('احجز استشارة مع د. معن', 'Book a consultation with Dr. Maan')}</span></a>
               <a href="${getWhatsAppUrl()}" ${EXT} class="btn btn-whatsapp btn-lg" data-cta="whatsapp">${glyph('whatsapp')}<span>${tr('اسأل عبر واتساب', 'Ask on WhatsApp')}</span></a>
             </div>
             ${sim3d ? `<p class="proc-3d-jump"><a href="${hereHref(sim3d)}" data-nav class="link-quiet">${icon('cube', 18)}<span>${tr('شاهد شرح العملية ثلاثي الأبعاد', 'Watch the 3D walkthrough')}</span></a></p>` : ''}
@@ -2099,7 +2107,7 @@ function renderProcedurePage(p) {
       title: tr(`ناقش ${p.name.ar} مع د. معن البري`, `Discuss ${p.name.en.toLowerCase().startsWith('icl') ? p.name.en : p.name.en.charAt(0).toLowerCase() + p.name.en.slice(1)} with Dr. Maan Al Barry`),
       sub: tr('يبدأ كل قرار علاجي بفحص شامل لعينك.', 'Every treatment decision starts with a full examination of your eye.'),
       actions: [
-        `<a href="${C.bookingUrl}" ${EXT} class="btn btn-light btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book appointment')}</span>${icon('arrow', 18)}</a>`,
+        `<a ${bookAttrs()} class="btn btn-light btn-lg" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book appointment')}</span>${icon('arrow', 18)}</a>`,
         `<a href="tel:${C.clinicDirect.tel}" class="btn btn-ghost-light btn-lg" data-cta="call">${icon('phone', 18)}<span><bdi dir="ltr">${C.clinicDirect.display}</bdi></span></a>`,
         `<a href="${D.clinic.mapUrl}" ${EXT} class="btn btn-ghost-light btn-lg">${icon('pin', 18)}<span>${tr('موقع المستشفى', 'Hospital location')}</span></a>`
       ]
@@ -2115,6 +2123,9 @@ function renderProcedurePage(p) {
 //   3. the medical notices, copyright, official profiles and (for returning visitors only) the preferences reset.
 // Phones (< 640 px) keep only "Book online" in tier 1 (the sticky booking bar has call and WhatsApp); the clinic's direct
 // number is then a tel: link in the contact block (.footer-direct, hidden from 640 px where the booking group shows it).
+// Phones also fold the page links behind a native <details> (V5). The links are its siblings, not its content: CSS hides them
+// while it is closed, and from 640 px hides the disclosure instead. So every browser shows the links on wide screens, and the
+// disclosure needs no script.
 // Every value comes from doctor-data.js; every page link comes from the section registry. Pure HTML: works prerendered.
 function renderFooter() {
   const NEW_TAB = `<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>`;
@@ -2135,7 +2146,7 @@ function renderFooter() {
         <div class="footer-book" role="group" aria-labelledby="footer-book-title">
           <p class="footer-k" id="footer-book-title">${tr('احجز موعدك مع د. معن', 'Book an appointment with Dr. Maan')}</p>
           <div class="footer-actions">
-            <a href="${C.bookingUrl}" ${EXT} class="btn btn-primary footer-act-book" data-cta="book">${icon('calendar', 18)}<span class="btn-label">${tr('الحجز الإلكتروني', 'Book online')}</span>${NEW_TAB}</a>
+            <a ${bookAttrs()} class="btn btn-primary footer-act-book" data-cta="book">${icon('calendar', 18)}<span class="btn-label">${tr('الحجز الإلكتروني', 'Book online')}</span>${__FLAG_BOOKING__ ? '' : NEW_TAB}</a>
             <a href="tel:${cd.tel}" class="btn btn-quiet footer-act-call" data-cta="call" aria-label="${tr(`اتصال بعيادة د. معن ${cd.display}`, `Call Dr. Maan’s clinic ${cd.display}`)}">${icon('phone', 18)}<bdi dir="ltr">${cd.display}</bdi></a>
             <a href="${getWhatsAppUrl()}" ${EXT} class="btn btn-whatsapp footer-act-wa" data-cta="whatsapp" aria-label="${tr('واتساب عيادة د. معن (يفتح في نافذة جديدة)', 'WhatsApp Dr. Maan’s clinic (opens in a new tab)')}">${glyph('whatsapp', 18)}<span>${tr('واتساب', 'WhatsApp')}</span></a>
           </div>
@@ -2146,6 +2157,7 @@ function renderFooter() {
       <div class="footer-grid">
         <nav class="footer-col footer-nav" aria-label="${tr('صفحات الموقع', 'Site pages')}">
           <h3>${tr('صفحات الموقع', 'Site pages')}</h3>
+          <details class="footer-more"><summary>${tr('صفحات الموقع', 'Site pages')}${icon('chevron', 18)}</summary></details>
           <a href="${pageHref()}" data-nav>${tr('الرئيسية', 'Home')}</a>
           ${footerNav().map(s => `<a href="${P(s.id)}" data-nav>${L(s.title)}</a>`).join('')}
         </nav>
@@ -2156,8 +2168,8 @@ function renderFooter() {
           <p class="footer-row footer-row-tel"><span class="footer-row-k">${tr('مركز اتصال مغربي', 'Magrabi contact center')}</span>
             <span class="footer-tels"><a href="tel:${C.callCenter.tel}" data-cta="call"><bdi dir="ltr">${C.callCenter.display}</bdi></a><span aria-hidden="true">·</span><a href="tel:${C.callCenterShort.tel}" data-cta="call"><bdi dir="ltr">${C.callCenterShort.display}</bdi></a></span></p>
           <p class="footer-row"><span class="footer-row-k">${tr('مواعيد العيادة', 'Clinic hours')}</span><span>${L(D.clinic.workingHours)}</span></p>
-          <div class="footer-row"><span class="footer-row-k">${tr('الموقع', 'Location')}</span>
-            <span class="footer-place">${L(D.clinic.name)}<br>${L(D.clinic.address)}<a href="${D.clinic.mapUrl}" ${EXT} class="footer-map">${icon('pin', 18)}<span>${tr('الاتجاهات على خرائط جوجل', 'Directions on Google Maps')}</span>${icon('external', 14)}${NEW_TAB}</a></span></div>
+          <div class="footer-row footer-row-place"><span class="footer-row-k">${tr('الموقع', 'Location')}</span>
+            <span class="footer-place"><span class="footer-addr">${L(D.clinic.name)}<br>${L(D.clinic.address)}</span><a href="${D.clinic.mapUrl}" ${EXT} class="footer-map">${icon('pin', 18)}<span>${tr('الاتجاهات على خرائط جوجل', 'Directions on Google Maps')}</span>${icon('external', 14)}${NEW_TAB}</a></span></div>
         </div>
       </div>
 
@@ -2169,8 +2181,9 @@ function renderFooter() {
       <div class="footer-bottom">
         <p>© <span data-current-year>${new Date().getFullYear()}</span> ${L(D.identity.name)} — ${tr('جميع الحقوق محفوظة', 'All rights reserved')}</p>
         <p class="footer-links">
+          <span class="footer-links-set"><a href="${P('privacy')}" data-nav>${tr('الخصوصية', 'Privacy')}</a>
           <a href="${D.social.magrabiProfile}" ${EXT}>${tr('الملف الطبي في مغربي', 'Magrabi profile')}</a>
-          <a href="${D.social.taibahProfile}" ${EXT}>${tr('ملف جامعة طيبة', 'Taibah University profile')}</a>
+          <a href="${D.social.taibahProfile}" ${EXT}>${tr('ملف جامعة طيبة', 'Taibah University profile')}</a></span>
         </p>
       </div>
     </div>
@@ -2184,7 +2197,7 @@ function renderBookingBar() {
   return `
   <nav class="booking-bar" id="booking-bar" aria-label="${tr('إجراءات الحجز السريعة', 'Quick booking actions')}">
     <div class="booking-bar-inner">
-      <a href="${C.bookingUrl}" ${EXT} class="booking-action booking-action-book" data-cta="book">${icon('calendar', 20)}<span>${tr('احجز موعداً', 'Book')}</span></a>
+      <a ${bookAttrs()} class="booking-action booking-action-book" data-cta="book">${icon('calendar', 20)}<span>${tr('احجز موعداً', 'Book')}</span></a>
       <a href="tel:${call.tel}" class="booking-action booking-action-call" data-cta="call" aria-label="${tr(`اتصال بمركز اتصال مغربي ${call.display}`, `Call Magrabi contact center ${call.display}`)}">${icon('phone', 20)}<span>${tr('اتصال', 'Call')}</span></a>
       <a href="${getWhatsAppUrl()}" ${EXT} class="booking-action booking-action-whatsapp" data-cta="whatsapp" aria-label="${tr('واتساب عيادة د. معن', 'Dr. Maan’s clinic on WhatsApp')}">${glyph('whatsapp', 20)}<span>${tr('واتساب', 'WhatsApp')}</span></a>
     </div>
@@ -2279,6 +2292,7 @@ function syncPrefsReset() {
   const links = document.querySelector('.footer-links');
   if (!links) return;
   const btn = document.getElementById('prefs-reset');
+  links.parentElement.classList.toggle('has-reset', hasSavedPrefs()); // phones: the control shares the copyright line (style.css)
   if (!hasSavedPrefs()) { if (btn) btn.remove(); return; }
   if (btn) return;
   links.insertAdjacentHTML('beforeend', `<button type="button" class="footer-reset" id="prefs-reset" data-act="reset-prefs">${tr('إعادة ضبط اللغة والمظهر', 'Reset language and theme')}</button>`);
@@ -2812,7 +2826,7 @@ function renderGalleryPage() {
       after: `<p class="gal-hint">${icon('zoom', 18)}<span>${tr('اضغط على أي صورة لتكبيرها وقراءة وصفها كاملاً.', 'Select any photo to enlarge it and read its full caption.')}</span></p>`
     })}
     <section class="section gal-section" aria-label="${tr('الصور', 'Photographs')}">
-      ${noJs('.gal-desk-a, .gal-filters')}<noscript><style>.gal-item .gal-text { display: block !important; }</style></noscript>
+      ${noJs('.gal-desk-a, .gal-filters')}<noscript><style>.gal-item .gal-text { display: block !important; -webkit-line-clamp: none !important; }</style></noscript>
       <div class="container"><div id="gallery-host" class="gallery-host">${galleryMarkup({ photos, categories: GALLERY_CATEGORIES, lang: currentLang })}</div></div>
     </section>
     ${renderClosing('gallery')}`;
@@ -3009,7 +3023,52 @@ function renderVideosPage() {
     ${renderClosing('videos')}`;
 }
 
+// /privacy/ and /data-rights/ — one numbered section after another, all text visible. Content: src/site/privacy.js.
+function renderLegalPage() {
+  const page = LEGAL_PAGES[route.page];
+  const item = (b) => {
+    if (b.p) return `<p>${L(b.p)}</p>`;
+    if (b.list) return `<ul class="bullets">${b.list.map(x => `<li>${L(x)}</li>`).join('')}</ul>`;
+    if (b.stored) return `<ul class="legal-stored">${b.stored.map(s => `<li><h3>${L(s.name)} <code dir="ltr">${s.key}</code></h3><p>${L(s.why)}</p><p><strong>${tr('للمسح:', 'To clear it:')}</strong> ${L(s.clear)}</p></li>`).join('')}</ul>`;
+    if (b.links) return `<ul class="legal-links">${b.links.map(l => `<li>${quietLink(l.href, `${L(l.label)}<span class="sr-only">${tr(' (يفتح في نافذة جديدة)', ' (opens in a new tab)')}</span>`, { nav: false, ext: true })}</li>`).join('')}</ul>`;
+    if (b.page) return `<p>${quietLink(P(b.page) + b.hash, L(b.label))}</p>`;
+    return `<div class="legal-contact">
+              <p class="way-number"><bdi dir="ltr">${C.clinicDirect.display}</bdi></p>
+              <div class="way-actions">
+                <a href="tel:${C.clinicDirect.tel}" class="btn btn-quiet" data-cta="call">${icon('phone', 18)}<span>${tr('اتصال', 'Call')}</span></a>
+                <a href="${getWhatsAppUrl(L(PRIVACY_MESSAGE))}" ${EXT} class="btn btn-whatsapp" data-cta="whatsapp">${glyph('whatsapp')}<span>${tr('واتساب', 'WhatsApp')}</span></a>
+              </div>
+              <p>${tr('مواعيد العيادة:', 'Clinic hours:')} ${L(D.clinic.workingHours)}</p>
+            </div>`;
+  };
+  return `
+    ${pageHero({ kicker: L(page.kicker), title: L(page.title), lede: L(page.lede), after: `<p class="legal-date">${tr('آخر تحديث:', 'Last updated:')} <time datetime="${LAST_UPDATED.iso}">${L(LAST_UPDATED)}</time></p>` })}
+    <div class="section">
+      <div class="container edu-library legal">
+        <nav class="edu-toc" aria-label="${tr('في هذه الصفحة', 'On this page')}">
+          <p class="toc-k">${tr('في هذه الصفحة', 'On this page')}</p>
+          <ol>${page.sections.map((s, i) => `<li><a href="${hereHref(s.id)}" data-nav data-spy="${s.id}"><span class="toc-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span>${L(s.title)}</span></a></li>`).join('')}</ol>
+        </nav>
+        <div class="edu-main">
+          ${page.sections.map((s, i) => `<section class="guide" id="${s.id}" aria-labelledby="${s.id}-h">
+            <header class="guide-head"><span class="guide-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><h2 id="${s.id}-h">${L(s.title)}</h2></header>
+            <div class="guide-body">${s.body.map(item).join('')}</div>
+          </section>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+// /booking/ (flag directBooking): the static part (src/booking/page.js). The questions mount at the end of renderApp.
+function renderBookingPage() {
+  return bookingPage({
+    lang: currentLang, hero: pageHero, icon, ext: EXT, whatsapp: getWhatsAppUrl(), urgentHref: hereHref('booking-urgent'),
+    updatesUrl: __FLAG_UPDATES__ ? `${__UPDATES_URL__}/${currentLang}/` : ''
+  });
+}
+
 const PAGE_CONTENT = {
+  ...(__FLAG_BOOKING__ ? { booking: renderBookingPage } : {}),
   home: renderHome,
   about: renderAboutPage,
   procedures: renderProceduresPage,
@@ -3020,7 +3079,9 @@ const PAGE_CONTENT = {
   clinic: renderClinicPage,
   gallery: renderGalleryPage,
   research: renderResearchPage,
-  videos: renderVideosPage
+  videos: renderVideosPage,
+  privacy: renderLegalPage,
+  'data-rights': renderLegalPage
 };
 /** The current page's renderer. A published section without one stops the prerender (a page error fails the build). */
 /** An address that is not a page of this site: say so, in the reader's language, and offer the ways back. */
@@ -3033,7 +3094,7 @@ function renderNotFound() {
     title: tr('هذه الصفحة غير موجودة', 'This page does not exist'),
     lede: tr('ربما تغيّر العنوان أو كُتب بطريقة غير صحيحة. يمكنك المتابعة من أحد هذه الروابط.', 'The address may have changed or been mistyped. You can carry on from one of these links.'),
     after: `<nav class="page-hero-links not-found-links" aria-label="${tr('روابط مفيدة', 'Useful links')}">${links.map(([key, name]) => `<a href="${to(key) || './'}" data-nav class="text-link">${name}</a>`).join('')}</nav>
-          <p class="not-found-book"><a href="${C.bookingUrl}" ${EXT} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book an appointment')}</span></a></p>`,
+          <p class="not-found-book"><a ${bookAttrs()} class="btn btn-primary" data-cta="book"><span class="btn-label">${tr('احجز موعداً', 'Book an appointment')}</span></a></p>`,
   });
 }
 function pageContent() {
@@ -3153,8 +3214,15 @@ function renderApp(navigated = false) {
   lensLab.sync();
   lightJourney.sync();
   window.__siteMotion?.refresh(); // the previous page's reveals are undone; this page's are set up
+  if (__FLAG_BOOKING__) {
+    const host = document.querySelector('[data-booking-host]');
+    const opts = { lang: currentLang, whatsapp: getWhatsAppUrl() };
+    // a failed load leaves the static explanation and contacts in place
+    if (host) loadChunk('booking', () => import('./src/booking/wizard.js')).then(m => m.mount(host, opts), () => {});
+  }
 
   if (proc && !PROC) loadProcedureContent().then(() => { if (!adopt && route.slug === proc.slug) renderApp(navigated); }, () => {});
+  if (__FLAG_CHAT__) loadChunk('assistant-button', () => import('./src/assistant/trigger.js')).then((m) => m.syncAssistant(), () => {});
 }
 
 // Initialize: a prerendered page is kept and starts at once. Without one (a fallback page at a procedure URL), wait

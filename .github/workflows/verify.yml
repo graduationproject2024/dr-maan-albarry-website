@@ -40,6 +40,23 @@ jobs:
       - name: Release state and clinical review queue
         run: npm run release:check
 
+      # The gate script itself is tested: an owner report must never count as an approval, and a changed text lapses its record.
+      - name: Release gate self-tests
+        run: npm run test:review
+
+      # The website assistant: safety rules, answer library against the review records, and that the committed model
+      # comes from the committed data.
+      - name: Assistant tests
+        run: npm run test:assistant
+
+      # Photo publication control: every fail-closed case is exercised with drawn fixture images.
+      - name: Media publication self-tests
+        run: npm run test:media
+
+      # The booking eligibility rule, all eight answer combinations and the unknown and urgent cases.
+      - name: Booking routing rule tests
+        run: npm run test:booking
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
@@ -49,6 +66,10 @@ jobs:
       # unit tests of the optics model and the surgical constraints.
       - name: Build and run the gate tests
         run: npm run test:gate
+
+      # Builds again with every feature flag on (test-only addresses) into dist-v5 and runs tests-v5/.
+      - name: Tests with every feature flag on
+        run: npm run test:v5
 
       - name: Test summary
         if: always()
