@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "id": "photo-91",
+      "status": "released",
+      "captionId": "cap-fixture-91",
+      "captionSha256": "2208700c8e62b6055ff190b5a89c1576db1f86a3d1c6c2080f70796830575ff8",
+      "files": [
+        {
+          "name": "fixture-photo-91-480.webp",
+          "width": 480,
+          "height": 360,
+          "sha256": "66bf23f2a3833b03182c3971161236a83ec7df1dcf10a869e6048c26548f9a5b"
+        },
+        {
+          "name": "fixture-photo-91-960.webp",
+          "width": 960,
+          "height": 720,
+          "sha256": "60721040ee2d1f403b5d0a93e29513db501e0480d07f6a731854bbb207ee861d"
+        }
+      ],
+      "consentRef": "FIXTURE-CR-91",
+      "facilityClearanceRef": "FIXTURE-FC-91",
+      "privacyReviewedOn": "2000-01-01",
+      "releasedOn": "2000-01-01"
+    },
+    {
+      "id": "photo-92",
+      "status": "released",
+      "captionId": "cap-fixture-92",
+      "captionSha256": "bfc16546889fc45bc947ec06555ee1a64d8026250917554675da9b79a1082c2b",
+      "files": [
+        {
+          "name": "fixture-photo-92-480.webp",
+          "width": 480,
+          "height": 360,
+          "sha256": "faea49284b3ed4eb551c2816e6cbf52cfda63386b79be6e66e75ca1735e6ea63"
+        },
+        {
+          "name": "fixture-photo-92-960.webp",
+          "width": 960,
+          "height": 720,
+          "sha256": "08c29e314a2b320e35e079fe2f36b94456eeeb0afefb59ddf7bdeda775f99140"
+        }
+      ],
+      "consentRef": "FIXTURE-CR-92",
+      "facilityClearanceRef": "FIXTURE-FC-92",
+      "privacyReviewedOn": "2000-01-01",
+      "releasedOn": "2000-01-01"
+    }
+  ]
+}

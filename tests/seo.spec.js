@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { DOCTOR, FAQ, PROCEDURES } from '../doctor-data.js';
 import { PAGES, SECTION_PAGES } from '../site-routes.js';
+import { EXPECTED_PAGES } from './expected-pages.js';
 
 test.describe('SEO — prerendered routes', () => {
   for (const [route, lang, dir] of [['/', 'ar', 'rtl'], ['/en/', 'en', 'ltr']]) {
@@ -51,13 +52,13 @@ test.describe('SEO — prerendered routes', () => {
     expect(enHtml).toContain(`<link rel="canonical" href="${alts.en}">`);
     const sitemap = await (await request.get('/sitemap.xml')).text();
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-    // 36 real pages: per language the home, 10 section pages (the 7 of Phase 1, and the photo gallery, research and video
-    // library added 2026-11-30) and the 7 procedure pages (site-routes.js PAGES); every one must exist, see the loop below.
+    // 40 real pages: per language the home, 12 section pages (the 7 of Phase 1, the photo gallery, research and video
+    // library added 2026-11-30, privacy and data rights added in V5) and the 7 procedure pages (site-routes.js PAGES); every one must exist, see the loop below.
     expect(locs).toEqual(expect.arrayContaining([alts.ar, alts.en]));
     expect(locs[0]).toBe(alts.ar);
     expect(locs).toHaveLength(PAGES.length);
-    expect(PAGES.length).toBe(36);
-    expect(new Set(locs).size).toBe(36);
+    expect(PAGES.length).toBe(EXPECTED_PAGES);
+    expect(new Set(locs).size).toBe(EXPECTED_PAGES);
     for (const s of SECTION_PAGES) {
       expect(locs).toContain(new URL(`${s.key}/`, alts.ar).href);
       expect(locs).toContain(new URL(`en/${s.key}/`, alts.ar).href);

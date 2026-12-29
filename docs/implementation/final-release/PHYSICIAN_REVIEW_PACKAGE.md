@@ -30,3 +30,8 @@ Optics files `src/vision-sim/optics/**` have 0 changed lines in this release.
 | C. Content facts (card #32) | EDOF year, dropless surgery citation, 25,000+ operations, association name, "first in Madinah / KSA" evidence, dry-eye guidance text | Open |
 
 Not reviewed here: whether any earlier item was answered after doc 14 was last edited. Check doc 14 and `release-status.json` for the latest record.
+
+## V5 additions
+
+V5 questions (Lens Lab sentence, research topics, booking wording, assistant texts) are in
+[PHYSICIAN_QUESTIONS_V5.md](../v5-launch/PHYSICIAN_QUESTIONS_V5.md). All are Open. Nothing there is approved.

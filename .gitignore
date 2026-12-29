@@ -9,7 +9,10 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-v5
 dist-ssr
+# checkout of the private photo repository (deployment only)
+.released-media/
 *.local
 
 # Editor directories and files
@@ -23,6 +26,7 @@ dist-ssr
 *.sln
 *.sw?
 test-results/
+test-results-v5/
 playwright-report/
 
 # Local tooling

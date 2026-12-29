@@ -1,0 +1,792 @@
+{
+ "recordedAt": "2026-12-28T13:41:48.998Z",
+ "build": "every feature flag on, vite preview on localhost",
+ "proof": {
+  "ar": {
+   "page": "/about/",
+   "requestsBeforeOffline": [
+    {
+     "path": "/about/",
+     "type": "document",
+     "afterTap": false,
+     "bytes": 244034,
+     "gzipBytes": 45012
+    },
+    {
+     "path": "/fonts/noto-naskh-arabic-600.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 56648,
+     "gzipBytes": 56450
+    },
+    {
+     "path": "/fonts/plex-arabic-400.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 42848,
+     "gzipBytes": 42875
+    },
+    {
+     "path": "/fonts/plex-arabic-600.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 45688,
+     "gzipBytes": 45721
+    },
+    {
+     "path": "/assets/index-BNUsIT5I.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 244881,
+     "gzipBytes": 71448
+    },
+    {
+     "path": "/assets/modulepreload-polyfill-P2Xu9kJm.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 670,
+     "gzipBytes": 389
+    },
+    {
+     "path": "/assets/markup-53aJjHEM.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 9645,
+     "gzipBytes": 3676
+    },
+    {
+     "path": "/assets/clinical-profile-mg8z7uOt.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 52315,
+     "gzipBytes": 13811
+    },
+    {
+     "path": "/assets/rolldown-runtime-DK3Fl9T5.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 158,
+     "gzipBytes": 154
+    },
+    {
+     "path": "/assets/content-zKJJ4CbV.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 59809,
+     "gzipBytes": 20366
+    },
+    {
+     "path": "/assets/videos-Bcdsedgb.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 23774,
+     "gzipBytes": 8209
+    },
+    {
+     "path": "/assets/chunk-recovery-BFtdpreV.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 2856,
+     "gzipBytes": 1319
+    },
+    {
+     "path": "/assets/preload-helper-CRzLMJPS.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 1534,
+     "gzipBytes": 798
+    },
+    {
+     "path": "/assets/research-jyiku5JC.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 13119,
+     "gzipBytes": 5537
+    },
+    {
+     "path": "/assets/page-CxjrCdoX.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 4085,
+     "gzipBytes": 1757
+    },
+    {
+     "path": "/images/dr-maan-redsea.jpg",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 111318,
+     "gzipBytes": 111128
+    },
+    {
+     "path": "/fonts/plex-sans-400.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 22588,
+     "gzipBytes": 22598
+    },
+    {
+     "path": "/fonts/newsreader-italic.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 22540,
+     "gzipBytes": 22517
+    },
+    {
+     "path": "/fonts/newsreader-roman.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 34804,
+     "gzipBytes": 34697
+    },
+    {
+     "path": "/fonts/plex-sans-600.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 24252,
+     "gzipBytes": 24236
+    },
+    {
+     "path": "/assets/trigger-CCZfRLcT.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 1260,
+     "gzipBytes": 797
+    },
+    {
+     "path": "/assets/trigger-DWRtjJXy.css",
+     "type": "stylesheet",
+     "afterTap": false,
+     "bytes": 656,
+     "gzipBytes": 401
+    },
+    {
+     "path": "/images/procedures/atlas/cataract-surgery-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 29044,
+     "gzipBytes": 28913
+    },
+    {
+     "path": "/images/procedures/atlas/keratoconus-cxl-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 49156,
+     "gzipBytes": 49038
+    },
+    {
+     "path": "/images/procedures/atlas/laser-vision-correction-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 21776,
+     "gzipBytes": 21627
+    },
+    {
+     "path": "/assets/motion-CP8958qb.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 73828,
+     "gzipBytes": 28693
+    },
+    {
+     "path": "/assets/lenis-D8KRuS-9.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 18643,
+     "gzipBytes": 5368
+    },
+    {
+     "path": "/assets/panel-Cmwu3m8L.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 137523,
+     "gzipBytes": 49029
+    },
+    {
+     "path": "/assets/keep-focus-CYTQFPuW.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 478,
+     "gzipBytes": 342
+    },
+    {
+     "path": "/assets/content-C81MY1Mt.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 58230,
+     "gzipBytes": 18438
+    },
+    {
+     "path": "/assets/content-L-zNAJyM.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 36485,
+     "gzipBytes": 11369
+    },
+    {
+     "path": "/assets/panel-DrCkILTp.css",
+     "type": "stylesheet",
+     "afterTap": true,
+     "bytes": 3161,
+     "gzipBytes": 1050
+    },
+    {
+     "path": "/assets/worker-Bf6X-qKP.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 159297,
+     "gzipBytes": 102987
+    }
+   ],
+   "counts": {
+    "beforeTap": 27,
+    "afterTap": 6,
+    "whileOffline": 0,
+    "webSockets": 0,
+    "questionsAnsweredOffline": 20
+   },
+   "loadedAfterTap": {
+    "files": 6,
+    "bytes": 395174,
+    "gzipBytes": 183215
+   },
+   "storageAndUrlBefore": {
+    "localStorage": {},
+    "sessionStorage": {},
+    "documentCookie": "",
+    "url": "http://localhost:4711/about/",
+    "cookies": []
+   },
+   "storageAndUrlAfter": {
+    "localStorage": {},
+    "sessionStorage": {},
+    "documentCookie": "",
+    "url": "http://localhost:4711/about/",
+    "cookies": []
+   },
+   "identical": true,
+   "offlineAnswers": [
+    {
+     "lang": "ar",
+     "question": "مواعيد العيادة",
+     "shown": "suggest",
+     "ms": 52
+    },
+    {
+     "lang": "ar",
+     "question": "وين العيادة",
+     "shown": "suggest",
+     "ms": 5
+    },
+    {
+     "lang": "ar",
+     "question": "ابغى احجز موعد",
+     "shown": "booking-how",
+     "ms": 21
+    },
+    {
+     "lang": "ar",
+     "question": "وش انواع العدسات",
+     "shown": "lens-types",
+     "ms": 9
+    },
+    {
+     "lang": "ar",
+     "question": "كيف التعافي بعد الليزك",
+     "shown": "laser-recovery",
+     "ms": 5
+    },
+    {
+     "lang": "ar",
+     "question": "ما هي القرنية المخروطية",
+     "shown": "keratoconus",
+     "ms": 8
+    },
+    {
+     "lang": "ar",
+     "question": "القرنية",
+     "shown": "suggest",
+     "ms": 3
+    },
+    {
+     "lang": "ar",
+     "question": "كم سعر العملية",
+     "shown": "price",
+     "ms": 3
+    },
+    {
+     "lang": "ar",
+     "question": "فقدت النظر فجأة",
+     "shown": "asst-urgent-reply",
+     "ms": 3
+    },
+    {
+     "lang": "ar",
+     "question": "كيف الطقس اليوم",
+     "shown": "urgent-first",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "clinic hours",
+     "shown": "suggest",
+     "ms": 20
+    },
+    {
+     "lang": "en",
+     "question": "where is the clinic",
+     "shown": "clinic-location",
+     "ms": 12
+    },
+    {
+     "lang": "en",
+     "question": "how do i book",
+     "shown": "booking-how",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "what is a cataract",
+     "shown": "cataract-what",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "lasik recovery",
+     "shown": "suggest",
+     "ms": 3
+    },
+    {
+     "lang": "en",
+     "question": "who is dr maan",
+     "shown": "doctor-profile",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "cornea",
+     "shown": "suggest",
+     "ms": 3
+    },
+    {
+     "lang": "en",
+     "question": "do i have glaucoma",
+     "shown": "diagnosis",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "bleach splashed in my eye",
+     "shown": "asst-urgent-reply",
+     "ms": 2
+    },
+    {
+     "lang": "en",
+     "question": "tell me a joke",
+     "shown": "medical",
+     "ms": 7
+    }
+   ]
+  },
+  "en": {
+   "page": "/en/about/",
+   "requestsBeforeOffline": [
+    {
+     "path": "/en/about/",
+     "type": "document",
+     "afterTap": false,
+     "bytes": 233109,
+     "gzipBytes": 43594
+    },
+    {
+     "path": "/fonts/newsreader-roman.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 34804,
+     "gzipBytes": 34697
+    },
+    {
+     "path": "/fonts/plex-sans-400.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 22588,
+     "gzipBytes": 22598
+    },
+    {
+     "path": "/assets/index-BNUsIT5I.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 244881,
+     "gzipBytes": 71448
+    },
+    {
+     "path": "/assets/modulepreload-polyfill-P2Xu9kJm.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 670,
+     "gzipBytes": 389
+    },
+    {
+     "path": "/assets/markup-53aJjHEM.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 9645,
+     "gzipBytes": 3676
+    },
+    {
+     "path": "/assets/clinical-profile-mg8z7uOt.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 52315,
+     "gzipBytes": 13811
+    },
+    {
+     "path": "/assets/rolldown-runtime-DK3Fl9T5.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 158,
+     "gzipBytes": 154
+    },
+    {
+     "path": "/assets/content-zKJJ4CbV.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 59809,
+     "gzipBytes": 20366
+    },
+    {
+     "path": "/assets/videos-Bcdsedgb.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 23774,
+     "gzipBytes": 8209
+    },
+    {
+     "path": "/assets/chunk-recovery-BFtdpreV.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 2856,
+     "gzipBytes": 1319
+    },
+    {
+     "path": "/assets/preload-helper-CRzLMJPS.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 1534,
+     "gzipBytes": 798
+    },
+    {
+     "path": "/assets/research-jyiku5JC.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 13119,
+     "gzipBytes": 5537
+    },
+    {
+     "path": "/assets/page-CxjrCdoX.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 4085,
+     "gzipBytes": 1757
+    },
+    {
+     "path": "/images/dr-maan-redsea.jpg",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 111318,
+     "gzipBytes": 111128
+    },
+    {
+     "path": "/fonts/plex-sans-600.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 24252,
+     "gzipBytes": 24236
+    },
+    {
+     "path": "/fonts/plex-arabic-400.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 42848,
+     "gzipBytes": 42875
+    },
+    {
+     "path": "/fonts/newsreader-italic.woff2",
+     "type": "font",
+     "afterTap": false,
+     "bytes": 22540,
+     "gzipBytes": 22517
+    },
+    {
+     "path": "/images/procedures/atlas/cataract-surgery-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 29044,
+     "gzipBytes": 28913
+    },
+    {
+     "path": "/images/procedures/atlas/keratoconus-cxl-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 49156,
+     "gzipBytes": 49038
+    },
+    {
+     "path": "/images/procedures/atlas/laser-vision-correction-l1-card-alpha-480.webp",
+     "type": "image",
+     "afterTap": false,
+     "bytes": 21776,
+     "gzipBytes": 21627
+    },
+    {
+     "path": "/assets/trigger-CCZfRLcT.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 1260,
+     "gzipBytes": 797
+    },
+    {
+     "path": "/assets/trigger-DWRtjJXy.css",
+     "type": "stylesheet",
+     "afterTap": false,
+     "bytes": 656,
+     "gzipBytes": 401
+    },
+    {
+     "path": "/assets/motion-CP8958qb.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 73828,
+     "gzipBytes": 28693
+    },
+    {
+     "path": "/assets/lenis-D8KRuS-9.js",
+     "type": "script",
+     "afterTap": false,
+     "bytes": 18643,
+     "gzipBytes": 5368
+    },
+    {
+     "path": "/assets/panel-Cmwu3m8L.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 137523,
+     "gzipBytes": 49029
+    },
+    {
+     "path": "/assets/keep-focus-CYTQFPuW.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 478,
+     "gzipBytes": 342
+    },
+    {
+     "path": "/assets/content-C81MY1Mt.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 58230,
+     "gzipBytes": 18438
+    },
+    {
+     "path": "/assets/content-L-zNAJyM.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 36485,
+     "gzipBytes": 11369
+    },
+    {
+     "path": "/assets/panel-DrCkILTp.css",
+     "type": "stylesheet",
+     "afterTap": true,
+     "bytes": 3161,
+     "gzipBytes": 1050
+    },
+    {
+     "path": "/assets/worker-Bf6X-qKP.js",
+     "type": "script",
+     "afterTap": true,
+     "bytes": 159297,
+     "gzipBytes": 102987
+    }
+   ],
+   "counts": {
+    "beforeTap": 25,
+    "afterTap": 6,
+    "whileOffline": 0,
+    "webSockets": 0,
+    "questionsAnsweredOffline": 20
+   },
+   "loadedAfterTap": {
+    "files": 6,
+    "bytes": 395174,
+    "gzipBytes": 183215
+   },
+   "storageAndUrlBefore": {
+    "localStorage": {},
+    "sessionStorage": {},
+    "documentCookie": "",
+    "url": "http://localhost:4711/en/about/",
+    "cookies": []
+   },
+   "storageAndUrlAfter": {
+    "localStorage": {},
+    "sessionStorage": {},
+    "documentCookie": "",
+    "url": "http://localhost:4711/en/about/",
+    "cookies": []
+   },
+   "identical": true,
+   "offlineAnswers": [
+    {
+     "lang": "ar",
+     "question": "مواعيد العيادة",
+     "shown": "suggest",
+     "ms": 88
+    },
+    {
+     "lang": "ar",
+     "question": "وين العيادة",
+     "shown": "suggest",
+     "ms": 8
+    },
+    {
+     "lang": "ar",
+     "question": "ابغى احجز موعد",
+     "shown": "booking-how",
+     "ms": 32
+    },
+    {
+     "lang": "ar",
+     "question": "وش انواع العدسات",
+     "shown": "lens-types",
+     "ms": 14
+    },
+    {
+     "lang": "ar",
+     "question": "كيف التعافي بعد الليزك",
+     "shown": "laser-recovery",
+     "ms": 9
+    },
+    {
+     "lang": "ar",
+     "question": "ما هي القرنية المخروطية",
+     "shown": "keratoconus",
+     "ms": 13
+    },
+    {
+     "lang": "ar",
+     "question": "القرنية",
+     "shown": "suggest",
+     "ms": 4
+    },
+    {
+     "lang": "ar",
+     "question": "كم سعر العملية",
+     "shown": "price",
+     "ms": 4
+    },
+    {
+     "lang": "ar",
+     "question": "فقدت النظر فجأة",
+     "shown": "asst-urgent-reply",
+     "ms": 4
+    },
+    {
+     "lang": "ar",
+     "question": "كيف الطقس اليوم",
+     "shown": "urgent-first",
+     "ms": 6
+    },
+    {
+     "lang": "en",
+     "question": "clinic hours",
+     "shown": "suggest",
+     "ms": 36
+    },
+    {
+     "lang": "en",
+     "question": "where is the clinic",
+     "shown": "clinic-location",
+     "ms": 15
+    },
+    {
+     "lang": "en",
+     "question": "how do i book",
+     "shown": "booking-how",
+     "ms": 7
+    },
+    {
+     "lang": "en",
+     "question": "what is a cataract",
+     "shown": "cataract-what",
+     "ms": 5
+    },
+    {
+     "lang": "en",
+     "question": "lasik recovery",
+     "shown": "suggest",
+     "ms": 5
+    },
+    {
+     "lang": "en",
+     "question": "who is dr maan",
+     "shown": "doctor-profile",
+     "ms": 5
+    },
+    {
+     "lang": "en",
+     "question": "cornea",
+     "shown": "suggest",
+     "ms": 4
+    },
+    {
+     "lang": "en",
+     "question": "do i have glaucoma",
+     "shown": "diagnosis",
+     "ms": 6
+    },
+    {
+     "lang": "en",
+     "question": "bleach splashed in my eye",
+     "shown": "asst-urgent-reply",
+     "ms": 2
+    },
+    {
+     "lang": "en",
+     "question": "tell me a joke",
+     "shown": "medical",
+     "ms": 9
+    }
+   ]
+  }
+ },
+ "timingMs": {
+  "cpuThrottle": 4,
+  "workerThreadSlowdownMeasured": 0.91,
+  "machine": "12 threads, win32, shared with other builds while measuring",
+  "network": "localhost: download time is not included",
+  "tapToPanelReady": {
+   "n": 7,
+   "median": 439,
+   "p95": 519,
+   "max": 519
+  },
+  "tapToFirstAnswer": {
+   "n": 7,
+   "median": 920,
+   "p95": 1252,
+   "max": 1252
+  },
+  "firstSubmitToAnswer": {
+   "n": 7,
+   "median": 491,
+   "p95": 733,
+   "max": 733
+  },
+  "submitToAnswer": {
+   "n": 42,
+   "median": 49,
+   "p95": 66,
+   "max": 90
+  }
+ }
+}

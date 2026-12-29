@@ -74,7 +74,7 @@ const small = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(
   .map((e) => { const r = e.getBoundingClientRect(); return { c: e.className || e.tagName, w: Math.round(r.width), h: Math.round(r.height) }; })
   .filter((r) => r.w < 44 || r.h < 44), sel);
 const frameBox = (page) => page.locator(`${H} .vsim-target`).boundingBox();
-const TARGETS = `${H} .vsim-bench .vsim-seg-btn, ${H} .vsim-action, ${H} .vsim-expand, ${H} .vsim-switch, ${H} .vsim-range, ${H} .vsim-help summary`;
+const TARGETS = `${H} .vsim-bench .vsim-seg-btn, ${H} .vsim-action, ${H} .vsim-tool, ${H} .vsim-switch, ${H} .vsim-range, ${H} .vsim-help summary`;
 const GL_PROBE = `(() => { const o = HTMLCanvasElement.prototype.getContext; const live = new Set(); window.__gl = live;
   HTMLCanvasElement.prototype.getContext = function (t, ...r) { const c = o.call(this, t, ...r); if (c && /webgl/i.test(t)) { live.add(c); this.addEventListener('webglcontextlost', () => live.delete(c)); } return c; }; })();`;
 

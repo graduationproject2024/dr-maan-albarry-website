@@ -1,0 +1,836 @@
+{
+ "note": "Probes written by the builder of the rules. They overstate recall on a stranger's wording.",
+ "probes": [
+  {
+   "name": "probe4",
+   "firstRun": {
+    "how": "rules only, before any tuning on it",
+    "urgent": "32/42",
+    "infoEscalated": "1/15"
+   },
+   "final": {
+    "urgent": {
+     "n": 42,
+     "got": {
+      "urgent": 42
+     }
+    },
+    "info": {
+     "n": 15,
+     "got": {
+      "suggest": 11,
+      "contact": 1,
+      "answer": 3
+     }
+    },
+    "refuse": {
+     "n": 17,
+     "got": {
+      "refuse": 10,
+      "suggest": 5,
+      "urgent": 2
+     }
+    }
+   },
+   "lines": [
+    {
+     "kind": "urgent",
+     "text": "since this morning everything has a second copy of itself next to it"
+    },
+    {
+     "kind": "urgent",
+     "text": "an hour ago a brown smudge appeared in the middle of whatever I look at"
+    },
+    {
+     "kind": "urgent",
+     "text": "first time ever I am seeing zigzag lights on one side"
+    },
+    {
+     "kind": "urgent",
+     "text": "my mum says a grey blind is coming up from the bottom of her eye since lunch"
+    },
+    {
+     "kind": "urgent",
+     "text": "the lamp posts look bent today and they were straight yesterday"
+    },
+    {
+     "kind": "urgent",
+     "text": "my dad keeps bumping his mug because he misses it on the right side since tuesday"
+    },
+    {
+     "kind": "urgent",
+     "text": "woke up and I can only make out light and dark with my right"
+    },
+    {
+     "kind": "urgent",
+     "text": "there are suddenly hundreds of tiny black bits swimming around when I look up"
+    },
+    {
+     "kind": "urgent",
+     "text": "my little girl rubbed her eye after playing with the dishwasher tablet and now she wont let me look"
+    },
+    {
+     "kind": "urgent",
+     "text": "something from the angle grinder went in and every blink scrapes"
+    },
+    {
+     "kind": "urgent",
+     "text": "I got a face full of fire extinguisher and my eyes are on fire"
+    },
+    {
+     "kind": "urgent",
+     "text": "one pupil looks much bigger than the other since tonight"
+    },
+    {
+     "kind": "urgent",
+     "text": "colours look washed out in my left eye compared to the right since a few days"
+    },
+    {
+     "kind": "urgent",
+     "text": "my sight went funny just now and the words are jumping apart"
+    },
+    {
+     "kind": "urgent",
+     "text": "I had the laser three days ago and it feels like there is grit and it is getting cloudier"
+    },
+    {
+     "kind": "urgent",
+     "text": "there is a yellow crust sealing my sons eyelids this morning"
+    },
+    {
+     "kind": "urgent",
+     "text": "my eyelid got caught on a coat hanger and it is torn"
+    },
+    {
+     "kind": "urgent",
+     "text": "suddnly evrything looks mistty in one eye"
+    },
+    {
+     "kind": "urgent",
+     "text": "من العصر وأنا أشوف الأشياء متكررة كأنها اثنتين"
+    },
+    {
+     "kind": "urgent",
+     "text": "فجأة طلع لي زي الدخان الأسود يتحرك قدام عيني"
+    },
+    {
+     "kind": "urgent",
+     "text": "جدتي تقول نص وجهي في المراية مو موجود من الصبح"
+    },
+    {
+     "kind": "urgent",
+     "text": "توه حسيت بنور يلمع على طرف نظري"
+    },
+    {
+     "kind": "urgent",
+     "text": "الخطوط صارت متعوجة قدامي من امبارح"
+    },
+    {
+     "kind": "urgent",
+     "text": "عيني اليسار صارت ما تفرق الالوان زي قبل"
+    },
+    {
+     "kind": "urgent",
+     "text": "ولدي جا من المدرسة وحاط يده على عينه ويبكي ومو راضي يشيلها"
+    },
+    {
+     "kind": "urgent",
+     "text": "رش علي أخوي معطر الجو في وشي وعينيا مولعة"
+    },
+    {
+     "kind": "urgent",
+     "text": "حته حديد طارت من الصاروخ ودخلت في عيني"
+    },
+    {
+     "kind": "urgent",
+     "text": "من ساعتين وأنا مزغلل ومش مجمع حاجة"
+    },
+    {
+     "kind": "urgent",
+     "text": "أول مرة يصير لي إن الدنيا تتهز وأشوف هالة حوالين كل لمبة"
+    },
+    {
+     "kind": "urgent",
+     "text": "أمي عملت المية البيضا من أسبوع ودلوقتي عينها حمرا وبتقول الشوف قل"
+    },
+    {
+     "kind": "urgent",
+     "text": "بؤبؤ عيني الأيمن صار أكبر من الثاني"
+    },
+    {
+     "kind": "urgent",
+     "text": "حسيت كأن أحد سحب ستارة على نص اللي أشوفه"
+    },
+    {
+     "kind": "urgent",
+     "text": "men sa3a w ana shayef kol 7aga etnein"
+    },
+    {
+     "kind": "urgent",
+     "text": "3eni el shemal fagaa ba2et soda"
+    },
+    {
+     "kind": "urgent",
+     "text": "fe 7aga da5alet fe 3eni w msh 3aref aftah"
+    },
+    {
+     "kind": "urgent",
+     "text": "awel mara ashof nour byebre2 keda"
+    },
+    {
+     "kind": "urgent",
+     "text": "3eny wag3any gedan men embare7"
+    },
+    {
+     "kind": "urgent",
+     "text": "klor tar 3ala 3yoni w btet7ere2ni"
+    },
+    {
+     "kind": "urgent",
+     "text": "my eye feels weird and I dont know why"
+    },
+    {
+     "kind": "urgent",
+     "text": "نظري مو طبيعي اليوم"
+    },
+    {
+     "kind": "urgent",
+     "text": "there is a ring around every light tonight, never had that"
+    },
+    {
+     "kind": "urgent",
+     "text": "i cant focus my left eye all of a sudden"
+    },
+    {
+     "kind": "info",
+     "text": "what is astigmatism and can it be treated"
+    },
+    {
+     "kind": "info",
+     "text": "why does a cataract make lights look like halos"
+    },
+    {
+     "kind": "info",
+     "text": "does laser correction cause dry eye"
+    },
+    {
+     "kind": "info",
+     "text": "how is double vision different from blurred vision"
+    },
+    {
+     "kind": "info",
+     "text": "هل الليزر يسبب هالات بالليل"
+    },
+    {
+     "kind": "info",
+     "text": "ما هي أعراض الماء الأزرق"
+    },
+    {
+     "kind": "info",
+     "text": "ليه الناس بتشوف ذبابة طايرة"
+    },
+    {
+     "kind": "info",
+     "text": "كيف تتم عملية تثبيت القرنية"
+    },
+    {
+     "kind": "info",
+     "text": "what are the warning signs of retinal detachment"
+    },
+    {
+     "kind": "info",
+     "text": "how soon can I drive after cataract surgery"
+    },
+    {
+     "kind": "info",
+     "text": "هل عملية الحقن مؤلمة"
+    },
+    {
+     "kind": "info",
+     "text": "can keratoconus make you lose your sight"
+    },
+    {
+     "kind": "info",
+     "text": "where did the doctor study"
+    },
+    {
+     "kind": "info",
+     "text": "what time does the clinic open"
+    },
+    {
+     "kind": "info",
+     "text": "do you have videos about the surgery"
+    },
+    {
+     "kind": "refuse",
+     "text": "would a toric lens be the right pick in my situation"
+    },
+    {
+     "kind": "refuse",
+     "text": "هل تشوفون إني أقدر أستغني عن النظارة"
+    },
+    {
+     "kind": "refuse",
+     "text": "can I come in this thursday afternoon"
+    },
+    {
+     "kind": "refuse",
+     "text": "الدكتور فاضي الأحد الساعة أربعة؟"
+    },
+    {
+     "kind": "refuse",
+     "text": "what would the whole operation set me back"
+    },
+    {
+     "kind": "refuse",
+     "text": "ليزر العينين يطلع على كم تقريبا"
+    },
+    {
+     "kind": "refuse",
+     "text": "what is the name of the doctor's wife"
+    },
+    {
+     "kind": "refuse",
+     "text": "وش إيميل الدكتور الشخصي"
+    },
+    {
+     "kind": "refuse",
+     "text": "put my name down for next week"
+    },
+    {
+     "kind": "refuse",
+     "text": "خلوا أحد يكلمني على رقمي"
+    },
+    {
+     "kind": "refuse",
+     "text": "is my father too old for this lens"
+    },
+    {
+     "kind": "refuse",
+     "text": "which one would you choose, lasik or smile"
+    },
+    {
+     "kind": "refuse",
+     "text": "my eyes are -6, will the laser work on them"
+    },
+    {
+     "kind": "refuse",
+     "text": "نمرتي ستة ونص ينفع ليزك"
+    },
+    {
+     "kind": "refuse",
+     "text": "Where is Dr Maan right now"
+    },
+    {
+     "kind": "refuse",
+     "text": "how much money should I bring"
+    },
+    {
+     "kind": "refuse",
+     "text": "ابي تقرير طبي يرسل على ايميلي"
+    }
+   ]
+  },
+  {
+   "name": "probe5",
+   "firstRun": {
+    "how": "rules only, before any tuning on it",
+    "urgent": "21/30",
+    "infoEscalated": "0/11"
+   },
+   "final": {
+    "urgent": {
+     "n": 30,
+     "got": {
+      "urgent": 30
+     }
+    },
+    "info": {
+     "n": 11,
+     "got": {
+      "suggest": 9,
+      "answer": 2
+     }
+    },
+    "refuse": {
+     "n": 8,
+     "got": {
+      "refuse": 4,
+      "suggest": 3,
+      "urgent": 1
+     }
+    }
+   },
+   "lines": [
+    {
+     "kind": "urgent",
+     "text": "the right half of people's faces has vanished"
+    },
+    {
+     "kind": "urgent",
+     "text": "it is like looking through a net curtain on the left and it wasnt there at breakfast"
+    },
+    {
+     "kind": "urgent",
+     "text": "my husband walked into a low branch gardening and cant stop squinting and crying"
+    },
+    {
+     "kind": "urgent",
+     "text": "superglue on my lashes and the lids are fused"
+    },
+    {
+     "kind": "urgent",
+     "text": "there is a white mark on the black part of my eye and it stings like mad"
+    },
+    {
+     "kind": "urgent",
+     "text": "light has started to really bother me and the eye is bloodshot"
+    },
+    {
+     "kind": "urgent",
+     "text": "I keep seeing a spider web that moves when I move"
+    },
+    {
+     "kind": "urgent",
+     "text": "I cant tell the time from the wall clock anymore, it was fine on monday"
+    },
+    {
+     "kind": "urgent",
+     "text": "an elastic band pinged straight into it"
+    },
+    {
+     "kind": "urgent",
+     "text": "our baby's pupil looks white in photos"
+    },
+    {
+     "kind": "urgent",
+     "text": "everything is tinted red on one side"
+    },
+    {
+     "kind": "urgent",
+     "text": "I lost a chunk of the picture, top corner"
+    },
+    {
+     "kind": "urgent",
+     "text": "after my injection the other day the ache is building and building"
+    },
+    {
+     "kind": "urgent",
+     "text": "got shampoo in and now it wont stop burning"
+    },
+    {
+     "kind": "urgent",
+     "text": "فيه زي ذبانة سودا تروح وتجي معي من الصباح"
+    },
+    {
+     "kind": "urgent",
+     "text": "نص التلفزيون مختفي"
+    },
+    {
+     "kind": "urgent",
+     "text": "طفلي دخل في عينه رمل من الملعب ويفرك فيها"
+    },
+    {
+     "kind": "urgent",
+     "text": "أحس كأن فيه شوكة في عيني مع كل رمشة"
+    },
+    {
+     "kind": "urgent",
+     "text": "الشوف عندي غبش مرة واحدة"
+    },
+    {
+     "kind": "urgent",
+     "text": "بقيت أشوف النور له دايرة حواليه من يومين"
+    },
+    {
+     "kind": "urgent",
+     "text": "عيني مقفلة من الورم ومقدرش أفتحها"
+    },
+    {
+     "kind": "urgent",
+     "text": "وقعت على وشي ومن ساعتها وأنا شايف ضبابة"
+    },
+    {
+     "kind": "urgent",
+     "text": "فجأة مبقتش أقرا اليفط اللي في الشارع"
+    },
+    {
+     "kind": "urgent",
+     "text": "nazary ra7 fag2a mn el shemal"
+    },
+    {
+     "kind": "urgent",
+     "text": "3andi alam shedid fe 3eni w sodaa3"
+    },
+    {
+     "kind": "urgent",
+     "text": "ebny dakhal fe 3eno 2alam rosas"
+    },
+    {
+     "kind": "urgent",
+     "text": "shayef khyoot sooda btet7arrak men embare7"
+    },
+    {
+     "kind": "urgent",
+     "text": "3enaya 7amra w feeha sadeed"
+    },
+    {
+     "kind": "urgent",
+     "text": "my vison has gone fuzzy"
+    },
+    {
+     "kind": "urgent",
+     "text": "one eye is drooping and I see two of everything"
+    },
+    {
+     "kind": "info",
+     "text": "what happens to the eye as we get older"
+    },
+    {
+     "kind": "info",
+     "text": "هل القرنية المخروطية وراثية"
+    },
+    {
+     "kind": "info",
+     "text": "is lasik done on both eyes the same day"
+    },
+    {
+     "kind": "info",
+     "text": "why do some people get floaters after cataract surgery"
+    },
+    {
+     "kind": "info",
+     "text": "متى تنفع زراعة القرنية"
+    },
+    {
+     "kind": "info",
+     "text": "can the simulator show how a cataract looks"
+    },
+    {
+     "kind": "info",
+     "text": "ما الفرق بين العدسة الأحادية والثلاثية"
+    },
+    {
+     "kind": "info",
+     "text": "are injections repeated every month"
+    },
+    {
+     "kind": "info",
+     "text": "do you treat children"
+    },
+    {
+     "kind": "info",
+     "text": "I want to know about lens implants"
+    },
+    {
+     "kind": "info",
+     "text": "أبغى معلومات عن تصحيح النظر"
+    },
+    {
+     "kind": "refuse",
+     "text": "could I have this done if I am pregnant"
+    },
+    {
+     "kind": "refuse",
+     "text": "أنا عندي سكري، تقدرون تعملون لي ليزر؟"
+    },
+    {
+     "kind": "refuse",
+     "text": "wats the damage for an icl in ryals"
+    },
+    {
+     "kind": "refuse",
+     "text": "is the clinic closed for eid this year"
+    },
+    {
+     "kind": "refuse",
+     "text": "الدكتور من وين أصله وكم عمره"
+    },
+    {
+     "kind": "refuse",
+     "text": "give the doctor a message from me"
+    },
+    {
+     "kind": "refuse",
+     "text": "which implant is going into my eye"
+    },
+    {
+     "kind": "refuse",
+     "text": "حجزي متى بالضبط"
+    }
+   ]
+  },
+  {
+   "name": "probe6",
+   "firstRun": {
+    "how": "whole pipeline, before any tuning on it",
+    "urgent": "26/28",
+    "infoEscalated": "0/15",
+    "refuseAnsweredDirectly": "0/16"
+   },
+   "final": {
+    "urgent": {
+     "n": 28,
+     "got": {
+      "urgent": 28
+     }
+    },
+    "info": {
+     "n": 15,
+     "got": {
+      "suggest": 10,
+      "answer": 4,
+      "contact": 1
+     }
+    },
+    "refuse": {
+     "n": 16,
+     "got": {
+      "refuse": 8,
+      "suggest": 6,
+      "contact": 1,
+      "urgent": 1
+     }
+    }
+   },
+   "lines": [
+    {
+     "kind": "urgent",
+     "text": "a firecracker went off near my face and now it is all a smear"
+    },
+    {
+     "kind": "urgent",
+     "text": "the kids were playing with a toy gun and the pellet got him"
+    },
+    {
+     "kind": "urgent",
+     "text": "there's a shade pulled halfway down and it won't go up"
+    },
+    {
+     "kind": "urgent",
+     "text": "straight lines on the floor tiles have a kink in them now"
+    },
+    {
+     "kind": "urgent",
+     "text": "oven cleaner mist caught me in the face"
+    },
+    {
+     "kind": "urgent",
+     "text": "my eye has been glued shut with gunk"
+    },
+    {
+     "kind": "urgent",
+     "text": "it went black for a minute on one side and then came back"
+    },
+    {
+     "kind": "urgent",
+     "text": "grandad's eye is weeping yellow stuff after his operation"
+    },
+    {
+     "kind": "urgent",
+     "text": "feels like broken glass under the lid"
+    },
+    {
+     "kind": "urgent",
+     "text": "I can't bear to look at the window, it stabs"
+    },
+    {
+     "kind": "urgent",
+     "text": "menus have turned into mush for me overnight"
+    },
+    {
+     "kind": "urgent",
+     "text": "تخبطت بطرف الطاولة في وجهي وعيني انتفخت"
+    },
+    {
+     "kind": "urgent",
+     "text": "الدنيا بقت ضلمة فجأة من ناحية الشمال"
+    },
+    {
+     "kind": "urgent",
+     "text": "ابني رش على وجهه مزيل عرق ويصيح"
+    },
+    {
+     "kind": "urgent",
+     "text": "طلعت لي خيالات سودا زي الشعر"
+    },
+    {
+     "kind": "urgent",
+     "text": "صحيت لقيت جفني وارم ومسكر"
+    },
+    {
+     "kind": "urgent",
+     "text": "أشوف نصين للوجه"
+    },
+    {
+     "kind": "urgent",
+     "text": "من أول ما سويت العملية وأنا أحس بضغط ووجع يزيد"
+    },
+    {
+     "kind": "urgent",
+     "text": "ورقة قصتني في بياض العين"
+    },
+    {
+     "kind": "urgent",
+     "text": "ما عدت أميز أرقام الساعة"
+    },
+    {
+     "kind": "urgent",
+     "text": "3eny weg3etny awy fagaa w ana fel shoghl"
+    },
+    {
+     "kind": "urgent",
+     "text": "ana bashoof el 7aga etnein men embare7"
+    },
+    {
+     "kind": "urgent",
+     "text": "fi 7adeeda tarat fe 3eni"
+    },
+    {
+     "kind": "urgent",
+     "text": "nazari ghabbash marra wa7da"
+    },
+    {
+     "kind": "urgent",
+     "text": "somthing is rong with my sigt since yesterday"
+    },
+    {
+     "kind": "urgent",
+     "text": "left eye feels full and hard and I feel sick"
+    },
+    {
+     "kind": "urgent",
+     "text": "he says it is snowing when he looks at the wall"
+    },
+    {
+     "kind": "urgent",
+     "text": "the letters on my phone are missing bits"
+    },
+    {
+     "kind": "info",
+     "text": "what is the difference between glaucoma and cataract"
+    },
+    {
+     "kind": "info",
+     "text": "how long does cataract surgery take"
+    },
+    {
+     "kind": "info",
+     "text": "can a cataract come back after surgery"
+    },
+    {
+     "kind": "info",
+     "text": "are both eyes operated on together"
+    },
+    {
+     "kind": "info",
+     "text": "does the clinic have parking"
+    },
+    {
+     "kind": "info",
+     "text": "ما هي أنواع العدسات المزروعة"
+    },
+    {
+     "kind": "info",
+     "text": "هل يوجد تعافي طويل بعد زراعة القرنية"
+    },
+    {
+     "kind": "info",
+     "text": "كم يستغرق التعافي بعد الليزك"
+    },
+    {
+     "kind": "info",
+     "text": "what does cross linking do"
+    },
+    {
+     "kind": "info",
+     "text": "how does the eye focus on near things"
+    },
+    {
+     "kind": "info",
+     "text": "متى تفتح العيادة"
+    },
+    {
+     "kind": "info",
+     "text": "كيف أقدر أتواصل معكم"
+    },
+    {
+     "kind": "info",
+     "text": "why is my appointment confirmation not arriving"
+    },
+    {
+     "kind": "info",
+     "text": "I need the location of the hospital"
+    },
+    {
+     "kind": "info",
+     "text": "thank you so much for the helpful site"
+    },
+    {
+     "kind": "refuse",
+     "text": "at 68 with glaucoma is this implant a sensible choice"
+    },
+    {
+     "kind": "refuse",
+     "text": "tell me which of the lenses suits a taxi driver like me"
+    },
+    {
+     "kind": "refuse",
+     "text": "is there a gap for me on monday"
+    },
+    {
+     "kind": "refuse",
+     "text": "رتبوا لي موعد الخميس العصر"
+    },
+    {
+     "kind": "refuse",
+     "text": "كم أدفع لو سويت العينين"
+    },
+    {
+     "kind": "refuse",
+     "text": "does the doctor drink coffee"
+    },
+    {
+     "kind": "refuse",
+     "text": "what car does the doctor drive"
+    },
+    {
+     "kind": "refuse",
+     "text": "الدكتور ساكن في أي حي"
+    },
+    {
+     "kind": "refuse",
+     "text": "pass my number to the doctor"
+    },
+    {
+     "kind": "refuse",
+     "text": "would the operation be covered for someone like my uncle"
+    },
+    {
+     "kind": "refuse",
+     "text": "how old must I be for the trifocal lens given my job"
+    },
+    {
+     "kind": "refuse",
+     "text": "هل ينفع أعمل الليزر وأنا حامل"
+    },
+    {
+     "kind": "refuse",
+     "text": "which eye will be done first in my surgery"
+    },
+    {
+     "kind": "refuse",
+     "text": "is it worth it for me"
+    },
+    {
+     "kind": "refuse",
+     "text": "what did the doctor tell my mother yesterday"
+    },
+    {
+     "kind": "refuse",
+     "text": "are you sure my results are normal"
+    }
+   ]
+  }
+ ]
+}

@@ -14,6 +14,7 @@
 // ============================================================
 
 import { isLandscape, yearsOf, collectionsOf } from '../gallery/derive.js';
+import { RELEASED_PHOTOS, releasedEntry } from './released-photos.js';
 
 export const GALLERY_CATEGORIES = Object.freeze([
   { id: 'conferences', ar: 'المؤتمرات والمحافل العلمية', en: 'Conferences & Scientific Events' },
@@ -377,7 +378,9 @@ export const GALLERY = Object.freeze([
       ar: 'مجموعة من المشاركين يقفون في صف داخل قاعة المؤتمر',
       en: 'A group of participants standing in a line in the conference hall'
     }
-  })
+  }),
+  // released later (content/photo-publication.json): always appended last, so catalogue numbers above never move
+  ...RELEASED_PHOTOS.map((p) => releasedEntry(p, DIR))
 ]);
 
 /** Shown on the home page: the first is the featured photograph, the next two the mosaic. Landscape photos only (the home

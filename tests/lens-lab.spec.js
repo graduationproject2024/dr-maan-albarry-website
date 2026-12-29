@@ -3,7 +3,9 @@
 // simulator has loaded, window.__visionSimCounters).
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { CONTENT, LENS_ORDER, DIMENSIONS, LEVELS, SIM_LENS, SCENARIO_ORDER, SOURCES } from '../src/lens-lab/content.js';
+import { CONTENT, LENS_ORDER, DIMENSIONS, LEVELS, REVIEW, SIM_LENS, SCENARIO_ORDER, SOURCES } from '../src/lens-lab/content.js';
+import { LENS_SUMMARY } from '../src/site/content.js';
+import { LENS_IDS } from '../src/vision-sim/optics/params.js';
 import { SCENARIOS } from '../src/vision-sim/optics/params.js';
 
 const PAGE = 'lens-lab-preview.html';
@@ -70,6 +72,29 @@ test.describe('content (pure data)', () => {
     }
   });
 
+  // V5 (2026-12-27). The simulator offers the multifocal (two-focus) design; the written comparison does not, because its
+  // levels are an unreviewed draft (REVIEW; question V4-1 of PHYSICIAN_REVIEW_PACKAGE.md is open). Both lists, the static
+  // summary, the "five" in the captions, the draft levels and the sentence that explains the difference are pinned together:
+  // changing one without the others fails here.
+  test('simulator and written comparison: the lists, and the sentence that explains the one difference between them', () => {
+    const written = ['monofocal', 'enhanced', 'edof', 'trifocal', 'toric'];
+    const simulator = LENS_IDS.filter((l) => l !== 'toric' && l !== 'cataract'); // the simulator's lens row (ui.js PRIMARY_LENSES; checked on screen in lens-lab-v4.spec.js)
+    expect(LENS_ORDER).toEqual(written);
+    expect([...simulator].sort()).toEqual(['edof', 'enhanced', 'monofocal', 'multifocal', 'trifocal']);
+    expect(simulator.filter((l) => !LENS_ORDER.includes(l)), 'designs in the simulator only').toEqual(['multifocal']);
+    expect(LENS_ORDER.filter((l) => !simulator.includes(l)), 'in the comparison only: Toric, a switch in the simulator').toEqual(['toric']);
+    expect(LENS_SUMMARY.map((x) => x.code.toLowerCase())).toEqual(written);
+    expect(REVIEW, 'no recorded physician review: once there is one, decide again whether the multifocal joins the table').toEqual({ status: 'draft', reviewer: null, reviewedOn: null });
+    expect(LEVELS.multifocal, 'the draft levels are not adjusted').toEqual({ distance: 3, intermediate: 2, near: 3, glasses: 2, halos: 1, contrast: 1 });
+    expect(CONTENT.en.tableCaption).toContain('five types');
+    expect(CONTENT.ar.tableCaption).toContain('خمسة أنواع');
+    expect(CONTENT.en.multifocalNote).toBe('This comparison covers five types; the multifocal (two-focus) lens, which splits light between two foci, one for distance and one for near, is shown only in the simulator.');
+    expect(CONTENT.ar.multifocalNote).toBe('تشمل هذه المقارنة خمسة أنواع؛ أما العدسة متعددة البؤر (ثنائية البؤرة)، التي تقسم الضوء بين بؤرتين للبعيد وللقريب، فتُعرض في المحاكي فقط.');
+    // the sentence uses the site's own words for this design
+    expect(CONTENT.en.lenses.multifocal.what).toBe('Splits light between two foci: one for distance and one for near.');
+    expect(CONTENT.ar.lenses.multifocal.name).toBe('متعددة البؤر (ثنائية البؤرة)');
+  });
+
   test('scenarios map to real simulator scenarios and every lens to a simulator lens', () => {
     for (const k of SCENARIO_ORDER) expect(SCENARIOS[k]).toBeTruthy();
     for (const l of LENS_ORDER) expect(['monofocal', 'enhanced', 'edof', 'multifocal', 'trifocal', 'toric']).toContain(SIM_LENS[l]);
@@ -105,6 +130,10 @@ for (const lang of ['en', 'ar']) {
         }
       }
       await expect(page.locator('.llab-toric')).toContainText(c.toricNote);
+      // V5: the page says why the simulator shows one design more than this comparison (see the pinned lists above)
+      await expect(page.locator('.llab-multifocal-note')).toHaveText(c.multifocalNote);
+      await expect(page.locator('.llab-multifocal-note')).toBeVisible();
+      await expect(page.locator('.llab .llab-chips input[value="multifocal"], .llab [data-lens="multifocal"]')).toHaveCount(0);
       await expect(page.locator('.llab-head .llab-label')).toContainText(LABEL[lang]);
       await expect(page.locator('.llab-label-sim')).toContainText(LABEL[lang]);
       // the label links to the model limitations

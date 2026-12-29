@@ -313,7 +313,7 @@ for (const [w, h] of [[360, 640], [320, 640]]) {
       expect(r.pictureH, 'a picture worth looking at').toBeGreaterThanOrEqual(150);
       expect(r.sw).toBeLessThanOrEqual(w);
       // every primary control is a 44 px target
-      const small = await page.evaluate((host) => [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-action, ${host} .vsim-motion, ${host} .vsim-expand, ${host} .vsim-tour`)]
+      const small = await page.evaluate((host) => [...document.querySelectorAll(`${host} .vsim-bench .vsim-seg-btn, ${host} .vsim-action, ${host} .vsim-tool`)]
         .filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((b) => b.width < 43.5 || b.height < 43.5).length, H);
       expect(small).toBe(0);
       expect(errors).toEqual([]);

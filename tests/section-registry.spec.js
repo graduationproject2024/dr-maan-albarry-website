@@ -10,6 +10,7 @@ import {
 } from '../section-registry.js';
 import { createRouting, PAGES, SECTION_PAGES, ROUTE_PATTERN, pageMeta, pathFor } from '../site-routes.js';
 import { PROCEDURES } from '../doctor-data.js';
+import { EXPECTED_PAGES } from './expected-pages.js';
 
 const draft = (over = {}) => ({
   id: 'future-section', type: 'education', title: { ar: 'قسم قادم', en: 'Future section' }, content: 'future-section', route: 'future-section',
@@ -21,12 +22,12 @@ const withDraft = (over) => [...SECTIONS, draft(over)];
 const ids = (list) => list.map((s) => s.id);
 
 test.describe('The registry generates the public site', () => {
-  // 36 pages since 2026-11-30: the photo gallery, research and video library sections add two pages each.
-  test('the registry is valid and matches the existing 36 pages', () => {
+  // 36 pages since 2026-11-30: the photo gallery, research and video library sections add two pages each. 40 since V5: privacy, data-rights.
+  test('the registry is valid and matches the expected pages', () => {
     expect(validateSections()).toEqual([]);
-    expect(PAGES).toHaveLength(36);
-    expect(SECTION_PAGES.map((s) => s.key)).toEqual(['about', 'procedures', 'lens-lab', 'surgical-education', 'education', 'how-vision-works', 'clinic', 'gallery', 'research', 'videos']);
-    expect(new Set(PAGES.map((p) => p.path)).size).toBe(36);
+    expect(PAGES).toHaveLength(EXPECTED_PAGES);
+    expect(SECTION_PAGES.map((s) => s.key)).toEqual(['about', 'procedures', 'lens-lab', 'surgical-education', 'education', 'how-vision-works', 'clinic', 'gallery', 'research', 'videos', 'privacy', 'data-rights']);
+    expect(new Set(PAGES.map((p) => p.path)).size).toBe(EXPECTED_PAGES);
   });
 
   test('every entry has the required fields', () => {
@@ -56,7 +57,7 @@ test.describe('The registry generates the public site', () => {
     const list = withDraft({ visibility: PUBLISHED });
     const r = createRouting(list);
     expect(validateSections(list)).toEqual([]);
-    expect(r.PAGES).toHaveLength(38);
+    expect(r.PAGES).toHaveLength(EXPECTED_PAGES + 2);
     expect(r.PAGES.map((p) => p.path)).toEqual(expect.arrayContaining(['future-section/', 'en/future-section/']));
     expect(ids(headerNav(list))).toContain('future-section');
     expect(ids(drawerNav(list))).toContain('future-section');
@@ -221,6 +222,6 @@ test.describe('Generated artefacts agree with the registry', () => {
 
   // 2026-11-30: the photo gallery, research and video library routes were added deliberately (owner brief).
   test('no other route was added: the expected pattern, in the built page', () => {
-    expect(ROUTE_PATTERN).toBe('(?:en\\/)?(?:(?:procedures\\/[a-z0-9-]+|about|procedures|lens\\-lab|surgical\\-education|education|how\\-vision\\-works|clinic|gallery|research|videos)\\/?)?(?:index\\.html)?');
+    expect(ROUTE_PATTERN).toBe('(?:en\\/)?(?:(?:procedures\\/[a-z0-9-]+|about|procedures|lens\\-lab|surgical\\-education|education|how\\-vision\\-works|clinic|gallery|research|videos|privacy|data\\-rights)\\/?)?(?:index\\.html)?');
   });
 });

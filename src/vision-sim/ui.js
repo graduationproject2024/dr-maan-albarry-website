@@ -19,11 +19,18 @@ import { PRESET_KEYS, PRESET_DISTANCES, presetFor } from './presets.js';
 import { CONTENT as LAB } from '../lens-lab/content.js';
 
 let instance = 0;
+/**
+ * Guided-tour button. Where the toolbar has room for icons only, the tour must not look like the scene-motion button beside
+ * it: a route from near to far while it is off, and play / pause inside a ring while it runs.
+ */
+const RING = '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>';
 const TOUR_ICON = {
-  idle: 'M8 5.5v13l11-6.5z', paused: 'M8 5.5v13l11-6.5z',
-  playing: 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z',
-  done: 'M12 5a7 7 0 1 1-6.6 4.7l1.9.6A5 5 0 1 0 12 7v3L7.5 6 12 2z',
+  idle: '<circle cx="6" cy="18.5" r="2.6" fill="currentColor"/><circle cx="18" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 18.5h6.2a3.2 3.2 0 0 0 0-6.4H8.8a3.2 3.2 0 0 1 0-6.4H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  playing: `${RING}<path d="M9.8 8.8v6.4M14.2 8.8v6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+  paused: `${RING}<path d="M10 8.2v7.6l6-3.8z" fill="currentColor"/>`,
+  done: '<path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.6A5 5 0 1 0 12 7v3L7.5 6 12 2z" fill="currentColor"/>',
 };
+const EXPAND_ICON = { enlarge: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', shrink: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' };
 /** Scene-motion button (Lens Lab V3): pause bars while the scene moves, an outlined play mark while it is still. */
 const MOTION_ICON = {
   playing: '<path d="M8.5 6.5v11M15.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
@@ -65,11 +72,31 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   }).join('');
   const step = (k) => `<span class="vsim-step" aria-hidden="true">${fmt(L, k)}</span>`;
 
+  /**
+   * The picture's own controls (V5): guided tour, scene motion, whole scene, enlarge. They sit in a toolbar beside or above
+   * the picture, never on it, and inside the stage so that they come along into the full-screen view. Every button is a Tab
+   * stop; the arrow keys, Home and End also move between them. "Whole scene" never disappears: while the whole scene is
+   * shown it is marked unavailable, so pressing it keeps the keyboard focus and the other buttons keep their places.
+   */
+  function toolbarHTML(s) {
+    const svg = (body, ref = '') => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"${ref ? ` data-ref="${ref}"` : ''}>${body}</svg>`;
+    const text = (t) => `<span class="vsim-tool-label" aria-hidden="true">${t}</span>`;
+    const tour = viewerOnly ? '' : `<button type="button" class="vsim-tool vsim-tour" data-ref="tour" data-status="idle">${svg('', 'tourIcon')}${text(s.tourShort)}</button>`;
+    const whole = viewerOnly ? '' : `<button type="button" class="vsim-tool vsim-whole" data-ref="whole" title="${s.wholeScene}">${svg('<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.4 15.4L20.5 20.5M7.6 10.5h5.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>')}<span class="vsim-tool-label">${s.wholeScene}</span></button>`;
+    return `<div class="vsim-toolbar" role="toolbar" aria-label="${s.toolbar}" data-ref="toolbar">
+      ${tour}
+      <button type="button" class="vsim-tool vsim-motion" data-ref="motion">${svg('', 'motionIcon')}${text(s.motionShort)}</button>
+      ${whole}
+      <button type="button" class="vsim-tool vsim-expand" data-ref="expand" aria-pressed="false">${svg(`<path data-ref="expandIcon" d="${EXPAND_ICON.enlarge}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`)}${text(s.enlargeShort)}</button>
+    </div>`;
+  }
+
   function stageHTML(s) {
     const notice = `<p class="vsim-disclaimer" data-ref="disclaimer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>${s.disclaimer}</span></p>`;
     return `
   <div class="vsim-stage" data-ref="stage">
     ${viewerOnly ? '' : notice}
+    ${toolbarHTML(s)}
     <div class="vsim-viewport" dir="ltr" data-ref="viewport">
       <div class="vsim-canvas-host" data-ref="canvasHost"></div>
       ${viewerOnly ? '' : '<span class="vsim-target" data-ref="target" aria-hidden="true" hidden></span>'}
@@ -77,10 +104,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
       <span class="vsim-tag vsim-tag-b" data-ref="tagB" dir="${root.dir}" hidden></span>
       ${viewerOnly ? '' : `<span class="vsim-caption" data-ref="caption" dir="${root.dir}"></span><p class="vsim-loading" data-ref="loading" role="status" dir="${root.dir}" hidden></p>`}
       <div class="vsim-divider" data-ref="divider" role="slider" tabindex="0" aria-label="${s.divider}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal" hidden><span class="vsim-divider-line"></span><span class="vsim-divider-knob" aria-hidden="true"></span></div>
-      ${viewerOnly ? '' : `<button type="button" class="vsim-whole" data-ref="whole" dir="${root.dir}" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${s.wholeScene}</span></button>`}
-      ${viewerOnly ? '' : `<button type="button" class="vsim-tour" data-ref="tour" data-status="idle" aria-label="${s.tour.idle}" title="${s.tour.idle}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="tourIcon" d="${TOUR_ICON.idle}" fill="currentColor"/></svg><span class="vsim-tour-label" aria-hidden="true">${s.tourShort}</span></button>`}
-      <button type="button" class="vsim-motion" data-ref="motion" data-status="${motionStatus}" aria-label="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}" title="${motionStatus === 'playing' ? s.motion.pause : s.motion.play}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" data-ref="motionIcon">${MOTION_ICON[motionStatus]}</svg></button>
-      <button type="button" class="vsim-expand" data-ref="expand" aria-pressed="false" aria-label="${s.enlarge}" title="${s.enlarge}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path data-ref="expandIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <p class="vsim-note" data-ref="note" role="status" hidden></p>
       <p class="vsim-rotate" dir="${root.dir}">${s.rotateHint}</p>
       <div class="vsim-fallback" data-ref="fallback" dir="${root.dir}" hidden></div>
@@ -211,8 +234,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     if (targetBox) setTarget(targetBox);
     if (ref.tour) setTour(tourStatus);
     setMotion(motionStatus);
-    if (ref.whole) ref.whole.hidden = !closeUp;
-    root.dataset.closeUp = closeUp ? 'true' : 'false';
+    applyWhole();
     applyExpanded();
     applyMore();
   }
@@ -256,6 +278,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     const setVar = (name, v) => { const px = `${Math.ceil(v)}px`; if (ref.bench.style.getPropertyValue(name) !== px) ref.bench.style.setProperty(name, px); };
     const stage = height(ref.stage), presets = height(ref.presets), side = height(ref.benchControls);
     setVar('--vsim-strip-h', height(ref.disclaimer));
+    // a toolbar above the picture takes height from it; beside the picture (phones) it takes width only
+    setVar('--vsim-tools-h', ref.toolbar && ref.toolbar.offsetWidth > ref.stage.offsetWidth / 2 ? height(ref.toolbar) : 0);
     setVar('--vsim-presets-h', presets);
     setVar('--vsim-side-h', side);
     setVar('--vsim-stage-h', stage);
@@ -277,8 +301,6 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     // a picture this short has no room for the second caption line or the lens tag
     const vh = ref.viewport ? ref.viewport.clientHeight : 0;
     root.dataset.viewer = vh && vh < 170 ? 'short' : 'normal';
-    // a picture under 200 px: "Whole scene" shows its icon only (its name stays the accessible name)
-    root.dataset.whole = vh && vh < 200 ? 'icon' : 'label';
   }
 
   // ---------- expanded (large) view ----------
@@ -289,7 +311,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.expand.setAttribute('aria-pressed', expanded ? 'true' : 'false');
     ref.expand.setAttribute('aria-label', expanded ? s.shrink : s.enlarge);
     ref.expand.title = expanded ? s.shrink : s.enlarge;
-    if (ref.expandIcon) ref.expandIcon.setAttribute('d', expanded ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+    ref.expandIcon.setAttribute('d', expanded ? EXPAND_ICON.shrink : EXPAND_ICON.enlarge);
   }
   // Real full screen where the browser allows it (escapes any transformed host ancestor); otherwise a fixed overlay.
   function setExpanded(on) {
@@ -343,7 +365,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     else if (ref.compareBtn && e.target.closest('.vsim-compare')) handlers.compare(ref.compareBtn.getAttribute('aria-pressed') !== 'true');
     else if (ref.before && e.target.closest('.vsim-before')) handlers.before(ref.before.getAttribute('aria-pressed') !== 'true');
     else if (ref.reset && e.target.closest('.vsim-reset')) handlers.reset();
-    else if (ref.whole && e.target.closest('.vsim-whole')) handlers.closeUp(false);
+    else if (ref.whole && e.target.closest('.vsim-whole')) { if (closeUp) handlers.closeUp(false); }
     // tapping the distance that is already chosen (no change event) still brings the closer view
     else if (e.target.dataset && e.target.dataset.group === 'preset' && e.target.value === lastPreset) handlers.distance(PRESET_DISTANCES[e.target.value], 'preset');
     else if (e.target.closest('[data-vsim-reload]')) handlers.retry();
@@ -366,6 +388,16 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
   listen(document, 'keydown', (e) => {
     if (!expanded || !ref.stage) return;
     if (e.key === 'Escape') { e.preventDefault(); setExpanded(false); } else if (e.key === 'Tab') keepFocus(e, ref.stage, 'button, [tabindex="0"]');
+  });
+  // toolbar: the arrow keys follow the reading direction (left is the next button in Arabic); Home and End go to the ends
+  listen(root, 'keydown', (e) => {
+    const at = e.target.closest('.vsim-tool');
+    if (!at || e.altKey || e.ctrlKey || e.metaKey) return;
+    const items = [...ref.toolbar.querySelectorAll('.vsim-tool')], i = items.indexOf(at), fwd = root.dir === 'rtl' ? -1 : 1;
+    const to = { ArrowRight: i + fwd, ArrowLeft: i - fwd, ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    items[(to + items.length) % items.length].focus();
   });
   listen(root, 'keydown', (e) => {
     if (e.target !== ref.divider) return;
@@ -421,8 +453,8 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.divider.style.left = `${state.split * 100}%`;
     ref.divider.setAttribute('aria-valuenow', String(Math.round(state.split * 100)));
     ref.divider.setAttribute('aria-valuetext', `${tagName(state.lens)} ${fmt(L, Math.round(state.split * 100))}% · ${tagName(state.lensB)} ${fmt(L, 100 - Math.round(state.split * 100))}%`);
-    // role="img" sits on the picture layer, not on the viewport: the viewport also holds the comparison divider and
-    // the enlarge button, and interactive controls must not be nested inside an image (axe nested-interactive).
+    // role="img" sits on the picture layer, not on the viewport: the viewport also holds the comparison
+    // divider, and interactive controls must not be nested inside an image (axe nested-interactive).
     ref.canvasHost.setAttribute('role', 'img');
     ref.canvasHost.setAttribute('aria-label', `${s.viewerLabel(s.lenses[state.lens].name, state.compare ? s.lenses[state.lensB].name : null)}. ${distText} · ${obj}. ${s.lights[state.lighting]}.`);
     if (viewerOnly) return;
@@ -432,7 +464,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.compareBtn.setAttribute('aria-pressed', state.compare ? 'true' : 'false');
     // in a closer view of one lens the caption already names the lens: the tag would only cover the object
     ref.tagA.hidden = closeUp && !state.compare && !!level;
-    placeWhole();
+    placeLabels();
     ref.closeNote.hidden = !closeUp;
     ref.closeNote.textContent = closeUp ? s.closeNote(obj) : '';
 
@@ -528,188 +560,46 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.target.classList.toggle('is-following', follow);
     if (!box) return;
     Object.assign(ref.target.style, { left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` });
-    placeWhole();
-  }
-  const portraitStack0 = () => !expanded && typeof matchMedia === 'function' && matchMedia('(max-width: 480px) and (orientation: portrait)').matches;
-  const inPortraitStack = () => !viewerOnly && portraitStack0();
-  /**
-   * Lens Lab V4: the lens badges and the top-right scene-motion button never cover the object being looked at in the
-   * whole scene (the road sign at the top right when comparing on a phone). An item over the frame moves down just below
-   * it, while that keeps it in the upper half of the picture. Returns how far tag A moved (the left button stack follows).
-   */
-  function clearTarget() {
-    const items = [ref.tagA, ref.tagB, viewerOnly ? null : ref.motion].filter(Boolean);
-    for (const el of items) el.style.top = '';
-    if (!targetBox || !ref.viewport || closeUp || expanded || viewerOnly) return 0;
-    const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
-    if (!vw || !vh) return 0;
-    const t = { l: targetBox.left / 100 * vw, t: targetBox.top / 100 * vh };
-    t.r = t.l + targetBox.width / 100 * vw; t.b = t.t + targetBox.height / 100 * vh;
-    const vr = ref.viewport.getBoundingClientRect();
-    const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left - vr.left, r: b.right - vr.left, t: b.top - vr.top, b: b.bottom - vr.top, h: b.height }; };
-    const hits = (b) => b.l < t.r - 2 && b.r > t.l + 2 && b.t < t.b - 2 && b.b > t.t + 2;
-    let shiftA = 0;
-    // The right-hand column, top to bottom: tag B, then the motion button when it sits there (wide pictures). Each item
-    // keeps clear of the one above it (a badge may take two lines). The column steps below the object only when all of
-    // it still fits in the upper half of the picture; otherwise it stays at the top, as before.
-    const col = [ref.tagB, inPortraitStack() ? null : ref.motion].filter((el) => el && !el.hidden && el.offsetParent).map((el) => ({ el, b: box(el) })).filter((x) => x.b.l >= vw / 2);
-    const plan = (avoid) => {
-      let next = 10;
-      return col.map(({ b }) => {
-        let top = Math.max(b.t, next);
-        if (avoid && hits({ ...b, t: top, b: top + b.h })) top = Math.ceil(t.b + 6);
-        next = top + b.h + 6;
-        return top;
-      });
-    };
-    let tops = plan(true);
-    if (tops.some((top, i) => top + col[i].b.h > vh / 2)) tops = plan(false);
-    col.forEach(({ el, b }, i) => { if (Math.abs(tops[i] - b.t) > 0.5) el.style.top = `${tops[i]}px`; });
-    if (ref.tagA && !ref.tagA.hidden && ref.tagA.offsetParent) {
-      const b = box(ref.tagA);
-      if (hits(b) && t.b + 6 + b.h <= vh / 2) { ref.tagA.style.top = `${Math.ceil(t.b + 6)}px`; shiftA = Math.ceil(t.b + 6) - b.t; }
-    }
-    return shiftA;
-  }
-  // "Whole scene" takes the corner where it covers the least of the object being looked at: top right, else top
-  // left under the lens tag, else bottom right above the enlarge button. It never sits on the caption or a tag.
-  // All the buttons take their new places in the same frame: when the left-hand stack eased to its place (0.2 s) while
-  // "Whole scene" jumped to its own, they crossed each other, for up to 0.7 s on a 320 px phone (L-3, 2026-12-27).
-  function placeWhole() {
-    placeOverlays();
-    fitCaption();
+    placeLabels();
   }
   /**
-   * Lens Lab V4: the caption never runs under a button. It stops short of the buttons in the lower right, and when a
-   * button still meets it (a short picture, enlarged text) it keeps its first line only; the lens line stays in
-   * "What are you seeing?".
+   * The labels on the picture (lens badges, caption) keep clear of the object being looked at and of each other. A badge
+   * over the frame in the whole scene (the road sign at the top right when comparing on a phone) moves down just below it,
+   * while that keeps it in the upper half of the picture.
    */
-  function fitCaption() {
+  function placeLabels() {
     if (!ref.caption || !ref.viewport) return;
+    const tags = [ref.tagA, ref.tagB];
+    for (const el of tags) el.style.top = '';
     root.dataset.caption = 'full';
-    ref.caption.style.maxWidth = '';
-    ref.caption.style.left = '';
     const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
     if (!vw || !vh || expanded) return;
     const vr = ref.viewport.getBoundingClientRect();
-    const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
-    const cap = () => rel(ref.caption);
-    const buttons = [ref.tour, ref.motion, ref.expand, ref.whole].map(rel).filter(Boolean);
-    const c0 = cap();
-    if (!c0) return;
-    // buttons level with the caption, to its right: the caption ends 8 px before the nearest one
-    const beside = buttons.filter((b) => b.l > c0.l + 60 && b.b > c0.t - 4);
-    if (beside.length) ref.caption.style.maxWidth = `${Math.max(120, Math.min(...beside.map((b) => b.l)) - c0.l - 8)}px`;
-    const meets = () => { const c = cap(); return buttons.some((b) => b.l < c.r + 2 && b.r > c.l - 2 && b.t < c.b + 2 && b.b > c.t - 2); };
-    if (!meets()) return;
-    root.dataset.caption = 'short';
-    // still meeting the buttons stacked on the left edge (a portrait phone): the caption starts right of them
-    const c1 = cap();
-    const left = buttons.filter((b) => b.r < vw / 2 && b.l < c1.r + 2 && b.r > c1.l - 2 && b.t < c1.b + 2 && b.b > c1.t - 2);
-    if (!meets() || !left.length) return;
-    const x = Math.ceil(Math.max(...left.map((b) => b.r))) + 6;
-    const right = buttons.filter((b) => b.l > x && b.b > c1.t - 4).map((b) => b.l - 8);
-    ref.caption.style.left = `${x}px`;
-    ref.caption.style.maxWidth = `${Math.max(80, Math.min(vw - 10, ...right) - x)}px`;
-  }
-  function placeOverlays() {
-    // Portrait phones stack the tour and enlarge buttons on the left edge (styles.css): under the lens tag, at the top
-    // when the tag gives way, or under "Whole scene" when that takes the top-left corner (set below).
-    const tagVisible = !!(ref.tagA && !ref.tagA.hidden);
-    clearTarget();
-    // the stack starts 8 px under the lens tag, measured: a long name can take two lines
-    const tagBottom = tagVisible && ref.viewport && ref.tagA.offsetParent ? Math.ceil(ref.tagA.getBoundingClientRect().bottom - ref.viewport.getBoundingClientRect().top) + 8 : 10;
-    const tagBBottom = ref.tagB && !ref.tagB.hidden && ref.viewport && ref.tagB.offsetParent ? Math.ceil(ref.tagB.getBoundingClientRect().bottom - ref.viewport.getBoundingClientRect().top) + 10 : 10;
-    if (ref.viewport) {
-      ref.viewport.style.setProperty('--vsim-stack-top', `${tagBottom}px`);
-      ref.viewport.style.removeProperty('--vsim-stack-dx'); ref.viewport.style.removeProperty('--vsim-stack-dy'); // a column
-      // Lens Lab V4: on a short portrait picture the column of three buttons would reach the caption; it becomes a row
-      // under the lens tag instead (the whole-scene view; the closer view places it below with "Whole scene")
-      if (!closeUp && !expanded && inPortraitStack()) {
-        const top = tagBottom;
-        const capH = ref.caption ? ref.caption.offsetHeight : 0;
-        if (top + 3 * 44 + 2 * 6 > ref.viewport.clientHeight - capH - 10 - 6) { ref.viewport.style.setProperty('--vsim-stack-dx', '60px'); ref.viewport.style.setProperty('--vsim-stack-dy', '0px'); }
+    const box = (el) => { if (el.hidden || !el.offsetParent) return null; const b = el.getBoundingClientRect(); return { l: b.left - vr.left, r: b.right - vr.left, t: b.top - vr.top, b: b.bottom - vr.top, h: b.height }; };
+    const meets = (a, b) => a.l < b.r - 2 && a.r > b.l + 2 && a.t < b.b - 2 && a.b > b.t + 2;
+    if (targetBox && !closeUp) {
+      const t = { l: targetBox.left / 100 * vw, t: targetBox.top / 100 * vh };
+      t.r = t.l + targetBox.width / 100 * vw; t.b = t.t + targetBox.height / 100 * vh;
+      for (const el of tags) {
+        const b = box(el);
+        if (b && meets(b, t) && t.b + 6 + b.h <= vh / 2) el.style.top = `${Math.ceil(t.b + 6)}px`;
       }
     }
-    if (!ref.whole || ref.whole.hidden || !targetBox || !ref.viewport) return;
-    const vw = ref.viewport.clientWidth, vh = ref.viewport.clientHeight;
-    const bw = ref.whole.offsetWidth, bh = ref.whole.offsetHeight;
-    if (!vw || !vh || !bw) return;
-    const t = { l: targetBox.left / 100 * vw, t: targetBox.top / 100 * vh };
-    t.r = t.l + targetBox.width / 100 * vw; t.b = t.t + targetBox.height / 100 * vh;
-    const tagB = ref.tagB && !ref.tagB.hidden;
-    // The low spot clears the enlarge button and a caption of any height (two or three lines on narrow phones). The
-    // enlarge button is measured, not assumed: on a short landscape picture it sat 10 px into the low spot and the two
-    // buttons overlapped (BUG-P2-07, Android Emulator 863 × 304).
-    const vr = ref.viewport.getBoundingClientRect();
-    const rel = (e) => { if (!e || e.hidden || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: b.left - vr.left, t: b.top - vr.top, r: b.right - vr.left, b: b.bottom - vr.top }; };
-    const buttons = [rel(ref.expand), rel(ref.tour), rel(ref.motion)].filter(Boolean);
-    // a portrait phone stacks tour, motion and enlarge on the left edge (styles.css), reaching into the lower half
-    const portraitStack = portraitStack0();
-    // (only a portrait phone stacks buttons on the left; on a short wide picture scene motion alone holds the top-left corner)
-    const inStack = (b) => b.l < vw / 2 && portraitStack;
-    const lowButtons = buttons.filter((b) => b.t > vh / 2 && !inStack(b));
-    const clearExpand = lowButtons.length ? vh - Math.min(...lowButtons.map((b) => b.t)) + 8 : 0;
-    const captionH = ref.caption ? ref.caption.offsetHeight : 0;
-    const low = Math.max(62, captionH + 18, clearExpand);
-    // a stack of buttons on the left edge moves down under "Whole scene" when that takes the top-left corner
-    const stack = buttons.filter(inStack);
-    const stackH = stack.length ? Math.max(...stack.map((b) => b.b)) - Math.min(...stack.map((b) => b.t)) : 0;
-    const others = buttons.filter((b) => !stack.includes(b));
-    const leftTop = tagVisible ? tagBottom + 2 : 10;
-    const rightTop = tagB ? tagBBottom : 10;
-    // the scene-motion button holds the top-right corner on wide pictures: the top spot sits just left of it
-    const mo = rel(ref.motion);
-    const motionTopRight = mo && mo.l > vw / 2 && mo.t < vh / 2 ? mo.r - mo.l + 8 : 0;
-    const spots = {
-      '': { l: vw - 10 - bw - motionTopRight, t: rightTop },
-      'is-left': { l: 10, t: leftTop },
-      'is-low': { l: vw - 10 - bw, t: vh - low - bh },
-    };
-    if (spots['is-low'].t < rightTop + bh + 4) delete spots['is-low']; // no room between the top spot and the enlarge button
-    // under "Whole scene" the stack stays a column if it clears the caption, else becomes a row; neither: no left spot
-    const rowH = stack.length ? Math.max(...stack.map((b) => b.b - b.t)) : 0;
-    const roomUnder = vh - captionH - 18 - (leftTop + bh + 6);
-    const asRow = stack.length > 1 && stackH > roomUnder;
-    if (stack.length && (asRow ? rowH : stackH) > roomUnder) delete spots['is-left'];
-    const hits = (p, list) => list.some((x) => p.l + bw > x.l - 4 && p.l < x.r + 4 && p.t + bh > x.t - 4 && p.t < x.b + 4);
-    for (const k of Object.keys(spots)) if (hits(spots[k], k === 'is-left' ? others : buttons)) delete spots[k];
-    // no corner is free (a very short picture): the first place along the top edge, left to right, that meets no button
-    if (!Object.keys(spots).length) {
-      for (let x = 10; x + bw <= vw - 10; x += 25) {
-        const p = { l: x, t: 6 };
-        if (!hits(p, [...buttons, rel(ref.tagA), rel(ref.tagB)].filter(Boolean))) { spots['is-free'] = p; break; }
-      }
-    }
-    let best = Object.keys(spots)[0] ?? 'is-left', bestArea = Infinity;
-    for (const [cls, p] of Object.entries(spots)) {
-      const area = Math.max(0, Math.min(t.r, p.l + bw) - Math.max(t.l, p.l)) * Math.max(0, Math.min(t.b, p.t + bh) - Math.max(t.t, p.t));
-      if (area < bestArea - 0.5) { best = cls; bestArea = area; }
-    }
-    if (stack.length) {
-      // the stack also steps down past an object at the top of the picture (the road sign) when there is room for it
-      let top = best === 'is-left' ? leftTop + bh + 6 : tagBottom;
-      if (best === 'is-left' && asRow) { ref.viewport.style.setProperty('--vsim-stack-dx', '60px'); ref.viewport.style.setProperty('--vsim-stack-dy', '0px'); }
-      const row = best === 'is-left' && asRow, h = row ? rowH : stackH;
-      const sl = Math.min(...stack.map((b) => b.l)), sr = row ? sl + 50 * stack.length - 6 : Math.max(...stack.map((b) => b.r));
-      const onTarget = sl < t.r && sr > t.l && top < t.b && top + h > t.t;
-      if (onTarget && t.b + 6 + h <= vh - captionH - 18) top = Math.max(top, Math.ceil(t.b + 6));
-      ref.viewport.style.setProperty('--vsim-stack-top', `${top}px`);
-    }
-    ref.whole.classList.toggle('is-left', best === 'is-left');
-    ref.whole.classList.toggle('is-low', best === 'is-low');
-    ref.whole.classList.toggle('is-free', best === 'is-free');
-    ref.whole.style.bottom = best === 'is-low' ? `${low}px` : '';
-    ref.whole.style.top = best === 'is-left' ? `${leftTop}px` : best === 'is-free' ? `${spots['is-free'].t}px` : '';
-    ref.whole.style.left = best === 'is-free' ? `${spots['is-free'].l}px` : '';
-    ref.whole.style.right = best === '' && motionTopRight ? `${10 + motionTopRight}px` : ''; // beside the scene-motion button, not on it
+    // a short picture or enlarged text: a caption that would meet a badge or take over a quarter of the height drops its lens
+    // line (it is still in "What are you seeing?"), then the tour's step line
+    const tooMuch = () => { const c = box(ref.caption); return !!c && (c.h > vh * 0.28 || tags.some((el) => { const b = box(el); return b && meets(b, c); })); };
+    for (const size of ['short', 'line']) { if (!tooMuch()) return; root.dataset.caption = size; }
   }
-  // Closer view on/off: the "Whole scene" button is only there while the picture is close to one object.
+  function applyWhole() {
+    root.dataset.closeUp = closeUp ? 'true' : 'false';
+    if (!ref.whole) return;
+    if (closeUp) ref.whole.removeAttribute('aria-disabled'); else ref.whole.setAttribute('aria-disabled', 'true');
+  }
+  // Closer view on/off: "Whole scene" can be pressed only while the picture is close to one object.
   function setCloseUp(on) {
     closeUp = !!on;
-    root.dataset.closeUp = closeUp ? 'true' : 'false';
-    if (ref.whole) ref.whole.hidden = !closeUp;
-    placeWhole();
+    applyWhole();
+    placeLabels();
     if (ref.canvasHost && closeUp !== (ref.canvasHost.dataset.close === '1')) {
       ref.canvasHost.dataset.close = closeUp ? '1' : '0';
       ref.canvasHost.classList.remove('is-reframed');
@@ -725,7 +615,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     ref.tour.dataset.status = status;
     ref.tour.setAttribute('aria-label', s.tour[status]);
     ref.tour.title = s.tour[status];
-    ref.tourIcon.setAttribute('d', TOUR_ICON[status]);
+    ref.tourIcon.innerHTML = TOUR_ICON[status];
   }
   /** Scene-motion button: pause while the scene moves, play while it is still. */
   function setMotion(status) {
@@ -753,6 +643,7 @@ export function createUI(host, { lang, theme, listen, handlers, mode = 'full' })
     fallbackRetry = on && retry;
     if (!ref.fallback) return;
     ref.fallback.hidden = !on;
+    ref.toolbar.hidden = on; // no picture, no picture tools
     ref.fallback.innerHTML = on ? `${fallbackHTML(L)}${fallbackRetry ? `<button type="button" class="vsim-action" data-vsim-reload>${STRINGS[L].retry}</button>` : ''}` : '';
     root.classList.toggle('vsim--fallback', on);
     if (on && expanded) setExpanded(false);

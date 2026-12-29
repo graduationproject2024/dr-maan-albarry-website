@@ -306,6 +306,7 @@ class LensLab {
     <h3 class="llab-h" id="llab${n}-glance">${esc(c.tableTitle)}</h3>
     <p class="llab-intro">${esc(c.tableIntro)}</p>
     <p class="llab-toric">${esc(c.toricNote)}</p>
+    <p class="llab-multifocal-note">${esc(c.multifocalNote)}</p>
     ${this.tableHTML()}
     <div class="llab-cards">
       <fieldset class="llab-glance-pick"><legend>${esc(c.showLens)}</legend><div class="llab-chips llab-chips-glance">${LENS_ORDER.map((l) => `<input class="llab-radio" type="radio" name="llab${n}-glance" id="llab${n}-glance-${l}" value="${l}" data-glance ${l === this.glance ? 'checked' : ''}><label for="llab${n}-glance-${l}" class="llab-chip">${esc(c.lenses[l].short)}</label>`).join('')}</div></fieldset>

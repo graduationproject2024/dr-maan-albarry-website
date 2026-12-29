@@ -17,7 +17,8 @@ export const REVIEW = Object.freeze({ status: 'draft', reviewer: null, reviewedO
  * Display order of the five lens categories as Dr. Maan presents them (owner, 2026-11-23): standard monofocal, enhanced
  * monofocal, EDOF, trifocal, toric. Toric is last because it is a correction that can be added to the others, not a
  * focusing design. The bifocal-type multifocal stays in the content below (and in the simulator's lens row since V4) but
- * is no longer one of the five compared categories. Taxonomy and references: IOL_TAXONOMY.md.
+ * is no longer one of the five compared categories: its levels are an unreviewed draft (REVIEW above) and question V4-1 in
+ * PHYSICIAN_REVIEW_PACKAGE.md is open. The page says so in one sentence (multifocalNote). Taxonomy: IOL_TAXONOMY.md.
  */
 export const LENS_ORDER = Object.freeze(['monofocal', 'enhanced', 'edof', 'trifocal', 'toric']);
 
@@ -62,6 +63,8 @@ const AR = {
   tableTitle: 'المقارنة في لمحة',
   tableIntro: 'الأشرطة تقرأ بالطريقة نفسها في كل صف: كلما امتلأ الشريط كان الأمر أفضل لك (رؤية أوضح، هالات أقل، تباين أفضل، حاجة أقل للنظارة). الكلمات بجانب كل شريط هي الأهم.',
   tableCaption: 'مقارنة تثقيفية مبسطة بين خمسة أنواع من العدسات المزروعة',
+  // why the simulator shows one design more than this comparison (pinned by tests/lens-lab.spec.js; physician question V4-1)
+  multifocalNote: 'تشمل هذه المقارنة خمسة أنواع؛ أما العدسة متعددة البؤر (ثنائية البؤرة)، التي تقسم الضوء بين بؤرتين للبعيد وللقريب، فتُعرض في المحاكي فقط.',
   rowHead: 'الجانب',
   showLens: 'اختر نوعاً لعرض تفاصيله',
   toricNote: 'العدسة اللابؤرية (Toric) ليست تصميماً مستقلاً للتركيز: هي تصحيح للانحراف اللابؤري (الاستجماتيزم، أي عدم انتظام انحناء القرنية)، ومنها الأحادية والممتدة والثلاثية. القيم في عمود اللابؤرية هنا لعدسة لابؤرية أحادية في عين فيها انحراف لابؤري منتظم.',
@@ -243,6 +246,7 @@ const EN = {
   tableTitle: 'At a glance',
   tableIntro: 'The bars read the same way in every row: a fuller bar is more favourable for you (clearer vision, fewer halos, better contrast, less need for glasses). The words next to each bar matter most.',
   tableCaption: 'A simplified educational comparison of five types of lens implant',
+  multifocalNote: 'This comparison covers five types; the multifocal (two-focus) lens, which splits light between two foci, one for distance and one for near, is shown only in the simulator.',
   rowHead: 'Aspect',
   showLens: 'Choose a type to see its details',
   toricNote: 'A toric lens is not a separate focusing design: it corrects astigmatism (an uneven curve of the cornea) and comes in monofocal, extended-range (EDOF) and trifocal versions. The toric column here describes a monofocal toric lens in an eye with regular astigmatism.',

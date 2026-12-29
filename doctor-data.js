@@ -526,6 +526,8 @@ export function buildSectionJsonLd(schema, lang, pageUrl, siteUrl, meta, trail, 
       parentOrganization: hospitalNode(),
       employee: physicianRef
     });
+  } else if (schema === 'WebPage') { // not medical and not for patients only: privacy, data rights
+    graph.push({ '@type': 'WebPage', ...base });
   } else {
     graph.push({ '@type': 'MedicalWebPage', ...base, audience: { '@type': 'PeopleAudience', audienceType: 'Patient' } });
   }

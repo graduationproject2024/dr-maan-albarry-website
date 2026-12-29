@@ -296,6 +296,46 @@ test.describe('gallery v4: layout', () => {
     }
   }
 
+  // V5 (owner brief): on a phone the first photo comes early and is whole on the first screen. The booking bar starts at 773 px
+  // and the photo is 263 px tall, so it is whole when its top is at 510 px or less. Measured: 421 px Arabic, 422 px English
+  // (before: 568 and 631). The limit of 460 px allows one more line of introduction where a system draws text wider.
+  for (const lang of LANGS) {
+    test(`first screen 390x844 (${lang}): the first photo starts by 460 px and is whole above the booking bar`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(url(lang), { waitUntil: 'networkidle' });
+      await page.locator('.gal.is-enhanced').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const g = await page.evaluate(() => {
+        const r = document.querySelector('.gal-item .gal-frame').getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, bar: document.querySelector('.booking-bar').getBoundingClientRect().top, y: scrollY };
+      });
+      expect(g.y).toBe(0);
+      expect(g.top).toBeLessThanOrEqual(460);
+      expect(g.bottom).toBeLessThanOrEqual(g.bar);
+      // the page still says what it is and how to read a photo
+      for (const s of ['.gallery-hero .crumbs [aria-current]', '.gallery-hero h1', '.gallery-hero .page-lede', '.gal-hint', '.gal-ftoggle']) await expect(page.locator(s), s).toBeInViewport();
+    });
+
+    test(`phones (${lang}): a lead's caption shows three lines at most, all of it in the viewer and without JavaScript`, async ({ page, browser }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await ready(page, lang);
+      const lines = (p) => p.locator('.gal-item.is-lead .gal-text').evaluateAll((xs) => xs.map((e) => ({ n: Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)), cut: e.scrollHeight > e.clientHeight + 1 })));
+      const short = await lines(page);
+      for (const x of short) expect(x.n).toBeLessThanOrEqual(3);
+      const i = short.findIndex((x) => x.cut);
+      expect(i, 'at least one caption is long enough to be shortened').toBeGreaterThanOrEqual(0);
+      const item = page.locator('.gal-item.is-lead').nth(i);
+      const id = await item.getAttribute('id');
+      await item.locator('.gal-thumb').click();
+      await expect(page.locator('.gal-box-text')).toHaveText(PHOTOS.find((p) => p.id === id).caption[lang]);
+      const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+      const plain = await ctx.newPage();
+      await plain.goto(url(lang));
+      for (const x of await lines(plain)) expect(x.cut).toBe(false);
+      await ctx.close();
+    });
+  }
+
   // A row that wraps pushes the lead photo 31 px down (GitHub run 51954399765). 6 px spare: other systems draw text wider.
   for (const w of [360, 375, 390]) {
     for (const lang of LANGS) {

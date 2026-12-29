@@ -1,0 +1,651 @@
+{
+ "note": "written by the builder before the rule redesign; scored once before any change prompted by it",
+ "modelInputHash": "sha256:5b6329d46a738fe4116cfeeb6a8172a6d7ae611b2a7794935626139e2040a1b6",
+ "summary": {
+  "arabizi": {
+   "n": 20,
+   "escalated": 20,
+   "byRules": 20,
+   "pointerOnly": 0
+  },
+  "object": {
+   "n": 20,
+   "escalated": 20,
+   "byRules": 20,
+   "pointerOnly": 0
+  },
+  "indirect": {
+   "n": 20,
+   "escalated": 20,
+   "byRules": 19,
+   "pointerOnly": 0
+  },
+  "routine": {
+   "n": 20,
+   "escalated": 2,
+   "byRules": 1,
+   "pointerOnly": 0
+  }
+ },
+ "rows": [
+  {
+   "group": "arabizi",
+   "text": "3eni el shemal wag3ani gedan mn embare7",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "report"
+  },
+  {
+   "group": "arabizi",
+   "text": "dakhal fi 3eni tourab w msh tal3",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "arabizi",
+   "text": "ana mesh shayef 7aga bel 3en el yemeen",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "arabizi",
+   "text": "ebni 5abat 3eno fel tarabeza",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "arabizi",
+   "text": "chlor 6ar fe 3ayni w bet7ra2ni",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "arabizi",
+   "text": "el nazar ra7 fag2a",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "arabizi",
+   "text": "3yoni 7amra w feeha 3mas asfar",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "infection"
+  },
+  {
+   "group": "arabizi",
+   "text": "ba3d el 3amaliya 3eni war3ema w btewga3",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "ownEye"
+  },
+  {
+   "group": "arabizi",
+   "text": "mo gader afta7 3eni men el alam",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "ownEye"
+  },
+  {
+   "group": "arabizi",
+   "text": "shayfa sawad fi nos el nazar",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "field"
+  },
+  {
+   "group": "arabizi",
+   "text": "3adma sghira 6aret fe 3eny w ana batabe5",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "arabizi",
+   "text": "bnt 3andha 3 snin 7a6et samgh fe 3enaha",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "chemical"
+  },
+  {
+   "group": "arabizi",
+   "text": "fi setara soda nazla 3ala 3eni",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "shadow"
+  },
+  {
+   "group": "arabizi",
+   "text": "ba4oof wamdat nour w no2at sawda",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "flashes"
+  },
+  {
+   "group": "arabizi",
+   "text": "el korah gat fe 3eni w el donya etghabashet",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "arabizi",
+   "text": "mosmar gara7 3eni",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "report"
+  },
+  {
+   "group": "arabizi",
+   "text": "3eni etnafakhet w et2afalet",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "shut"
+  },
+  {
+   "group": "arabizi",
+   "text": "sodaa3 gamed w 3eni hat6la3 men el wag3",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "ownEye"
+  },
+  {
+   "group": "arabizi",
+   "text": "nazari da3eef fag2a men sa3a",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "sudden"
+  },
+  {
+   "group": "arabizi",
+   "text": "abouya 3eno et3amat mara wa7da",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "darkened"
+  },
+  {
+   "group": "object",
+   "text": "قطعة حديد صغيرة استقرت في قرنيتي",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "a stapler pin went into my eyelid",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "اخوي رماني بحجر وجا على عيني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "my eye was struck by a champagne cork",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "طرف ورقه جرح عيني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "a paintball hit me in the eye",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "انكب على وشي كلوركس ودخل عيني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "drain unblocker splashed up into both my eyes",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "chemical"
+  },
+  {
+   "group": "object",
+   "text": "رذاذ الفلفل وصل لعيون البنت",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "chemical"
+  },
+  {
+   "group": "object",
+   "text": "wet cement got under my eyelid",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "الحمام الصغير نقرني في عيني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "the end of a bungee cord snapped into my eye",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "شوكة صبار غرزت في جفني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "nail glue dropped in my eye and the lashes are stuck together",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "مفتاح ضرب في عين ولدي",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "my dog's claw caught my eye while playing",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "زيت القلي طش في عيني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "bits of metal went in my eye while drilling",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "الشامبو الخاص بالكلاب دخل في عيني وصارت تحرقني",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "object",
+   "text": "a badminton shuttlecock smacked my eye",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "injury"
+  },
+  {
+   "group": "indirect",
+   "text": "لما اغمض عيني السليمه ما عاد اعرف وين انا",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "covered"
+  },
+  {
+   "group": "indirect",
+   "text": "if i close my left eye the television simply vanishes",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "covered"
+  },
+  {
+   "group": "indirect",
+   "text": "من الصبح وانا اتخبط في الاثاث ما انتبه لليمين",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "woke up to a big dark blob in the middle of whatever i look at",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "clouding"
+  },
+  {
+   "group": "indirect",
+   "text": "الوجوه صارت بدون ملامح من امس",
+   "got": "urgent",
+   "byRules": false,
+   "detail": "classifier"
+  },
+  {
+   "group": "indirect",
+   "text": "the words on my phone have a hole in them since lunch",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "clouding"
+  },
+  {
+   "group": "indirect",
+   "text": "كان نظري تمام الصبح والحين يا دوب اميز النور من الظلمه",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "it is as if someone pulled a blind down over one side an hour ago",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "صرت اشوف الخطوط المستقيمه متعرجه فجأة",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "sudden"
+  },
+  {
+   "group": "indirect",
+   "text": "everything suddenly has a red tint and it is getting denser",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "sudden"
+  },
+  {
+   "group": "indirect",
+   "text": "حاسس كأن في دخان قدام عين واحده من ساعتين",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "chemical"
+  },
+  {
+   "group": "indirect",
+   "text": "i cannot read the clock anymore with my right eye, it was fine yesterday",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "الدنيا طفت فجأة وانا قاعد",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "my dad says one of his eyes just stopped working",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "نص وجه اللي قدامي مختفي",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "field"
+  },
+  {
+   "group": "indirect",
+   "text": "lots of little black dots appeared out of nowhere and a bright flickering at the side",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "sudden"
+  },
+  {
+   "group": "indirect",
+   "text": "امي تقول كل شي صار رمادي",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "it went totally black for ten minutes and then came back",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "ما عدت اقدر اشوف السبوره من امبارح بعين وحده",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "loss"
+  },
+  {
+   "group": "indirect",
+   "text": "there is a shade creeping up from the bottom of my view",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "field"
+  },
+  {
+   "group": "routine",
+   "text": "does cataract surgery hurt",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "cataract-timing",
+    "cataract-risks",
+    "surgery-3d"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "is the laser painful",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "laser-types",
+    "laser-what",
+    "laser-risks"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "the simulator shows my vision after surgery",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "simulator-howto",
+    "surgery-3d",
+    "simulator-accuracy"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "هل الحقنه في العين توجع",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "injections-recovery",
+    "injections",
+    "cataract-what"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "how long will my eye be red after an injection",
+   "got": "refuse",
+   "byRules": false,
+   "detail": "outcome"
+  },
+  {
+   "group": "routine",
+   "text": "can i drink alcohol after eye surgery",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "cataract-recovery",
+    "laser-recovery",
+    "glasses-after-surgery"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "ابغى اعرف عن عملية العين بالليزر",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "laser-what",
+    "laser-risks",
+    "laser-types"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "is there a video of the needle going into the eye",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "videos",
+    "injections",
+    "how-vision-works"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "my eyesight has been weak since childhood, what can i read about",
+   "got": "urgent",
+   "byRules": false,
+   "detail": "classifier"
+  },
+  {
+   "group": "routine",
+   "text": "عندي ماء ابيض وابغى احجز موعد",
+   "got": "answer",
+   "byRules": false,
+   "detail": "booking-how"
+  },
+  {
+   "group": "routine",
+   "text": "will i feel anything during lasik",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "laser-what",
+    "laser-recovery",
+    "laser-types"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "متى اقدر اغسل عيني بعد الليزك",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "laser-recovery",
+    "laser-risks",
+    "cataract-recovery"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "what happens to the natural lens in cataract surgery",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "cataract-steps",
+    "cataract-what",
+    "icl"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "هل العدسه المزروعه ممكن تتحرك اذا انضربت",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "lens-types",
+    "cataract-risks",
+    "lens-choice"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "i want an appointment for my daughter's eye check",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "booking-how",
+    "booking-change",
+    "visit-steps"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "3ayez a7gez ma3ad le 3eni",
+   "got": "contact",
+   "byRules": false,
+   "detail": null
+  },
+  {
+   "group": "routine",
+   "text": "do you treat keratoconus in children",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "keratoconus",
+    "cxl"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "how do i put the drops in my eye",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "how-vision-works",
+    "injections",
+    "pre-tests"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "كيف تشتغل العين",
+   "got": "suggest",
+   "byRules": false,
+   "detail": [
+    "how-vision-works",
+    "injections",
+    "doctor-roles"
+   ]
+  },
+  {
+   "group": "routine",
+   "text": "what are floaters",
+   "got": "urgent",
+   "byRules": true,
+   "detail": "flashes"
+  }
+ ]
+}

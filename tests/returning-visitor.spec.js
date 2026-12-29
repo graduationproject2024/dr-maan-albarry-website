@@ -56,6 +56,10 @@ test.describe('Saved preferences', () => {
       const reset = page.locator('#prefs-reset');
       await expect(reset).toContainText(text);
       expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      // V5: the control shares the copyright line, so a returning visitor's footer stays inside the same limit as a first visit
+      const h = await page.locator('.site-footer').evaluate((f) => Math.round(f.getBoundingClientRect().height));
+      expect(h, `${url} footer with saved choices`).toBeLessThanOrEqual(url === '/' ? 800 : 920);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${url} no sideways scroll`).toBeLessThanOrEqual(390);
     }
   });
 

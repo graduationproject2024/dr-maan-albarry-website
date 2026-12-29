@@ -1,0 +1,18 @@
+{
+  "category": "meetings",
+  "title": {
+    "ar": "صورة اختبار 92",
+    "en": "Test fixture 92"
+  },
+  "caption": {
+    "ar": "مربع ملوّن للاختبار يحمل الرقم 92.",
+    "en": "A flat colour test square with the number 92."
+  },
+  "alt": {
+    "ar": "مربع ملوّن عليه الرقم 92",
+    "en": "A flat colour square showing the number 92"
+  },
+  "year": null,
+  "event": null,
+  "location": null
+}
