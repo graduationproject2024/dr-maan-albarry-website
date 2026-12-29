@@ -4,8 +4,8 @@ Ready to paste. The board could not be read (private, export 401, no connector),
 nothing was written to Trello. Paste one card at a time. Never bulk-close. No card is recommended for closing: no V5
 work is live and verified. The assistant card (#9) stays open.
 
-Figures are from commit acebd14, 2026-12-28. Assistant round 7 and booking round 4 are in progress on 2026-12-28; check
-their results before pasting #2, #8, #9 and #30.
+Figures are from commit 237a8f6, 2026-12-29. Booking round 5 (four low findings of the re-audit) is in progress on 2026-12-29; check
+its result before pasting #2 and #8.
 
 | Card | State on the board | Recommendation |
 | --- | --- | --- |
@@ -26,8 +26,8 @@ their results before pasting #2, #8, #9 and #30.
 ## #2 security
 
 > V5 (2026-12-28), not deployed. Booking service audit fixes merged. Re-audit at acfcae4: booking and updates APPROVE
-> WITH NOTES, with conditions; not for real data. Round 4 and its re-audit in progress (details in the private
-> repository). Public site: review findings fixed in 61c12f4; CI NOT RUN (nothing pushed). Keep open.
+> WITH NOTES, with conditions; not for real data. Round 4 re-audited at 7412d44 on 2026-12-29: APPROVE WITH NOTES, four low findings open, round 5 in
+> progress (details in the private repository). Public site: review findings fixed in 61c12f4; pull request 22 open, GitHub checks 8 passed, 0 failed. Keep open.
 
 ## #3 domain
 
@@ -46,21 +46,21 @@ their results before pasting #2, #8, #9 and #30.
 
 ## #7 automation
 
-> This card is about CI and checks, not appointment automation. Local runs on acebd14: gate 537/0, flags-on 104/0, CPU
+> This card is about CI and checks, not appointment automation. Local runs on 237a8f6: gate 537/0, flags-on 104/0, CPU
 > 725 passed, 0 failed, 20 skipped, GPU 599 passed, 0 failed, 4 skipped. test:review 14/14, test:media 35/35,
-> test:booking 6/6, test:assistant 62/62. GitHub CI NOT RUN. Keep open.
+> test:booking 6/6, test:assistant 62/62. GitHub CI on pull request 22: 8 checks passed, 0 failed. Keep open.
 
 ## #8 direct booking
 
 > BLOCKED. Chooser page and a separate private service built and tested with synthetic data only. Not live. A Magrabi
 > redirect or a local prototype does not complete this card. Re-audit at acfcae4: APPROVE WITH NOTES, not for real
-> data; round 4 in progress. Needs controller, hosting, calendar, operator, legal text. Keep open.
+> data; round 4 re-audited (approve with notes), round 5 in progress. Needs controller, hosting, calendar, operator, legal text. Keep open.
 
 ## #9 AI assistant
 
-> NOT RELEASED: safe but weak; flag off; owner decision and physician review needed. Rounds 1 to 5 failed. Round 6 on
+> NOT RELEASED; flag off. Rounds 1 to 5 failed. Round 6 on
 > an unseen set (3a114c8): 0 unsafe, 144/144 urgent shown the full advice first, 20% answered directly, 52% of
-> ordinary information questions shown the urgent advice. Round 7 in progress. A static menu does not complete this
+> ordinary information questions shown the urgent advice. Round 7 FAILED on a seventh unseen set (2026-12-29): 0 unsafe, 153/153, but English understanding 0.837 against 0.85 and 45% of ordinary questions over-warned; not merged. A static menu does not complete this
 > card. Keep open.
 
 ## #10 surgical education
@@ -77,7 +77,7 @@ their results before pasting #2, #8, #9 and #30.
 ## #26 Lens Lab
 
 > Toolbar moved outside the picture; optics unchanged; one sentence on Multifocal (not added to the comparison). Back
-> shift on a 390 px phone still OPEN (-81 px EN, -20 px AR). Not deployed. GPU run on acebd14 green (599 passed, 0 failed,
+> shift on a 390 px phone still OPEN (-81 px EN, -20 px AR). Not deployed. GPU run on 237a8f6 green (599 passed, 0 failed,
 > 4 skipped). Keep open.
 
 ## #29 devices
@@ -87,7 +87,7 @@ their results before pasting #2, #8, #9 and #30.
 
 ## #30 phase closure
 
-> V5 not released. Public site with flags off READY FOR AUTHORIZED RELEASE at acebd14, waiting for the owner's yes.
+> V5 not released. Public site with flags off READY FOR AUTHORIZED RELEASE at 237a8f6, waiting for the owner's yes.
 > Assistant BLOCKED (safe but weak); booking, updates, photos, domain, Trello BLOCKED. Keep open.
 
 ## #32 profile

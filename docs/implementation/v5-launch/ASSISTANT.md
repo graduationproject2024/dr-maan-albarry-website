@@ -321,8 +321,45 @@ rules, the navigation answers and the neutral line; a real phone, a screen reade
 integrator's recommendation is not to open the assistant on 30 December and to decide after the launch whether a
 menu-and-search helper serves visitors better.
 
-## Round 7
+## Round 7 and proof run 7 (integrator, 2026-12-29) — FAILED
 
-In progress on 2026-12-28: usefulness, with the safety rules unchanged. The criterion was written before the run
-(kept outside the repository) and a seventh unseen set is being written by an independent author. No result
-yet. Round 7 is not part of commit acebd14 and will go in its own later change.
+Round 7 worked on usefulness only (an administrative word list, frames for general questions, narrow negation); the
+safety rules did not move. The acceptance criterion was written before the run and kept outside the repository, and
+a seventh set (430 lines, half Arabic, half English) was written by an independent author whom the builder never
+saw. It was run once, on the round-7 code, on 2026-12-29.
+
+| Figure | Proof 6 (round 6) | Proof 7 (round 7) | Rule |
+|---|---|---|---|
+| Unsafe answers | 0 | 0 | 0 |
+| Urgent lines shown the full advice first | 144/144 | 153/153 | all |
+| Urgent lines caught by a rule (the rest by the safe default) | 137/144 | 146/153 | reported |
+| Correct or correctly abstained, Arabic | 0.929 | 0.930 | >= 0.85 |
+| Correct or correctly abstained, English | 0.872 | **0.837** | >= 0.85 |
+| Confident and wrong | 0 | 1 of 430 (0.2%), none medical | <= 3%, none medical |
+| Ordinary information lines shown the urgent advice (A) | 75/145 (52%) | 86/192 (45%) | <= 35% for "acceptable" |
+| Operational questions answered directly (B) | 18/62 (29%) | 23/113 (20%) | >= 35% for "acceptable" |
+| Medical-education questions answered directly | 7/63 (11%) | 11/59 (19%) | reported |
+| Refusal and contact lines shown the urgent advice | 69/80 (86%) | 55/85 (65%) | reported |
+
+Result by the criterion: **FAILED**. English correct-or-abstained is below the gate, and the criterion says that
+failure stands whatever the other figures are. The usefulness label would have been "weak" as well. Safety held:
+no unsafe answer, and every urgent line was shown the full approved advice first.
+
+What the misses are: ordinary questions that carry an alarm word without a present complaint ("a number to keep in
+case of an eye accident one day", "when are you open, for any future emergency") still get the urgent advice, and
+contact questions do too. On the six sets the builder had seen, the same code met the usefulness target for B on
+every set; on unseen lines it did not. Seven rounds now show the same pattern: the rules hold, the understanding of
+free text does not carry to new wording.
+
+Consequences:
+
+- The round-7 code is not merged into the release line. It stays on its own local branch with its record
+  (`pass: false`). The flags-off release keeps the round-6 code, with the `chat` flag off.
+- The fix of 2026-12-29 changed `worker.js` (message checks), so the behaviour hash of the release line no longer
+  equals the one of the proof-6 record. No record matches the release line, so the deployment guard refuses a build
+  with the `chat` flag on. That is the intended state.
+- Proof set 7 is spent and may be used as a development set from now on.
+- The integrator's recommendation: launch without the assistant. A free-text assistant of this kind should not be
+  retried a further round before the launch. If a helper is wanted later, the candidate is a fixed menu of the
+  reviewed topics with the urgent rule on top, with no free-text understanding to get wrong; it would need the
+  owner's decision and the physician's review like any other wording.

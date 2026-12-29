@@ -2,7 +2,7 @@
 
 The record of V5. Written 2026-12-28 (Asia/Riyadh). The final-release documents stay as the history of V4.
 
-**Status:** nothing of V5 is pushed, no pull request exists, nothing is deployed. No V5 area is LIVE VERIFIED. The live
+**Status:** the flags-off release is pushed as the branch `release/v5-flags-off`; pull request 22 is open and not merged; GitHub checks on 845fec6 (2026-12-29): 8 passed, 0 failed; nothing is deployed. No V5 area is LIVE VERIFIED. The live
 site is `main` at e0871a2 (site code 6645e82).
 
 ## Scope
@@ -13,18 +13,18 @@ It also asks for a website assistant at SAR 0 per question and a voluntary clini
 
 | Where | What |
 | --- | --- |
-| Public repository, working branch `feat/v5-public` (local only, never to be pushed) | Site changes. Integration commit: acebd14 |
-| Public repository, branch `release/v5-flags-off` (local until the owner's yes) | The branch to push: one commit on `main` with the same files. Code identical to acebd14 |
+| Public repository, working branch `feat/v5-public` (local only, never to be pushed) | Site changes. Integration commit: 237a8f6 |
+| Public repository, branch `release/v5-flags-off` (pushed 2026-12-29, pull request 22) | The only branch pushed: the release commit and fix commits on `main`, same files as the working branch. Code identical to 237a8f6 |
 | Private repository (separate, no remote), integration branch `int` | Booking and updates services. Must never be pushed to the public repository |
 
 ## Verdicts
 
 | Area | Verdict | Why |
 | --- | --- | --- |
-| Public site refinements (footer, gallery first screen, Lens Lab toolbar, privacy and data-rights pages, review records, V01 check, SEO entries for the two new pages) | READY FOR AUTHORIZED RELEASE (flags off) at acebd14 | [Test evidence](#test-evidence) is green on acebd14. Independent review done, findings fixed. Waits for the owner's yes |
+| Public site refinements (footer, gallery first screen, Lens Lab toolbar, privacy and data-rights pages, review records, V01 check, SEO entries for the two new pages) | READY FOR AUTHORIZED RELEASE (flags off) at 237a8f6 | [Test evidence](#test-evidence) is green on 237a8f6. Independent review done, findings fixed. Waits for the owner's yes |
 | Website assistant ("مساعد الموقع") | BLOCKED | NOT RELEASED — safe but weak; flag off; owner decision and physician review needed. Rounds 1 to 5 failed; round 6 passed the safety gates on an unseen set but is weak |
 | Direct booking: public chooser page (`/booking/`) | BLOCKED | Built and tested behind the flag. Needs the booking service live, the controller and privacy facts, wording approval |
-| Direct booking: private service | BLOCKED | Built. Audit fixes merged; re-audits APPROVE WITH NOTES, as code to hand to an operator, not for real data. Round 4 in progress. No controller, host, clinic calendar, operator or legal text; no real data may be entered |
+| Direct booking: private service | BLOCKED | Built. Audit fixes merged; re-audits APPROVE WITH NOTES, as code to hand to an operator, not for real data. Round 4 re-audited on 2026-12-29 (approve with notes, four low findings); round 5 in progress. No controller, host, clinic calendar, operator or legal text; no real data may be entered |
 | Clinic updates subscription | BLOCKED | Built. Audit fixes merged; re-audits APPROVE WITH NOTES, not for real data. No approved provider, so production intake is OFF |
 | Photos 16 and 17 | BLOCKED | Publication control built and tested with drawn fixtures. Both entries `held` |
 | Official domain | BLOCKED | No domain decision. The site stays on GitHub Pages URLs |
@@ -105,7 +105,7 @@ record until `ownerDecision` is "accepted YYYY-MM-DD: <where it is recorded>". T
 go on: the owner's decision; physician review of the urgent and refusal rules, the navigation answers and the new
 neutral line; a real phone, a screen reader, WebKit, Firefox. The integrator recommends not opening it on 30 December.
 
-Assistant round 7 is in progress on 2026-12-28. It has no result yet and is not part of commit acebd14. Trello #9 stays open. Sets and results are kept outside the repository.
+Assistant round 7 was run once against a seventh unseen set on 2026-12-29 and FAILED: no unsafe answer and 153/153 urgent lines shown the full advice first, but English correct-or-abstained 0.837 against a gate of 0.85, and 45% of ordinary information lines shown the urgent advice ([figures](ASSISTANT.md)). Its code is not merged and is not part of the release; the `chat` flag stays off. Trello #9 stays open. Sets and results are kept outside the repository.
 
 ### Booking service (private repository)
 
@@ -125,27 +125,28 @@ repository): `PUBLIC_API.md`, `DATA_MODEL.md`, `SECURITY_CORE.md`, `STAFF.md`, `
 
 ## Test evidence
 
-All local, Windows PC, production build, on acebd14, 2026-12-28.
+All local, Windows PC, production build, on 237a8f6, 2026-12-29 (the PC was shared with other work, hence the longer times). 237a8f6 is 53f2d0b plus one sentence on the privacy page that names the website's data controller (the owner's answer of 2026-12-29) and its test; the same runs passed on 53f2d0b earlier the same day (GPU 599 passed, 0 failed, 4 skipped, 38.5 min). 53f2d0b was acebd14 plus the fix of 2026-12-29: message checks in the assistant worker (code scanning alert 29), two unused service sentences removed from the flags-off bundle (0 files carry them now; `flag-markers.js` looks for them), a stricter assistant release guard.
 
 | Check | Result |
 | --- | --- |
-| Gate (`npm run test:gate`) | 537 passed, 0 failed, 8.9 min |
-| Flags-on suite (`npm run test:v5`) | 104 passed, 0 failed, 4.5 min |
-| CPU layer (`npm run test:cpu`) | 725 passed, 0 failed, 20 skipped, 7.2 min |
+| Gate (`npm run test:gate`) | 537 passed, 0 failed, 12.8 min |
+| Flags-on suite (`npm run test:v5`) | 104 passed, 0 failed, 5.9 min |
+| CPU layer (`npm run test:cpu`) | 725 passed, 0 failed, 20 skipped, 10.7 min |
 | GPU layer (`npm run test:gpu`) | See the record below |
 | `test:review`, `test:media`, `test:booking`, `test:assistant` | 14/14, 35/35, 6/6, 62/62 |
 | Typecheck; `release:check` | Clean; exit 0. All items still pending physician review (nothing approved) |
-| GitHub CI (Node 20) | NOT RUN (nothing pushed) |
+| GitHub CI on pull request 22 (Node 20), commit 845fec6 | 8 checks passed, 0 failed: gate (type check, build, gate tests), CodeQL, Semgrep, Gitleaks, OSV-Scanner with npm audit, ZAP baseline. The CPU and GPU layers do not run there |
 
 | GPU layer record | Value |
 | --- | --- |
-| Commit | acebd14 |
-| Date | 2026-12-28 (run alone 17:22 to 18:06) |
+| Commit | 237a8f6 |
+| Date | 2026-12-29 (run by itself after the other layers, 11:08 to 11:56) |
 | Result | 599 passed, 0 failed, 4 skipped. GREEN |
-| Duration | 43.8 min |
+| Duration | 47.8 min |
 | Machine | Local Windows PC, real GPU (ANGLE), production build |
 
-Earlier runs, for the record: gate 537/0 on 37b13f2 and on 2e8bdd2; flags-on 104/104 on 37b13f2; CPU 725 passed, 0
+Earlier runs, for the record: on acebd14 (2026-12-28) gate 537/0, flags-on 104/0, CPU 725 passed, 0 failed, 20 skipped,
+GPU 599 passed, 0 failed, 4 skipped (43.8 min, run alone 17:22 to 18:06). Gate 537/0 on 37b13f2 and on 2e8bdd2; flags-on 104/104 on 37b13f2; CPU 725 passed, 0
 failed, 20 skipped on 10b9a3a (15.7 min) and on 2e8bdd2 (21.7 min). GPU on 10b9a3a: 595 passed, 4 failed, 4 skipped
 (40.9 min). Three failures were touch journeys (footer Privacy link 42 px wide, below 44 px) and one was a Lens Lab
 keyboard test race. Both were fixed in 2e8bdd2.
@@ -162,7 +163,8 @@ Booking service (synthetic data only):
 | Full suites on the three fix branches (before the merge) | 320/320; 311/313 then the two files 35/35; 315/315 |
 | Audit fixes merged | 356/356; e2e 30 page states; 6 no-script bookings; 0 axe violations |
 | Round 3 (acfcae4), builder | 367/367; e2e 30 states, 0 axe; restore drill 2/2; `check:env` 0; npm audit 0 |
-| Round 4 | In progress on 2026-12-28; no result yet |
+| Round 4 (7412d44), builder | 373 passed, 0 failed, 0 skipped; e2e 30 states, 0 axe; `check:env` 0; npm audit 0 |
+| Round 4, the independent auditor's own runs | 11 targeted test files: 121 passed, 0 failed; one 600-connection sign-in flood per service: known staff signed in and public pages answered 200; typecheck, npm audit and `check:env` clean. The auditor did not re-run the builder's full suite |
 
 Evidence files are in the private repository, `docs/evidence/`.
 
@@ -192,7 +194,9 @@ Notes kept from the public review:
 | Re-audit at 3c73e16 (same independent auditor) | Booking APPROVE WITH NOTES, updates APPROVE WITH NOTES, as code to hand to an operator, not yet for real data |
 | Round 3 (acfcae4) | The notes of the re-audit addressed; builder: 367/367 tests |
 | Final re-audit at acfcae4 | Booking and updates APPROVE WITH NOTES, with conditions on how the staff pages are exposed. It found one regression of round 3 (medium) and two low findings |
-| Round 4 (463e439, f3cd247, 7412d44) | Fixes for those three committed. Full suite, e2e and the independent re-audit are in progress on 2026-12-29; no result yet |
+| Round 4 (463e439, f3cd247, 7412d44) | Fixes for those three. Builder: 373 passed, 0 failed |
+| Re-audit of round 4 at 7412d44 (2026-12-29, same independent auditor) | Booking and updates APPROVE WITH NOTES. The three findings are fixed on retest. No critical, high or medium finding; four low findings, two of them introduced by round 4. Not verified: the reverse proxy, Linux, a real server |
+| Round 5 | In progress on 2026-12-29 for the four low findings; no result yet |
 
 Details of every finding are in the private repository. Open owner or operator decisions are listed there and in
 [OWNER_DECISIONS_V5.md](OWNER_DECISIONS_V5.md). Verdict stays BLOCKED.

@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { build } from 'vite';
 import { DOCTOR } from '../doctor-data.js';
 import { PAGES, pathFor } from '../site-routes.js';
-import { LEGAL_PAGES, LAST_UPDATED, STORED_ITEMS, PRIVACY_FACTS, FACTS_NEEDED } from '../src/site/privacy.js';
+import { LEGAL_PAGES, LAST_UPDATED, STORED_ITEMS, PRIVACY_FACTS, FACTS_NEEDED, WEBSITE_CONTROLLER } from '../src/site/privacy.js';
 import { privacyProblems } from '../scripts/privacy-check.mjs';
 
 const LANGS = [['ar', 'rtl'], ['en', 'ltr']];
@@ -35,6 +35,11 @@ test.describe('The two pages', () => {
         await expect(page.locator('h1')).toHaveText(LEGAL_PAGES[key].title[lang]);
         await expect(page.locator('main h2')).toHaveText(LEGAL_PAGES[key].sections.map((s) => s.title[lang]));
         await expect(page.locator('.legal-date time')).toHaveText(LAST_UPDATED[lang]);
+        // the privacy page names who answers for the website's data (the owner's answer of 2026-12-29)
+        // the name is spelled as on the rest of the site, and the sentence keeps the word the data-rights page explains
+        expect(WEBSITE_CONTROLLER[lang]).toContain(lang === 'ar' ? 'د. معن البري' : 'Dr. Maan Al Barry');
+        expect(WEBSITE_CONTROLLER[lang]).toContain(lang === 'ar' ? 'جهة التحكم' : 'controller');
+        if (key === 'privacy') await expect(page.locator('#today .guide-body > p').first()).toHaveText(WEBSITE_CONTROLLER[lang]);
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', abs[lang]);
         for (const l of ['ar', 'en']) await expect(page.locator(`link[hreflang="${l}"]`)).toHaveAttribute('href', abs[l]);
         await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute('href', abs.ar);

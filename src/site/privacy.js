@@ -13,7 +13,13 @@
 //   { contact: true }    the clinic's published phone, WhatsApp and hours (doctor-data.js)
 // ============================================================
 
-export const LAST_UPDATED = { iso: '2026-12-27', ar: '27 ديسمبر 2026', en: '27 December 2026' };
+export const LAST_UPDATED = { iso: '2026-12-29', ar: '29 ديسمبر 2026', en: '29 December 2026' };
+
+/** Who answers for this website's data. The owner's answer of 2026-12-29 (docs/implementation/v5-launch/OWNER_DECISIONS_V5.md). */
+export const WEBSITE_CONTROLLER = {
+  ar: 'المسؤول عن هذا الموقع هو د. معن البري، وهو «جهة التحكم» في ما يخص الموقع من بيانات.',
+  en: 'Dr. Maan Al Barry is responsible for this website. He is the “controller” for data that concerns the website.'
+};
 
 /** Everything this site keeps in localStorage. tests/privacy-pages.spec.js compares the keys with what the site really stores. */
 export const STORED_ITEMS = [
@@ -118,7 +124,7 @@ const PRIVACY = {
     {
       id: 'today',
       title: { ar: 'كيف يعمل الموقع', en: 'How the website works' },
-      body: [{ list: [
+      body: [{ p: WEBSITE_CONTROLLER }, { list: [
         { ar: 'لا توجد في الموقع حسابات، ولا نماذج ترسل بياناتك.', en: 'There are no accounts, and no forms that send your details.' },
         { ar: 'لا يضع الموقع ملفات تعريف الارتباط (الكوكيز)، وليست فيه أدوات إحصاء أو إعلان أو تتبّع.', en: 'The website sets no cookies and has no analytics, advertising or tracking tools.' },
         { ar: 'تعمل المحاكيات والأدوات التعليمية داخل متصفحك.', en: 'The simulators and learning tools run in your browser.' },

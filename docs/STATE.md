@@ -1,8 +1,8 @@
 # Project state
 
-Updated: 2026-12-29. Site code live: 6645e82 (PR 20). `main` is at e0871a2. V5 is built locally: nothing pushed, no pull request, nothing deployed
+Updated: 2026-12-29. Site code live: 6645e82 (PR 20). `main` is at e0871a2. V5 flags-off release: pushed as the branch `release/v5-flags-off`; pull request 22 is open and not merged; GitHub checks on 845fec6 (2026-12-29): 8 passed, 0 failed; nothing is deployed
 
-**Next action:** wait for the owner's yes to push and open a pull request for the flags-off release: push ONLY the branch `release/v5-flags-off` (one commit on `main`; its code is the tested acebd14). The working branches (`feat/v5-public`, `feat/v5-a`, `docs/v5` and the others) stay local: their history holds text that must not be public. The merge needs a separate yes: it deploys. Assistant round 7 and booking round 4 are in progress (2026-12-28).
+**Next action:** wait for the owner's yes to merge pull request 22 (branch `release/v5-flags-off`: the release commit and later commits; its code is the tested 237a8f6). Push ONLY that branch. The working branches (`feat/v5-public`, `feat/v5-a`, `docs/v5` and the others) stay local: their history holds text that must not be public. The merge needs a separate yes: it deploys. Assistant round 7 and booking round 4 are in progress (2026-12-29).
 
 | | |
 | --- | --- |
@@ -22,24 +22,24 @@ Clean-up left: the remote branches `tmp/firefox-check` (never merge it) and `fix
 
 ## V5 (2026-12-28, not deployed)
 
-Full record: [V5 supplement](implementation/v5-launch/V5_SUPPLEMENT.md). Owner: [summary](implementation/v5-launch/OWNER_SUMMARY.ar.md) and [decisions](implementation/v5-launch/OWNER_DECISIONS_V5.md). Branch `feat/v5-public` (local only), integration commit acebd14. Nothing is pushed, no pull request exists, nothing is deployed. The table above records the live V4 state.
+Full record: [V5 supplement](implementation/v5-launch/V5_SUPPLEMENT.md). Owner: [summary](implementation/v5-launch/OWNER_SUMMARY.ar.md) and [decisions](implementation/v5-launch/OWNER_DECISIONS_V5.md). Working branch `feat/v5-public` (local only), integration commit 237a8f6. Pushed: only `release/v5-flags-off` (pull request 22, open, not merged). Nothing is deployed. The table above records the live V4 state.
 
 | Area | Verdict |
 | --- | --- |
-| Public site, all flags off | READY FOR AUTHORIZED RELEASE at acebd14 |
-| Website assistant | BLOCKED. NOT RELEASED — safe but weak; flag off; owner decision and physician review needed |
+| Public site, all flags off | READY FOR AUTHORIZED RELEASE at 237a8f6 |
+| Website assistant | BLOCKED. NOT RELEASED — round 6 safe but weak, round 7 failed its unseen set (2026-12-29); flag off |
 | Direct booking, page and private service | BLOCKED |
 | Clinic updates | BLOCKED |
 | Photos 16 and 17 | BLOCKED |
 | Official domain, Trello | BLOCKED |
 
-Test record on acebd14 (2026-12-28, local Windows PC, production build):
+Test record on 237a8f6 (2026-12-29, local Windows PC, production build; the PC was shared with other work, hence the longer times). 237a8f6 is 53f2d0b plus one sentence on the privacy page that names the website's data controller (the owner's answer of 2026-12-29), its test, and documents. The same runs passed on 53f2d0b earlier on 2026-12-29 (GPU 599 passed, 0 failed, 4 skipped, 38.5 min) and on acebd14 on 2026-12-28:
 
 | Check | Result |
 | --- | --- |
-| Gate | 537 passed, 0 failed (8.9 min) |
-| Flags-on suite | 104 passed, 0 failed (4.5 min) |
-| CPU layer | 725 passed, 0 failed, 20 skipped (7.2 min) |
-| GPU layer (real GPU via ANGLE, run alone 17:22 to 18:06) | 599 passed, 0 failed, 4 skipped (43.8 min). GREEN |
+| Gate | 537 passed, 0 failed (12.8 min) |
+| Flags-on suite | 104 passed, 0 failed (5.9 min) |
+| CPU layer | 725 passed, 0 failed, 20 skipped (10.7 min) |
+| GPU layer (real GPU via ANGLE, run by itself after the other layers, 11:08 to 11:56) | 599 passed, 0 failed, 4 skipped (47.8 min). GREEN |
 
-Not verified: real phones, Safari on iPhone, Firefox GPU layer, screen readers, GitHub CI on Node 20. Assistant round 7 is in progress on 2026-12-29. It has no result yet and is not part of commit acebd14. Booking round 4 (fixes for the three findings of the final re-audit; details in the private repository) is in progress on 2026-12-29: full suite, e2e and independent re-audit have no result yet.
+Not verified: real phones, Safari on iPhone, Firefox GPU layer, screen readers. GitHub CI on Node 20 passed on pull request 22 (gate only; the CPU and GPU layers do not run there). Assistant round 7 was run once against a seventh unseen set on 2026-12-29 and FAILED: no unsafe answer and 153/153 urgent lines shown the full advice first, but English correct-or-abstained 0.837 against a gate of 0.85, and 45% of ordinary information lines shown the urgent advice ([figures](implementation/v5-launch/ASSISTANT.md)). Its code is not merged and is not part of the release; the `chat` flag stays off. Booking round 4 (fixes for the three findings of the final re-audit; details in the private repository) : builder at 7412d44: 373 passed, 0 failed, 0 skipped; e2e 30 states, 0 axe. Independent re-audit of round 4 on 2026-12-29: booking and updates APPROVE WITH NOTES, the three findings fixed on retest, no critical, high or medium finding, four low findings open (details in the private repository). Round 5 for those is in progress; no result yet.

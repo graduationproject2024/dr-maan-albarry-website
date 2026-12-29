@@ -6,13 +6,13 @@ Pages: `/privacy/`, `/en/privacy/`, `/data-rights/`, `/en/data-rights/`. Always 
 
 | # | Question | Where it goes | Needed for |
 |---|---|---|---|
-| 1 | Who is the data controller for this website: Dr. Maan, the clinic or Magrabi? The pages do not name one | A sentence on `/privacy/` | A complete privacy notice |
+| 1 | ANSWERED 2026-12-29 by the owner: Dr. Maan. The privacy page now says so (`WEBSITE_CONTROLLER`). Was: who is the data controller for this website: Dr. Maan, the clinic or Magrabi? | A sentence on `/privacy/` | A complete privacy notice |
 | 2 | Who is the controller for direct booking and for clinic updates? | `PRIVACY_FACTS.controller` | Booking, updates |
 | 3 | Who answers privacy requests, and how are they reached? Today the pages give the clinic's phone and WhatsApp, because no email address is published (`doctor-data.js`, `email: null`) | `PRIVACY_FACTS.privacyContact` | Booking, updates |
-| 4 | Is the clinic team ready to receive photo and data requests on the clinic line? The pages send people there | Clinic procedure | The live pages |
+| 4 | ANSWERED 2026-12-29 by the owner: yes. Was: is the clinic team ready to receive photo and data requests on the clinic line? The pages send people there | Clinic procedure | The live pages |
 | 5 | Who hosts booking and updates, and where? | `bookingHost`, `updatesHost` | Booking, updates |
 | 6 | How long is a booking kept? A subscription? | `bookingRetention`, `updatesRetention` | Booking, updates |
-| 7 | Who reviews both pages for Saudi law before release? | This file | Release |
+| 7 | STILL OPEN; on 2026-12-29 the owner accepted publishing both pages before a legal review. Who reviews both pages for Saudi law? | This file | Release |
 
 No response time is promised, because none was given.
 
@@ -26,6 +26,7 @@ No response time is promised, because none was given.
 
 | Statement | Proof |
 |---|---|
+| Dr. Maan Al Barry is responsible for the website and is the controller for data that concerns it | The owner's answer of 2026-12-29, recorded in [OWNER_DECISIONS_V5.md](OWNER_DECISIONS_V5.md). PP: the page shows the sentence in both languages. Not a legal review |
 | No account, no request for name or number, no form that sends details | The only `<form>` is the research filter (`main.js`, `data-rs-form`; `src/research/index.js` filters in the page). PP: questionnaire test sees GET requests only |
 | No cookies | No `document.cookie` in the code (PP: "exactly the keys the code writes"). PP loads all pages: no cookie. The live host sent no `Set-Cookie` header for `/`, `/en/` and `/clinic/` on 2026-12-27 |
 | No analytics, advertising or tracking | PP: on all 40 pages the only outside request is the clinic map. CSP in `index.html` L6 allows scripts and connections from the site only |
