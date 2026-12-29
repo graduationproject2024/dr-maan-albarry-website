@@ -5,7 +5,7 @@ export const FLAG_MARKERS = Object.freeze({
   // 'asst-' is in every class and id of the button, window and styles; 'refuse-medical' is a class of the model, so it
   // marks the worker file, which has no interface text. tests-v5/assistant.spec.js checks each chunk carries one.
   chat: ['مساعد الموقع', 'Website assistant', 'data-assistant', 'src/assistant', 'asst-', 'refuse-medical', 'I am not the doctor', 'privacy-assistant'],
-  directBooking: ['booking.test.invalid', 'data-booking-wizard', 'privacy-booking', 'data-booking-host', 'clinic-direct-cta', 'الحجز الخاص مع د. معن', 'Private booking with Dr. Maan', 'booking-urgent'],
-  clinicUpdates: ['updates.test.invalid', 'privacy-updates'],
+  directBooking: ['booking.test.invalid', 'data-booking-wizard', 'privacy-booking', 'data-booking-host', 'clinic-direct-cta', 'الحجز الخاص مع د. معن', 'Private booking with Dr. Maan', 'booking-urgent', 'الحجز المباشر مع د. معن خدمة منفصلة', 'Direct booking and clinic updates are separate services'],
+  clinicUpdates: ['updates.test.invalid', 'privacy-updates', 'خدمتا الحجز المباشر وتحديثات العيادة'],
   newPhotos: ['photo-16', 'photo-17']
 });

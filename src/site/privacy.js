@@ -97,12 +97,13 @@ const UPDATES = typeof __FLAG_UPDATES__ !== 'undefined' && __FLAG_UPDATES__ && k
 }] : [];
 
 // With a separate service switched on, the sentences about "this website" also say where those details go instead.
-// Empty with the flags off, so the pages are then exactly as before.
-const SERVICE_ON = BOOKING.length > 0 || UPDATES.length > 0;
-const WITH_SERVICES = SERVICE_ON
+// Empty with the flags off, so the pages are then exactly as before. The flag constant comes first in each test so
+// that the bundler drops the unused sentence from the build (tests/flags-off.spec.js looks for it).
+const WITH_SERVICES = (typeof __FLAG_BOOKING__ !== 'undefined' && __FLAG_BOOKING__ && BOOKING.length > 0)
+  || (typeof __FLAG_UPDATES__ !== 'undefined' && __FLAG_UPDATES__ && UPDATES.length > 0)
   ? { ar: ' خدمتا الحجز المباشر وتحديثات العيادة منفصلتان عن هذا الموقع، وما تكتبه فيهما موضّح في القسم الخاص بكل منهما في صفحة الخصوصية.', en: ' Direct booking and clinic updates are separate services; what you enter there is described in their own sections of the privacy page.' }
   : { ar: '', en: '' };
-const BOOKING_LINK = BOOKING.length > 0
+const BOOKING_LINK = typeof __FLAG_BOOKING__ !== 'undefined' && __FLAG_BOOKING__ && BOOKING.length > 0
   ? { ar: 'الحجز عبر مغربي: يفتح موقع الحجز لدى مغربي. ما تكتبه هناك يصل إلى مغربي، لا إلى هذا الموقع. الحجز المباشر مع د. معن خدمة منفصلة موضّحة في قسمها في هذه الصفحة.', en: 'Booking through Magrabi opens Magrabi’s booking website. What you enter there goes to Magrabi, not to this website. Direct booking with Dr. Maan is a separate service, described in its own section on this page.' }
   : { ar: 'الحجز الإلكتروني: يفتح موقع الحجز لدى مغربي. ما تكتبه هناك يصل إلى مغربي، لا إلى هذا الموقع.', en: 'Online booking opens Magrabi’s booking website. What you enter there goes to Magrabi, not to this website.' };
 

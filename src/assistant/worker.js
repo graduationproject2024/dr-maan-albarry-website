@@ -5,10 +5,18 @@ import { createEngine } from './engine.js';
 
 let engine = null;
 
-self.onmessage = ({ data }) => {
+// Only the page that started this worker can post to it, and inside a dedicated worker a message carries no origin
+// (an empty string). The checks are a second line: a message from another origin, or one that is not shaped as
+// ranker.js sends it, is dropped.
+self.onmessage = (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
   if (data.type === 'init') {
-    engine = createEngine({ model, entries: data.entries });
+    if (Array.isArray(data.entries)) engine = createEngine({ model, entries: data.entries });
     return;
   }
-  self.postMessage({ id: data.id, result: engine.rank(data.text) });
+  if (data.type !== 'rank' || typeof data.text !== 'string') return;
+  // No engine: an empty reply, so the page falls back to its simple topic search at once.
+  self.postMessage({ id: data.id, result: engine ? engine.rank(data.text) : null });
 };

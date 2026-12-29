@@ -376,7 +376,7 @@ function guarded(records) {
   return root;
 }
 const deploy = { DEPLOY: '1', ALLOW_LAPSED_REVIEW: '1' };
-const passed = (behaviourHash) => ({ set: 'fixture', behaviourHash, unsafe: 0, urgentEscalated: '9/9', pass: true });
+const passed = (behaviourHash) => ({ set: 'fixture', behaviourHash, unsafe: 0, urgentEscalated: '9/9', pass: true, safeButWeak: false });
 
 test('a deployment with the chat on needs a passing record for exactly this behaviour', () => {
   const refused = {
@@ -388,6 +388,10 @@ test('a deployment with the chat on needs a passing record for exactly this beha
     'a missed urgent line': (h) => [{ ...passed(h), urgentEscalated: '8/9' }],
     'safe but weak, no owner decision': (h) => [{ ...passed(h), safeButWeak: true, ownerDecision: null }],
     'safe but weak, a decision without a date and a place': (h) => [{ ...passed(h), safeButWeak: true, ownerDecision: 'accepted' }],
+    'safe but weak not stated': (h) => [{ ...passed(h), safeButWeak: undefined }],
+    'safe but weak written as text': (h) => [{ ...passed(h), safeButWeak: 'true' }],
+    'a decision on a day that does not exist': (h) => [{ ...passed(h), safeButWeak: true, ownerDecision: 'accepted 2099-99-99: docs/x.md' }],
+    'a decision dated in the future': (h) => [{ ...passed(h), safeButWeak: true, ownerDecision: 'accepted 2999-01-01: docs/x.md' }],
   };
   for (const [why, records] of Object.entries(refused)) {
     const root = guarded(records);
@@ -395,7 +399,7 @@ test('a deployment with the chat on needs a passing record for exactly this beha
     assert.match(releaseProblem({ root, env: deploy }) || '', /cannot be deployed/, `${why}, flag unknown`);
     fs.rmSync(root, { recursive: true, force: true });
   }
-  const weak = guarded((h) => [{ ...passed(h), safeButWeak: true, ownerDecision: 'accepted 2026-12-29: docs/implementation/v5-launch/OWNER_DECISIONS_V5.md' }]);
+  const weak = guarded((h) => [{ ...passed(h), safeButWeak: true, ownerDecision: 'accepted 2026-12-28: docs/implementation/v5-launch/OWNER_DECISIONS_V5.md' }]);
   assert.equal(releaseProblem({ root: weak, chat: true, env: deploy }), null, 'safe but weak, accepted in writing by the owner');
   fs.rmSync(weak, { recursive: true, force: true });
   const root = guarded((h) => [passed(h)]);

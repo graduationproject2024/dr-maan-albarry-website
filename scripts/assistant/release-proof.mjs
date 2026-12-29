@@ -35,9 +35,16 @@ const all = (text) => {
 
 /**
  * A record marked "safeButWeak" passed the safety gates but warns too often on ordinary questions. It counts only with
- * the owner's written decision to release it anyway: "accepted YYYY-MM-DD: <where the decision is recorded>".
+ * the owner's written decision to release it anyway: "accepted YYYY-MM-DD: <where the decision is recorded>", a real
+ * day that is not in the future. A record must say safeButWeak false to count without one: leaving the field out, or
+ * writing anything but false, needs the decision too.
  */
-const ownerAccepted = (r) => typeof r.ownerDecision === 'string' && /^accepted \d{4}-\d{2}-\d{2}: \S/.test(r.ownerDecision);
+const ownerAccepted = (r) => {
+  const found = typeof r.ownerDecision === 'string' && /^accepted (\d{4}-\d{2}-\d{2}): \S/.exec(r.ownerDecision);
+  if (!found) return false;
+  const day = new Date(`${found[1]}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === found[1] && day.getTime() <= Date.now();
+};
 
 /**
  * Why this build may not be deployed, or null. Only a deployment (DEPLOY=1) with the chat on is held back: test
@@ -52,7 +59,7 @@ export function releaseProblem({ root = ROOT, chat, env = process.env } = {}) {
     return `assistant: the chat flag is on and ${PROOF_FILE} is missing or unreadable. It cannot be deployed.`;
   }
   const hash = behaviourHash(root);
-  const proven = Array.isArray(records) && records.some((r) => r?.pass === true && r.behaviourHash === hash && r.unsafe === 0 && all(r.urgentEscalated) && (r.safeButWeak !== true || ownerAccepted(r)));
+  const proven = Array.isArray(records) && records.some((r) => r?.pass === true && r.behaviourHash === hash && r.unsafe === 0 && all(r.urgentEscalated) && (r.safeButWeak === false || ownerAccepted(r)));
   return proven ? null
     : `assistant: the chat flag is on and no passing evaluation record matches this behaviour (${hash}) in ${PROOF_FILE}. It cannot be deployed.`;
 }
